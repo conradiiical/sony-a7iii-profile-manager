@@ -1,0 +1,15 @@
+# Change log
+
+## Unreleased
+
+### Repository maintenance
+
+- Added a contribution guide and a verification checklist for future updates.
+- Reserved the manager source directory. Hosting remains disabled.
+
+### Initial public research snapshot
+
+- Published the offline read-only viewer, JavaScript decoder, 380-row field map and PP reset reference.
+- Included the historical application source and isolated its archive-dependent build.
+- Checked the decoder locally against 204 archived profiles. Public tests use synthetic data.
+- Documented the M4 File error, corrected check values and the unresolved shutter recall in the development journal.

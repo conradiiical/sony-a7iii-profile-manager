@@ -48,3 +48,5 @@ The historical [build.py](editor/web/a7iii/build.py) and [test.cjs](editor/web/a
 Report the camera model, firmware if known, two menu settings, changed offsets and what the camera recalled. Use synthetic fixtures. Keep real DAT files, photographs, serial numbers and full card listings private. Mark inferred interpretations clearly.
 
 Independent research, unaffiliated with Sony. The comparison controls and hex display adapt [Camset at e79f387](https://github.com/camset-dev/camset/tree/e79f3871a08bd77dc3d80318313fa26d4686c2a5). The repository retains the [MIT license](LICENSE) and upstream notice.
+
+See the [contribution guide](CONTRIBUTING.md) for reporting a mapping and the [change log](CHANGELOG.md) for updates. The [journal](JOURNAL.md) follows the experiments behind the software.

@@ -59,3 +59,11 @@ The current release stops at inspection. The next engineering question is whethe
 ## For the next entry
 
 Record the date and build, the question, a reproducible test, the expected and observed results, the decision it changed and any uncertainty that remains. Include an article angle and a visual that can be recreated without private data. Separate reader tests, software demonstrations and camera trials. Publish new results only after checking the evidence and removing identifying details.
+
+## 07 · Keeping the map and the software together
+
+A table of byte offsets can go stale the day someone discovers a new dependency. Our own early settings check looked convincing until the Detail experiments changed bytes beyond the range we had measured. That experience shaped the maintenance plan.
+
+Each tested milestone now has a publication checklist. A new mapping gets a test, an evidence label and a documentation change alongside the code. The change log records what moved. This journal records why it mattered. Private camera files stay outside the public history.
+
+**Article lead** — Trace a correction from a controlled experiment through a synthetic test to the field guide. Include the earlier assumption, what disproved it and what remains uncertain.
