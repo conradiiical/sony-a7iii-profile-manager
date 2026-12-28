@@ -78,6 +78,7 @@ function heading(title,sub,actions=''){
 }
 function draw(focus){
   if(!w)return;
+  if(page==='studio'&&!w.studio)page='library';
   const old=document.activeElement,restore=focus||old?.id,oldA=old?.dataset?.a;
   const scroll=$('.matrix'),pos=[scroll?.scrollLeft||0,scroll?.scrollTop||0],details=[...app.querySelectorAll('details[open]')].map(d=>d.firstElementChild.textContent);
   const screens={home,library,sets,grid,trials,backups,settings,help,studio};
@@ -85,11 +86,12 @@ function draw(focus){
    <div class="tools"><span id="status"></span>${btn('workspace',demo?'Demo mode':'Local workspace','badge')}${btn('connect',icon('camera')+(live?'Simulated card':'Connect demo'),'primary')}</div></header>
    <div class="layout ${w.prefs.collapsed?'mini':''}"><aside><nav>${each(Object.entries(nav),([k,[ic,title]])=>btn('page:'+k,icon(ic)+'<span>'+title+'</span>',page===k||k==='library'&&page==='studio'?'active':'',false,title))}</nav>
    <div class="lower"><div class="history">${each(['undo','redo'],k=>btn(k,icon(k), 'quiet',!w[k].length,k+' '+(w[k].at(-1)?.label||'')))}</div>
-   <small>${offline?'● Offline ready':'Preparing offline cache'}<br>Physical access off</small></div></aside>
+   <small><span id="cache">${offline?'● Offline ready':'Preparing offline cache'}</span><br>Physical access off</small></div></aside>
    <main>${unsaved?'<div class="alert">Not saved. Storage failed or another window has newer data. '+btn('retry','Retry')+btn('pending','Export edits')+'</div>':''}
    ${w.recovery?'<div class="alert">Simulated installation interrupted. '+btn('recover','Review recovery')+'</div>':''}
    ${screens[page]()}</main></div>`;
   status();
+  if(search)for(const el of app.querySelectorAll('[data-search]'))el.hidden=!el.dataset.search.includes(search.toLowerCase());
   for(const d of app.querySelectorAll('details'))if(details.includes(d.firstElementChild.textContent))d.open=true;
   if($('.matrix')){$('.matrix').scrollLeft=pos[0];$('.matrix').scrollTop=pos[1]}
   const target=restore&&document.getElementById(restore)||oldA&&app.querySelector('[data-a="'+CSS.escape(oldA)+'"]');
@@ -123,6 +125,7 @@ function home(){
     btn('load',icon('down')+'Load set')+btn('saveSet',icon('up')+'Save set','',!Object.keys(w.drafts).length))+
     `<div class="cards">${each(slots,slotCard)}</div>`+
     (live?`<div class="bar connected">Simulated files only<div class="tools">${btn('scan','Rescan')+btn('disconnect','Disconnect')+btn('review','Review installation','primary',!!w.recovery||Object.keys(w.scan.errors).length>0)}</div></div>`:'')+
+    (live&&w.scan.errors[4]?warn('M4 · '+w.scan.errors[4]+' · All installs and restores blocked. Rescan to end this diagnostic.')+registration(w.scan.errors[4]):'')+
     (comparing?comparePanel():'')+
     (s?`<div class="workspace"><section class="panel editor"><div class="bar"><h2><b class="chip">M${slot}</b> ${esc(r.name)}</h2>
       ${label('Profile ',select('assign',[[r.id,r.name+' · v'+r.number],...currentProfiles().filter(x=>x.id!==r.id).map(x=>[x.id,x.name+' · v'+x.number]),['choose','All revisions…']],r.id))}</div>
@@ -191,7 +194,7 @@ function diff(a,b,all=false){
 function comparePanel(){
   const data=comparison(slot),d=draft(),n=slot;
   if(!w.scan)return '';
-  if(!w.scan.files[n])return panel('M'+n,warn(w.scan.errors[n])+registration(w.scan.errors[n]));
+  if(!w.scan.files[n])return panel('M'+n,warn('M'+n+' · '+w.scan.errors[n])+registration(w.scan.errors[n]));
   const action=btn('importSlot','Copy reading to library','',!live)+btn('compare:'+n,'Close');
   if(!data)return panel('M'+n+' · no draft',action);
   const {plan}=data;
@@ -276,7 +279,8 @@ const trial=()=>w.trials.find(t=>t.id===trialID)||w.trials[0];
 function trials(){
   const t=trial(),head=heading('Compare Variations','Keep a reference and edit up to three independent copies.',btn('newTrial','+ New comparison','primary',!w.revisions.length));
   if(!t)return head+panel('Start with a saved revision','<p>Choose a profile and create a trial for each look. Only settings are compared.</p>'+btn('page:library','Browse profiles'));
-  const r=find(w,t.rid),v=t.variants[trialColumn]||t.variants[0],ks=C.keys.filter(k=>allFields||t.variants.some(a=>a.settings[k]!==r.settings[k]));
+  if(!t.variants[trialColumn])trialColumn=0;
+  const r=find(w,t.rid),v=t.variants[trialColumn],ks=C.keys.filter(k=>allFields||t.variants.some(a=>a.settings[k]!==r.settings[k]));
   const shooting=ks.some(k=>C.groups.slice(0,4).includes(C.fields[k].group)&&t.variants.some(a=>a.settings[k]!==r.settings[k]));
   return head+`<div class="tools">${label('Comparison ',select('trialSelect',w.trials.map(x=>[x.id,x.name]),t.id))}
     ${btn('allFields',allFields?'Only differences':'All settings')+btn('stageTrials','Stage variations')+btn('prefer','Save preferred copy')}</div>`+
@@ -301,7 +305,7 @@ function help(){
     panel('Quick start','<ol><li>Choose a memory. Change its favorite look or exposure. An orange indicator marks a slot override.</li><li>Save a set or make a new library version. Assignments stay pinned until you update them.</li><li>Connect demo, scan the imitation files and compare the differences. Review a simulated installation and its manual steps.</li><li>Use Backups to rehearse recovery. Export a workspace to keep a portable copy.</li></ol>')+
     panel('Future camera checks','<p>Physical access is disabled. Future qualification is restricted to desktop Chrome on macOS using a card reader. Never select a camera, USB cable, media folder or photo. Only PRIVATE would be selected for reading.</p>'+registration('Missing file')+
       '<p>Before recall, note the RAW format, compression and white balance. With the mode dial on 1 or 2 select the intended M slot. Inspect shooting mode, exposure, file format, WB, PP and any omitted values. Check shutter manually and confirm lens compatibility. Switch memories, restart and check again. Return to P/A/S/M and confirm the RAW setup.</p>')+
-    panel('Offline use','<p>Open from the same loopback address in Chrome. Wait for Offline ready. If Chrome offers Install, a standalone window can use the same workspace. Clearing site data removes profiles and local backups. Export a workspace before changing browser or address.</p>')+panel('Starting points',research());
+    panel('Offline use','<p>Start the local preview server for first use, updates or cache loss. Open from the same loopback address in Chrome. Wait for Offline ready. If Chrome offers Install, a standalone window can use the same workspace. Clearing site data removes profiles and local backups. Export a workspace before changing browser or address.</p>')+panel('Starting points',research());
 }
 
 function assignmentPreview(changes){
@@ -328,15 +332,28 @@ function assign(rid,ns=[slot]){
     const html=each(ns,n=>{
       const old=w.drafts[n],base=rev(old),picks=choices[n]||{},update=base?.profile===r.profile;
       const a=L.assignment(w,old,r,picks);changes[n]=a.result;
+      const raw={...r.settings,...a.result.over};
+      const exception=C.jpegNeeded(raw)&&raw.format!==0;
+      if(exception&&picks.jpeg==='yes')a.result.exception=true;
       const errors=C.conflicts(state(a.result));
+      for(const k of Object.keys(a.result.over)){
+        const reason=C.locked(k,state(a.result));
+        if(reason&&!C.locked(k,state(old))&&!(C.fields[k].bank&&C.fields[k].bank!==state(a.result).pp))
+          errors.push(keyName(k)+' · '+reason+'. Choose the profile value or change the related setting.');
+      }
       if(a.pending.length||errors.length)blocked=true;
       const overrides=Object.keys(old?.over||{}).filter(k=>old.over[k]!==r.settings[k]);
       return '<h3>M'+n+' · '+esc(describe(old))+' → '+esc(describe(a.result))+'</h3>'+
         (overrides.length?table(['Override','Assigned','Slot','New profile','Keep'],each(overrides,k=>{
           const conflict=update&&base.settings[k]!==r.settings[k];
+          const inactive=C.locked(k,{...state(a.result),[k]:old.over[k]});
+          const unavailable=!!inactive&&!C.locked(k,state(old))&&k!=='effect'&&!C.fields[k].bank;
           return row([esc(keyName(k)),esc(fmt(k,base.settings[k])),esc(fmt(k,old.over[k])),esc(fmt(k,r.settings[k])),
-            select('pick'+n+k,[...(conflict?[blankPair]:[]),['new','Profile'],['keep','Slot']],picks[k]??(conflict?'':update?'keep':'new'),'data-pick="'+n+':'+k+'"')]);
-        })):'')+warn(errors.join(' · '))+detail('Proposed changes',diff(old?state(old):{},state(a.result)));
+            select('pick'+n+k,[...(conflict?[blankPair]:[]),['new','Profile'],['keep',unavailable?inactive:'Slot',unavailable]],picks[k]??(conflict?'':update?'keep':'new'),'data-pick="'+n+':'+k+'"')]);
+        })):'')+
+          (exception?label('JPEG-only recipe · no RAW file ',select('jpeg'+n,[['no','Resolve format conflict'],['yes','Accept temporary JPEG only']],a.result.exception?'yes':'no','data-pick="'+n+':jpeg"')):'')+
+          (old&&state(old).format!==0&&state(a.result).format===0?warn('M'+n+' will capture no RAW file.'):'')+
+          warn(errors.join(' · '))+detail('Proposed changes',diff(old?state(old):{},state(a.result)));
     });
     return html;
   }
@@ -399,12 +416,20 @@ function groupCopy(){
     'Preview',()=>{
       const r=find(w,value('source')),groups=checked('groups');check(r&&groups.length,'Choose a source and group');
       const extras=checked('allbanks').length?C.banks:checked('extra').map(Number);
-      const values=L.selectedSettings(r.settings,groups,extras),after={...before,...values},errors=C.conflicts(after);
+      const omitted=[];
+      const eligibleKeys=C.keys.filter(k=>{
+        const f=C.fields[k];
+        return groups.includes(f.group)&&(!f.bank||f.bank===r.settings.pp||extras.includes(f.bank));
+      });
+      const values={};
+      for(const k of eligibleKeys)if(C.valid(k,r.settings[k]))values[k]=r.settings[k];else omitted.push(keyName(k));
+      check(Object.keys(values).length,'No available values');
+      const after={...before,...values},errors=C.conflicts(after);
       if(groups.includes('Creative Style')&&(after.pp||after.effect))errors.push('Turn PP and effects off first, or copy compatible selectors.');
       if(groups.includes('Picture Profile')&&after.effect)errors.push('Turn Picture Effect off first.');
       const d=studio?null:L.edit(w,copy(draft()),values);
       dialog('Copy from '+esc(r.name)+' v'+r.number+' to '+esc(studio?w.studio.name:'M'+slot),
-        warn(errors.join(' · '))+'<p>Active selection · '+esc(bankName(after.pp))+'</p>'+diff(before,studio?after:state(d))+
+        warn(errors.join(' · '))+warn(omitted.length?'Unavailable · keep destination values for '+omitted.join(', '):'')+'<p>Active selection · '+esc(bankName(after.pp))+'</p>'+diff(before,studio?after:state(d))+
         '<small>Unavailable file mappings remain manual requests.</small>', 'Apply copy',()=>change('Copy settings',x=>{
           if(studio)x.studio.settings=after;else x.drafts[slot]=d;
         }),!!errors.length);
@@ -420,9 +445,13 @@ function gridCopy(){
       check(w.drafts[n]&&dest.length&&!dest.includes(n)&&ks.length,'Select a populated source, controls and different destinations');
       const values=L.subset(state(w.drafts[n]),ks),changes={};
       for(const target of dest)changes[target]=L.edit(w,copy(w.drafts[target]),values);
-      const errors=dest.flatMap(x=>C.conflicts(state(changes[x])));
-      dialog('Copy '+esc(bankName(b))+' from M'+n,warn(errors.join(' · '))+each(dest,x=>'<h3>M'+x+'</h3>'+diff(state(w.drafts[x]),state(changes[x]))),
-        'Apply to drafts',()=>change('Copy PP'+b+' to M'+dest.join(', M'),x=>Object.assign(x.drafts,changes)),!!errors.length);
+      const problems=x=>C.conflicts(state(changes[x]));
+      dialog('Copy '+esc(bankName(b))+' from M'+n,each(dest,x=>box('include',x,'Apply to M'+x,true)+warn(problems(x).join(' · '))+diff(state(w.drafts[x]),state(changes[x]))),
+        'Apply to drafts',()=>{
+          const selected=checked('include').map(Number);
+          check(selected.length&&!selected.some(x=>problems(x).length),'Keep only compatible destinations');
+          return change('Copy PP'+b+' to M'+selected.join(', M'),x=>{for(const i of selected)x.drafts[i]=changes[i]});
+        });
     });
 }
 function editValue(ctx,k,v,reset=false){
@@ -514,16 +543,24 @@ async function previewImport(bundle){
 }
 function connect(){
   dialog('Simulated card','<p>Only synthetic files in this browser are available. No connected device is accessed. The future physical workflow requires Chrome on macOS, a qualified reader and a read-only PRIVATE selection.</p>'+
-    '<p>PRIVATE/SONY/SETTING/7M3N/ · CAMPRO01.DAT through CAMPRO04.DAT</p>',
-    'Scan demo files',scanDemo);
+    '<p>PRIVATE/SONY/SETTING/7M3N/ · CAMPRO01.DAT through CAMPRO04.DAT</p>'+label('Simulate a read',select('diagnostic',[[0,'All four memories'],[1,'Missing M4'],[2,'Damaged M4'],[3,'M4 access denied']],0)),
+    'Scan demo files',()=>scanDemo(value('diagnostic')));
 }
-async function scanDemo(){
-  const data=await M.scan(T.virtual(w,db));
+async function scanDemo(diagnostic='0'){
+  const reader=T.virtual(w,db),read=reader.read;
+  if(+diagnostic)reader.read=async n=>{
+    if(n!==4)return read(n);
+    if(+diagnostic===1)throw new DOMException('Missing file','NotFoundError');
+    if(+diagnostic===2){const bytes=await read(n);bytes[420]^=1;return bytes}
+    throw Error('Access denied. Check read permission.');
+  };
+  const data=await M.scan(reader);
   page='home';live=true;comparing=false;
   await change(null,x=>x.scan={...data,date:L.now()});
 }
 function targets(source){
   check(live,'Connect the simulated card first');
+  check(!Object.keys(w.scan.errors).length,'All four memories must validate before installation or restore.');
   const b=w.backups.find(b=>b.id===source);
   dialog(source?'Restore from '+time(b.date):'Choose memories',
     '<p>Only selected slots change. The app will back up all four original files before confirmation.</p>'+
@@ -712,8 +749,14 @@ window.addEventListener('beforeunload',e=>{if(unsaved||busy){e.preventDefault();
     await start(preference!=='personal');
     if('serviceWorker' in navigator){
       await navigator.serviceWorker.register('./sw.js');
-      await navigator.serviceWorker.ready;offline=true;
-      if(!modal.open)draw();
+      const registration=await navigator.serviceWorker.ready;
+      const channel=new MessageChannel();
+      channel.port1.onmessage=e=>{
+        offline=e.data===true;
+        const state=$('#cache');
+        if(state)state.textContent=offline?'● Offline ready':'Reconnect to repair cache';
+      };
+      registration.active.postMessage('verify',[channel.port2]);
     }
   }catch(e){if(!w)app.textContent='Cannot open the local workspace. '+e.message;else fail(e)}
 })();

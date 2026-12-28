@@ -8,7 +8,8 @@ const manual={
   shutter:'Set shutter after recall. Round 51 did not establish shutter recall.',
   meter:'Metering Mode → verify in camera. Codes are provisional.',
   meterFace:'Face Priority in Multi Metering → verify manually.',
-  ev:'Check exposure compensation on the body.',
+  ev:'Check the physical exposure compensation dial.',
+  eyePriority:'Face/Eye AF Set. → check priority in AF.',
   eye:'Face/Eye AF Set. → check subject detection on camera.'
 };
 function eligible(k,v){
@@ -28,6 +29,8 @@ function review(encoded,n,s,extras=[]){
   const bytes=unpack(encoded),{s:current,file}=decoded(bytes,n);
   const included=new Set([s.pp,...extras].filter(Boolean));
   const errors=conflicts(s),rows={},trial=bytes.slice(),owners={};
+  if(![0,1,2].includes(current.format)||current.mode==null||current.pp==null||current.effect==null)errors.push('Unknown shooting or processing selector. Register a supported stills memory.');
+  for(const bank of included)if(current[pk(bank,1)]==null||current[pk(bank,9)]==null)errors.push('Unknown PP'+bank+' Gamma or Color Mode.');
   const before=confidence(file);
   if(bytes[379]===1)errors.push('Possible movie memory. Register a stills memory first.');
   for(const k of keys){

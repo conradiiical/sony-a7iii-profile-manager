@@ -50,14 +50,14 @@ function lamplight(){
 function save(w,meta,settings,profile=null){
   check(meta.name.trim()&&!flash.includes(meta.name.trim()),'Choose a profile name');
   check(!conflicts(settings).length,conflicts(settings).join(' · '));
-  const r={id:id(),profile:profile||id(),number:1+ w.revisions.filter(r=>r.profile===profile).length,
+  const r={id:id(),profile:profile||id(),number:1+(latest(w,profile)?.number||0),
     name:meta.name.trim(),tags:meta.tags||'',notes:meta.notes||'',source:meta.source||'',date:now(),settings:copy(settings)};
   w.revisions.push(r);
   w.prefs.favorites[r.profile]??=[];
   return r;
 }
 const find=(w,rid)=>w.revisions.find(r=>r.id===rid);
-const latest=(w,p)=>w.revisions.filter(r=>r.profile===p).at(-1);
+const latest=(w,p)=>w.revisions.reduce((best,r)=>r.profile===p&&(!best||best.number<r.number)?r:best,null);
 const pin=r=>({rid:r.id,over:{},exception:false});
 function effective(w,d){
   const r=find(w,d.rid);check(r,'Missing revision '+d.rid);
@@ -84,7 +84,7 @@ function assignment(w,d,r,choices={}){
       if(update&&r.settings[k]!==base.settings[k]&&!choices[k])pending.push(k);
       if(choices[k]==='keep'||update&&r.settings[k]===base.settings[k]&&choices[k]!=='new')edit(w,result,{[k]:v});
     }
-    if(update&&d.exception&&jpegNeeded(effective(w,result))&&effective(w,result).format!==0)result.exception=true;
+    if(update&&d.exception&&jpegNeeded(effective(w,result))&&effective(w,result).format!==0&&choices.jpeg!=='no')result.exception=true;
   }
   return {result,pending};
 }

@@ -11,6 +11,7 @@ function virtual(w,store,fault=0,trace=[]){
   return {
     async read(n){
       M.filename(n);trace.push('read '+n);
+      if(!Object.hasOwn(w.card,n))throw new DOMException('Missing file','NotFoundError');
       if(fault===n&&last===n)throw Error('Simulated interruption before M'+n+' readback');
       return unpack(w.card[n]);
     },

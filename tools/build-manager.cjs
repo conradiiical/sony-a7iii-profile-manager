@@ -10,8 +10,10 @@ const scripts='(()=>{const cache={},modules={'+Object.entries(sources).map(([k,v
   '};function load(k){if(!cache[k]){cache[k]={exports:{}};modules[k](cache[k],load)}return cache[k].exports}load("./main")})();';
 const assets={'index.html':read('app/index.html'),'app.js':scripts,'style.css':read('app/style.css'),
   'icon.svg':read('app/icon.svg'),'manifest.webmanifest':read('app/manifest.webmanifest')};
-const version=crypto.createHash('sha256').update(JSON.stringify(assets)+read('app/sw.js')).digest('hex').slice(0,16);
-assets['sw.js']=read('app/sw.js').replace('VERSION',version).replace('ASSETS',JSON.stringify(Object.keys(assets)));
+const hash=text=>crypto.createHash('sha256').update(text).digest('hex');
+const version=hash(JSON.stringify(assets)+read('app/sw.js')).slice(0,16);
+const integrity=Object.fromEntries(Object.entries(assets).map(([name,body])=>[name,hash(body)]));
+assets['sw.js']=read('app/sw.js').replace('VERSION',version).replace('ASSETS',JSON.stringify(integrity));
 fs.mkdirSync('dist',{recursive:true});
 for(const [k,v] of Object.entries(assets))fs.writeFileSync('dist/'+k,v);
 console.log('Offline build '+version);

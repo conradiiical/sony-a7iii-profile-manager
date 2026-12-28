@@ -79,3 +79,7 @@ A reset revealed two storage regions for ten banks. Checking every menu choice i
 ## 2026-12-27 · Connect the manager, offline drafts and simulated recovery
 
 A stopped operation is an observation problem. In the training exercise, M2 changes and the reader stops before the app can verify it. On restart, the app retains the uncertainty. A new scan can show that M2 already matches and leave just M4 for review. We tested this in an isolated Chrome profile offline, alongside all 15 selections in memory. Physical permission, power loss and recall remain open questions. The [walkthrough](docs/MANAGER.md) uses no device.
+
+## 2026-12-27 · Verify offline assets, recovery boundaries and competing edits
+
+The app now checks the contents of each cached asset before reporting offline readiness. A failed update left the prior build available during the Chrome rehearsal. We also compared all 1,000 grid addresses, rejected a stale tab’s save and tested the return from a temporary JPEG exception. Three optional M4 diagnostics distinguish missing data from a damaged file or denied access. Only the missing-file case suggests registering a memory.

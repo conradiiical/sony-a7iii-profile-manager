@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Verify offline assets, recovery boundaries and competing edits.
+
 - Connect the manager, offline drafts and simulated recovery.
 
 - Add complete draft settings, pinned profiles and portable backups.
