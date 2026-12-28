@@ -1,0 +1,2682 @@
+[
+  {
+    "group": "Exposure",
+    "name": "Shooting mode",
+    "offsets": [
+      381
+    ]
+  },
+  {
+    "group": "Exposure",
+    "name": "Aperture",
+    "offsets": [
+      330,
+      331
+    ]
+  },
+  {
+    "group": "Exposure",
+    "name": "Shutter time",
+    "offsets": [
+      332,
+      333,
+      334,
+      335
+    ]
+  },
+  {
+    "group": "Exposure",
+    "name": "ISO",
+    "offsets": [
+      401
+    ]
+  },
+  {
+    "group": "Auto ISO",
+    "name": "Minimum",
+    "offsets": [
+      635
+    ]
+  },
+  {
+    "group": "Auto ISO",
+    "name": "Maximum",
+    "offsets": [
+      633
+    ]
+  },
+  {
+    "group": "Auto ISO",
+    "name": "Minimum shutter",
+    "offsets": [
+      1179
+    ]
+  },
+  {
+    "group": "Focus & drive",
+    "name": "Focus mode",
+    "offsets": [
+      722
+    ]
+  },
+  {
+    "group": "Focus & drive",
+    "name": "Focus area",
+    "offsets": [
+      477,
+      479,
+      1679,
+      1687
+    ]
+  },
+  {
+    "group": "Focus & drive",
+    "name": "Drive",
+    "offsets": [
+      397
+    ]
+  },
+  {
+    "group": "Color & metering",
+    "name": "White balance",
+    "offsets": [
+      407
+    ]
+  },
+  {
+    "group": "Color & metering",
+    "name": "Manual Kelvin",
+    "offsets": [
+      469
+    ]
+  },
+  {
+    "group": "Color & metering",
+    "name": "Kelvin Amber–Blue",
+    "offsets": [
+      437
+    ]
+  },
+  {
+    "group": "Color & metering",
+    "name": "Kelvin Green–Magenta",
+    "offsets": [
+      467
+    ]
+  },
+  {
+    "group": "Color & metering",
+    "name": "Metering",
+    "offsets": [
+      473
+    ]
+  },
+  {
+    "group": "Image quality",
+    "name": "Still format",
+    "offsets": [
+      512
+    ]
+  },
+  {
+    "group": "Image quality",
+    "name": "JPEG quality",
+    "offsets": [
+      510
+    ]
+  },
+  {
+    "group": "JPEG color",
+    "name": "Creative Style",
+    "offsets": [
+      598
+    ]
+  },
+  {
+    "group": "Standard JPEG adjustments",
+    "name": "Contrast",
+    "offsets": [
+      522
+    ]
+  },
+  {
+    "group": "Standard JPEG adjustments",
+    "name": "Saturation",
+    "offsets": [
+      548
+    ]
+  },
+  {
+    "group": "Standard JPEG adjustments",
+    "name": "Sharpness",
+    "offsets": [
+      572
+    ]
+  },
+  {
+    "group": "Vivid JPEG adjustments",
+    "name": "Contrast",
+    "offsets": [
+      524
+    ]
+  },
+  {
+    "group": "Vivid JPEG adjustments",
+    "name": "Saturation",
+    "offsets": [
+      550
+    ]
+  },
+  {
+    "group": "Vivid JPEG adjustments",
+    "name": "Sharpness",
+    "offsets": [
+      574
+    ]
+  },
+  {
+    "group": "Neutral JPEG adjustments",
+    "name": "Contrast",
+    "offsets": [
+      526
+    ]
+  },
+  {
+    "group": "Neutral JPEG adjustments",
+    "name": "Saturation",
+    "offsets": [
+      552
+    ]
+  },
+  {
+    "group": "Neutral JPEG adjustments",
+    "name": "Sharpness",
+    "offsets": [
+      576
+    ]
+  },
+  {
+    "group": "Portrait JPEG adjustments",
+    "name": "Contrast",
+    "offsets": [
+      534
+    ]
+  },
+  {
+    "group": "Portrait JPEG adjustments",
+    "name": "Saturation",
+    "offsets": [
+      560
+    ]
+  },
+  {
+    "group": "Portrait JPEG adjustments",
+    "name": "Sharpness",
+    "offsets": [
+      584
+    ]
+  },
+  {
+    "group": "Clear JPEG adjustments",
+    "name": "Contrast",
+    "offsets": [
+      528
+    ]
+  },
+  {
+    "group": "Clear JPEG adjustments",
+    "name": "Saturation",
+    "offsets": [
+      554
+    ]
+  },
+  {
+    "group": "Clear JPEG adjustments",
+    "name": "Sharpness",
+    "offsets": [
+      578
+    ]
+  },
+  {
+    "group": "Deep JPEG adjustments",
+    "name": "Contrast",
+    "offsets": [
+      530
+    ]
+  },
+  {
+    "group": "Deep JPEG adjustments",
+    "name": "Saturation",
+    "offsets": [
+      556
+    ]
+  },
+  {
+    "group": "Deep JPEG adjustments",
+    "name": "Sharpness",
+    "offsets": [
+      580
+    ]
+  },
+  {
+    "group": "Light JPEG adjustments",
+    "name": "Contrast",
+    "offsets": [
+      532
+    ]
+  },
+  {
+    "group": "Light JPEG adjustments",
+    "name": "Saturation",
+    "offsets": [
+      558
+    ]
+  },
+  {
+    "group": "Light JPEG adjustments",
+    "name": "Sharpness",
+    "offsets": [
+      582
+    ]
+  },
+  {
+    "group": "Landscape JPEG adjustments",
+    "name": "Contrast",
+    "offsets": [
+      536
+    ]
+  },
+  {
+    "group": "Landscape JPEG adjustments",
+    "name": "Saturation",
+    "offsets": [
+      562
+    ]
+  },
+  {
+    "group": "Landscape JPEG adjustments",
+    "name": "Sharpness",
+    "offsets": [
+      586
+    ]
+  },
+  {
+    "group": "Sunset JPEG adjustments",
+    "name": "Contrast",
+    "offsets": [
+      538
+    ]
+  },
+  {
+    "group": "Sunset JPEG adjustments",
+    "name": "Saturation",
+    "offsets": [
+      564
+    ]
+  },
+  {
+    "group": "Sunset JPEG adjustments",
+    "name": "Sharpness",
+    "offsets": [
+      588
+    ]
+  },
+  {
+    "group": "Autumn Leaves JPEG adjustments",
+    "name": "Contrast",
+    "offsets": [
+      542
+    ]
+  },
+  {
+    "group": "Autumn Leaves JPEG adjustments",
+    "name": "Saturation",
+    "offsets": [
+      568
+    ]
+  },
+  {
+    "group": "Autumn Leaves JPEG adjustments",
+    "name": "Sharpness",
+    "offsets": [
+      592
+    ]
+  },
+  {
+    "group": "Night Scene JPEG adjustments",
+    "name": "Contrast",
+    "offsets": [
+      540
+    ]
+  },
+  {
+    "group": "Night Scene JPEG adjustments",
+    "name": "Saturation",
+    "offsets": [
+      566
+    ]
+  },
+  {
+    "group": "Night Scene JPEG adjustments",
+    "name": "Sharpness",
+    "offsets": [
+      590
+    ]
+  },
+  {
+    "group": "Black & White JPEG adjustments",
+    "name": "Contrast",
+    "offsets": [
+      544
+    ]
+  },
+  {
+    "group": "Black & White JPEG adjustments",
+    "name": "Sharpness",
+    "offsets": [
+      594
+    ]
+  },
+  {
+    "group": "Sepia JPEG adjustments",
+    "name": "Contrast",
+    "offsets": [
+      546
+    ]
+  },
+  {
+    "group": "Sepia JPEG adjustments",
+    "name": "Sharpness",
+    "offsets": [
+      596
+    ]
+  },
+  {
+    "group": "Other stored data",
+    "name": "Other temperature readings",
+    "offsets": [
+      1801,
+      1802,
+      1807,
+      1808,
+      1813,
+      1814
+    ]
+  },
+  {
+    "group": "Dynamic range",
+    "name": "DRO/Auto HDR",
+    "offsets": [
+      518,
+      520
+    ]
+  },
+  {
+    "group": "Dynamic range",
+    "name": "Remembered DRO",
+    "offsets": [
+      516
+    ]
+  },
+  {
+    "group": "Custom styles",
+    "name": "Active Style Box",
+    "offsets": [
+      612
+    ]
+  },
+  {
+    "group": "Style Box 1",
+    "name": "Base style",
+    "offsets": [
+      600
+    ]
+  },
+  {
+    "group": "Style Box 1",
+    "name": "Contrast",
+    "offsets": [
+      747
+    ]
+  },
+  {
+    "group": "Style Box 1",
+    "name": "Saturation",
+    "offsets": [
+      759
+    ]
+  },
+  {
+    "group": "Style Box 1",
+    "name": "Sharpness",
+    "offsets": [
+      771
+    ]
+  },
+  {
+    "group": "Style Box 2",
+    "name": "Base style",
+    "offsets": [
+      602
+    ]
+  },
+  {
+    "group": "Style Box 2",
+    "name": "Contrast",
+    "offsets": [
+      749
+    ]
+  },
+  {
+    "group": "Style Box 2",
+    "name": "Saturation",
+    "offsets": [
+      761
+    ]
+  },
+  {
+    "group": "Style Box 2",
+    "name": "Sharpness",
+    "offsets": [
+      773
+    ]
+  },
+  {
+    "group": "Style Box 3",
+    "name": "Base style",
+    "offsets": [
+      604
+    ]
+  },
+  {
+    "group": "Style Box 3",
+    "name": "Contrast",
+    "offsets": [
+      751
+    ]
+  },
+  {
+    "group": "Style Box 3",
+    "name": "Saturation",
+    "offsets": [
+      763
+    ]
+  },
+  {
+    "group": "Style Box 3",
+    "name": "Sharpness",
+    "offsets": [
+      775
+    ]
+  },
+  {
+    "group": "Style Box 4",
+    "name": "Base style",
+    "offsets": [
+      606
+    ]
+  },
+  {
+    "group": "Style Box 4",
+    "name": "Contrast",
+    "offsets": [
+      753
+    ]
+  },
+  {
+    "group": "Style Box 4",
+    "name": "Saturation",
+    "offsets": [
+      765
+    ]
+  },
+  {
+    "group": "Style Box 4",
+    "name": "Sharpness",
+    "offsets": [
+      777
+    ]
+  },
+  {
+    "group": "Style Box 5",
+    "name": "Base style",
+    "offsets": [
+      608
+    ]
+  },
+  {
+    "group": "Style Box 5",
+    "name": "Contrast",
+    "offsets": [
+      755
+    ]
+  },
+  {
+    "group": "Style Box 5",
+    "name": "Saturation",
+    "offsets": [
+      767
+    ]
+  },
+  {
+    "group": "Style Box 5",
+    "name": "Sharpness",
+    "offsets": [
+      779
+    ]
+  },
+  {
+    "group": "Style Box 6",
+    "name": "Base style",
+    "offsets": [
+      610
+    ]
+  },
+  {
+    "group": "Style Box 6",
+    "name": "Contrast",
+    "offsets": [
+      757
+    ]
+  },
+  {
+    "group": "Style Box 6",
+    "name": "Saturation",
+    "offsets": [
+      769
+    ]
+  },
+  {
+    "group": "Style Box 6",
+    "name": "Sharpness",
+    "offsets": [
+      781
+    ]
+  },
+  {
+    "group": "White balance · Auto",
+    "name": "Amber–Blue",
+    "offsets": [
+      409
+    ]
+  },
+  {
+    "group": "White balance · Auto",
+    "name": "Green–Magenta",
+    "offsets": [
+      439
+    ]
+  },
+  {
+    "group": "White balance · Daylight",
+    "name": "Amber–Blue",
+    "offsets": [
+      411
+    ]
+  },
+  {
+    "group": "White balance · Daylight",
+    "name": "Green–Magenta",
+    "offsets": [
+      441
+    ]
+  },
+  {
+    "group": "White balance · Cloudy",
+    "name": "Amber–Blue",
+    "offsets": [
+      413
+    ]
+  },
+  {
+    "group": "White balance · Cloudy",
+    "name": "Green–Magenta",
+    "offsets": [
+      443
+    ]
+  },
+  {
+    "group": "White balance · Shade",
+    "name": "Amber–Blue",
+    "offsets": [
+      415
+    ]
+  },
+  {
+    "group": "White balance · Shade",
+    "name": "Green–Magenta",
+    "offsets": [
+      445
+    ]
+  },
+  {
+    "group": "White balance · Fluor.: Cool White",
+    "name": "Amber–Blue",
+    "offsets": [
+      419
+    ]
+  },
+  {
+    "group": "White balance · Fluor.: Cool White",
+    "name": "Green–Magenta",
+    "offsets": [
+      449
+    ]
+  },
+  {
+    "group": "White balance · Fluor.: Day White",
+    "name": "Amber–Blue",
+    "offsets": [
+      421
+    ]
+  },
+  {
+    "group": "White balance · Fluor.: Day White",
+    "name": "Green–Magenta",
+    "offsets": [
+      451
+    ]
+  },
+  {
+    "group": "White balance · Fluor.: Daylight",
+    "name": "Amber–Blue",
+    "offsets": [
+      423
+    ]
+  },
+  {
+    "group": "White balance · Fluor.: Daylight",
+    "name": "Green–Magenta",
+    "offsets": [
+      453
+    ]
+  },
+  {
+    "group": "White balance · Fluor.: Warm White",
+    "name": "Amber–Blue",
+    "offsets": [
+      417
+    ]
+  },
+  {
+    "group": "White balance · Fluor.: Warm White",
+    "name": "Green–Magenta",
+    "offsets": [
+      447
+    ]
+  },
+  {
+    "group": "White balance · Incandescent",
+    "name": "Amber–Blue",
+    "offsets": [
+      425
+    ]
+  },
+  {
+    "group": "White balance · Incandescent",
+    "name": "Green–Magenta",
+    "offsets": [
+      455
+    ]
+  },
+  {
+    "group": "White balance · Flash",
+    "name": "Amber–Blue",
+    "offsets": [
+      427
+    ]
+  },
+  {
+    "group": "White balance · Flash",
+    "name": "Green–Magenta",
+    "offsets": [
+      457
+    ]
+  },
+  {
+    "group": "White balance · Underwater Auto",
+    "name": "Amber–Blue",
+    "offsets": [
+      429
+    ]
+  },
+  {
+    "group": "White balance · Underwater Auto",
+    "name": "Green–Magenta",
+    "offsets": [
+      459
+    ]
+  },
+  {
+    "group": "White balance · Custom 1",
+    "name": "Amber–Blue",
+    "offsets": [
+      431
+    ]
+  },
+  {
+    "group": "White balance · Custom 1",
+    "name": "Green–Magenta",
+    "offsets": [
+      461
+    ]
+  },
+  {
+    "group": "White balance · Custom 2",
+    "name": "Amber–Blue",
+    "offsets": [
+      433
+    ]
+  },
+  {
+    "group": "White balance · Custom 2",
+    "name": "Green–Magenta",
+    "offsets": [
+      463
+    ]
+  },
+  {
+    "group": "White balance · Custom 3",
+    "name": "Amber–Blue",
+    "offsets": [
+      435
+    ]
+  },
+  {
+    "group": "White balance · Custom 3",
+    "name": "Green–Magenta",
+    "offsets": [
+      465
+    ]
+  },
+  {
+    "group": "Auto white balance",
+    "name": "Priority Set in AWB",
+    "offsets": [
+      1486
+    ]
+  },
+  {
+    "group": "Noise reduction",
+    "name": "High ISO NR",
+    "offsets": [
+      647
+    ]
+  },
+  {
+    "group": "Noise reduction",
+    "name": "Long Exposure NR",
+    "offsets": [
+      645
+    ]
+  },
+  {
+    "group": "Image quality",
+    "name": "RAW file type",
+    "offsets": [
+      1669
+    ]
+  },
+  {
+    "group": "Image quality",
+    "name": "JPEG image size",
+    "offsets": [
+      506,
+      508,
+      1494
+    ]
+  },
+  {
+    "group": "Image quality",
+    "name": "Aspect ratio",
+    "offsets": [
+      508
+    ]
+  },
+  {
+    "group": "Research",
+    "name": "Unidentified values",
+    "offsets": [
+      1822,
+      1823,
+      1828,
+      1829,
+      1834,
+      1835
+    ]
+  },
+  {
+    "group": "APS-C/Super 35mm",
+    "name": "Shooting",
+    "offsets": [
+      1494
+    ]
+  },
+  {
+    "group": "APS-C/Super 35mm",
+    "name": "Shoot.: Manual",
+    "offsets": [
+      1861
+    ]
+  },
+  {
+    "group": "Image quality",
+    "name": "Color Space",
+    "offsets": [
+      642
+    ]
+  },
+  {
+    "group": "Lens Comp.",
+    "name": "Shading Comp.",
+    "offsets": [
+      1496
+    ]
+  },
+  {
+    "group": "Lens Comp.",
+    "name": "Chro. Aber. Comp.",
+    "offsets": [
+      1498
+    ]
+  },
+  {
+    "group": "Lens Comp.",
+    "name": "Distortion Comp.",
+    "offsets": [
+      1500
+    ]
+  },
+  {
+    "group": "Dynamic range",
+    "name": "Remembered HDR",
+    "offsets": [
+      514
+    ]
+  },
+  {
+    "group": "JPEG color",
+    "name": "Picture Effect",
+    "offsets": [
+      687
+    ]
+  },
+  {
+    "group": "Picture Effect variants",
+    "name": "Toy Camera",
+    "offsets": [
+      689
+    ]
+  },
+  {
+    "group": "Picture Effect variants",
+    "name": "Posterization",
+    "offsets": [
+      691
+    ]
+  },
+  {
+    "group": "Picture Effect variants",
+    "name": "Partial Color",
+    "offsets": [
+      693
+    ]
+  },
+  {
+    "group": "JPEG color",
+    "name": "Picture Profile",
+    "offsets": [
+      787
+    ]
+  },
+  {
+    "group": "Picture Profile · PP1",
+    "name": "Black Level",
+    "offsets": [
+      789
+    ]
+  },
+  {
+    "group": "Picture Profile · PP1",
+    "name": "Saturation",
+    "offsets": [
+      929
+    ]
+  },
+  {
+    "group": "Picture Profile · PP1",
+    "name": "Color Phase",
+    "offsets": [
+      943
+    ]
+  },
+  {
+    "group": "Picture Profile · PP1",
+    "name": "Gamma",
+    "offsets": [
+      803
+    ]
+  },
+  {
+    "group": "Picture Profile · PP1",
+    "name": "Color Mode",
+    "offsets": [
+      915
+    ]
+  },
+  {
+    "group": "Picture Profile · PP1",
+    "name": "Black Gamma Range",
+    "offsets": [
+      817
+    ]
+  },
+  {
+    "group": "Picture Profile · PP1",
+    "name": "Black Gamma Level",
+    "offsets": [
+      831
+    ]
+  },
+  {
+    "group": "Picture Profile · PP1",
+    "name": "Knee Mode",
+    "offsets": [
+      845
+    ]
+  },
+  {
+    "group": "Picture Profile · PP1",
+    "name": "Auto Max Point",
+    "offsets": [
+      859
+    ]
+  },
+  {
+    "group": "Picture Profile · PP1",
+    "name": "Auto Sensitivity",
+    "offsets": [
+      873
+    ]
+  },
+  {
+    "group": "Picture Profile · PP1",
+    "name": "Manual Point",
+    "offsets": [
+      887
+    ]
+  },
+  {
+    "group": "Picture Profile · PP1",
+    "name": "Manual Slope",
+    "offsets": [
+      901
+    ]
+  },
+  {
+    "group": "Picture Profile · PP1",
+    "name": "Color Depth · Red",
+    "offsets": [
+      957
+    ]
+  },
+  {
+    "group": "Picture Profile · PP1",
+    "name": "Color Depth · Green",
+    "offsets": [
+      971
+    ]
+  },
+  {
+    "group": "Picture Profile · PP1",
+    "name": "Color Depth · Blue",
+    "offsets": [
+      985
+    ]
+  },
+  {
+    "group": "Picture Profile · PP1",
+    "name": "Color Depth · Cyan",
+    "offsets": [
+      999
+    ]
+  },
+  {
+    "group": "Picture Profile · PP1",
+    "name": "Color Depth · Magenta",
+    "offsets": [
+      1013
+    ]
+  },
+  {
+    "group": "Picture Profile · PP1",
+    "name": "Color Depth · Yellow",
+    "offsets": [
+      1027
+    ]
+  },
+  {
+    "group": "Picture Profile · PP1",
+    "name": "Detail Level",
+    "offsets": [
+      1041
+    ]
+  },
+  {
+    "group": "Picture Profile · PP1",
+    "name": "Detail Adjust Mode",
+    "offsets": [
+      1055
+    ]
+  },
+  {
+    "group": "Picture Profile · PP1",
+    "name": "V/H Balance",
+    "offsets": [
+      1069
+    ]
+  },
+  {
+    "group": "Picture Profile · PP1",
+    "name": "B/W Balance",
+    "offsets": [
+      1083
+    ]
+  },
+  {
+    "group": "Picture Profile · PP1",
+    "name": "Limit",
+    "offsets": [
+      1097
+    ]
+  },
+  {
+    "group": "Picture Profile · PP1",
+    "name": "Crispning",
+    "offsets": [
+      1111
+    ]
+  },
+  {
+    "group": "Picture Profile · PP1",
+    "name": "Hi-Light Detail",
+    "offsets": [
+      1125
+    ]
+  },
+  {
+    "group": "Picture Profile · PP2",
+    "name": "Black Level",
+    "offsets": [
+      791
+    ]
+  },
+  {
+    "group": "Picture Profile · PP2",
+    "name": "Saturation",
+    "offsets": [
+      931
+    ]
+  },
+  {
+    "group": "Picture Profile · PP2",
+    "name": "Color Phase",
+    "offsets": [
+      945
+    ]
+  },
+  {
+    "group": "Picture Profile · PP2",
+    "name": "Gamma",
+    "offsets": [
+      805
+    ]
+  },
+  {
+    "group": "Picture Profile · PP2",
+    "name": "Color Mode",
+    "offsets": [
+      917
+    ]
+  },
+  {
+    "group": "Picture Profile · PP2",
+    "name": "Black Gamma Range",
+    "offsets": [
+      819
+    ]
+  },
+  {
+    "group": "Picture Profile · PP2",
+    "name": "Black Gamma Level",
+    "offsets": [
+      833
+    ]
+  },
+  {
+    "group": "Picture Profile · PP2",
+    "name": "Knee Mode",
+    "offsets": [
+      847
+    ]
+  },
+  {
+    "group": "Picture Profile · PP2",
+    "name": "Auto Max Point",
+    "offsets": [
+      861
+    ]
+  },
+  {
+    "group": "Picture Profile · PP2",
+    "name": "Auto Sensitivity",
+    "offsets": [
+      875
+    ]
+  },
+  {
+    "group": "Picture Profile · PP2",
+    "name": "Manual Point",
+    "offsets": [
+      889
+    ]
+  },
+  {
+    "group": "Picture Profile · PP2",
+    "name": "Manual Slope",
+    "offsets": [
+      903
+    ]
+  },
+  {
+    "group": "Picture Profile · PP2",
+    "name": "Color Depth · Red",
+    "offsets": [
+      959
+    ]
+  },
+  {
+    "group": "Picture Profile · PP2",
+    "name": "Color Depth · Green",
+    "offsets": [
+      973
+    ]
+  },
+  {
+    "group": "Picture Profile · PP2",
+    "name": "Color Depth · Blue",
+    "offsets": [
+      987
+    ]
+  },
+  {
+    "group": "Picture Profile · PP2",
+    "name": "Color Depth · Cyan",
+    "offsets": [
+      1001
+    ]
+  },
+  {
+    "group": "Picture Profile · PP2",
+    "name": "Color Depth · Magenta",
+    "offsets": [
+      1015
+    ]
+  },
+  {
+    "group": "Picture Profile · PP2",
+    "name": "Color Depth · Yellow",
+    "offsets": [
+      1029
+    ]
+  },
+  {
+    "group": "Picture Profile · PP2",
+    "name": "Detail Level",
+    "offsets": [
+      1043
+    ]
+  },
+  {
+    "group": "Picture Profile · PP2",
+    "name": "Detail Adjust Mode",
+    "offsets": [
+      1057
+    ]
+  },
+  {
+    "group": "Picture Profile · PP2",
+    "name": "V/H Balance",
+    "offsets": [
+      1071
+    ]
+  },
+  {
+    "group": "Picture Profile · PP2",
+    "name": "B/W Balance",
+    "offsets": [
+      1085
+    ]
+  },
+  {
+    "group": "Picture Profile · PP2",
+    "name": "Limit",
+    "offsets": [
+      1099
+    ]
+  },
+  {
+    "group": "Picture Profile · PP2",
+    "name": "Crispning",
+    "offsets": [
+      1113
+    ]
+  },
+  {
+    "group": "Picture Profile · PP2",
+    "name": "Hi-Light Detail",
+    "offsets": [
+      1127
+    ]
+  },
+  {
+    "group": "Picture Profile · PP3",
+    "name": "Black Level",
+    "offsets": [
+      793
+    ]
+  },
+  {
+    "group": "Picture Profile · PP3",
+    "name": "Saturation",
+    "offsets": [
+      933
+    ]
+  },
+  {
+    "group": "Picture Profile · PP3",
+    "name": "Color Phase",
+    "offsets": [
+      947
+    ]
+  },
+  {
+    "group": "Picture Profile · PP3",
+    "name": "Gamma",
+    "offsets": [
+      807
+    ]
+  },
+  {
+    "group": "Picture Profile · PP3",
+    "name": "Color Mode",
+    "offsets": [
+      919
+    ]
+  },
+  {
+    "group": "Picture Profile · PP3",
+    "name": "Black Gamma Range",
+    "offsets": [
+      821
+    ]
+  },
+  {
+    "group": "Picture Profile · PP3",
+    "name": "Black Gamma Level",
+    "offsets": [
+      835
+    ]
+  },
+  {
+    "group": "Picture Profile · PP3",
+    "name": "Knee Mode",
+    "offsets": [
+      849
+    ]
+  },
+  {
+    "group": "Picture Profile · PP3",
+    "name": "Auto Max Point",
+    "offsets": [
+      863
+    ]
+  },
+  {
+    "group": "Picture Profile · PP3",
+    "name": "Auto Sensitivity",
+    "offsets": [
+      877
+    ]
+  },
+  {
+    "group": "Picture Profile · PP3",
+    "name": "Manual Point",
+    "offsets": [
+      891
+    ]
+  },
+  {
+    "group": "Picture Profile · PP3",
+    "name": "Manual Slope",
+    "offsets": [
+      905
+    ]
+  },
+  {
+    "group": "Picture Profile · PP3",
+    "name": "Color Depth · Red",
+    "offsets": [
+      961
+    ]
+  },
+  {
+    "group": "Picture Profile · PP3",
+    "name": "Color Depth · Green",
+    "offsets": [
+      975
+    ]
+  },
+  {
+    "group": "Picture Profile · PP3",
+    "name": "Color Depth · Blue",
+    "offsets": [
+      989
+    ]
+  },
+  {
+    "group": "Picture Profile · PP3",
+    "name": "Color Depth · Cyan",
+    "offsets": [
+      1003
+    ]
+  },
+  {
+    "group": "Picture Profile · PP3",
+    "name": "Color Depth · Magenta",
+    "offsets": [
+      1017
+    ]
+  },
+  {
+    "group": "Picture Profile · PP3",
+    "name": "Color Depth · Yellow",
+    "offsets": [
+      1031
+    ]
+  },
+  {
+    "group": "Picture Profile · PP3",
+    "name": "Detail Level",
+    "offsets": [
+      1045
+    ]
+  },
+  {
+    "group": "Picture Profile · PP3",
+    "name": "Detail Adjust Mode",
+    "offsets": [
+      1059
+    ]
+  },
+  {
+    "group": "Picture Profile · PP3",
+    "name": "V/H Balance",
+    "offsets": [
+      1073
+    ]
+  },
+  {
+    "group": "Picture Profile · PP3",
+    "name": "B/W Balance",
+    "offsets": [
+      1087
+    ]
+  },
+  {
+    "group": "Picture Profile · PP3",
+    "name": "Limit",
+    "offsets": [
+      1101
+    ]
+  },
+  {
+    "group": "Picture Profile · PP3",
+    "name": "Crispning",
+    "offsets": [
+      1115
+    ]
+  },
+  {
+    "group": "Picture Profile · PP3",
+    "name": "Hi-Light Detail",
+    "offsets": [
+      1129
+    ]
+  },
+  {
+    "group": "Picture Profile · PP4",
+    "name": "Black Level",
+    "offsets": [
+      795
+    ]
+  },
+  {
+    "group": "Picture Profile · PP4",
+    "name": "Saturation",
+    "offsets": [
+      935
+    ]
+  },
+  {
+    "group": "Picture Profile · PP4",
+    "name": "Color Phase",
+    "offsets": [
+      949
+    ]
+  },
+  {
+    "group": "Picture Profile · PP4",
+    "name": "Gamma",
+    "offsets": [
+      809
+    ]
+  },
+  {
+    "group": "Picture Profile · PP4",
+    "name": "Color Mode",
+    "offsets": [
+      921
+    ]
+  },
+  {
+    "group": "Picture Profile · PP4",
+    "name": "Black Gamma Range",
+    "offsets": [
+      823
+    ]
+  },
+  {
+    "group": "Picture Profile · PP4",
+    "name": "Black Gamma Level",
+    "offsets": [
+      837
+    ]
+  },
+  {
+    "group": "Picture Profile · PP4",
+    "name": "Knee Mode",
+    "offsets": [
+      851
+    ]
+  },
+  {
+    "group": "Picture Profile · PP4",
+    "name": "Auto Max Point",
+    "offsets": [
+      865
+    ]
+  },
+  {
+    "group": "Picture Profile · PP4",
+    "name": "Auto Sensitivity",
+    "offsets": [
+      879
+    ]
+  },
+  {
+    "group": "Picture Profile · PP4",
+    "name": "Manual Point",
+    "offsets": [
+      893
+    ]
+  },
+  {
+    "group": "Picture Profile · PP4",
+    "name": "Manual Slope",
+    "offsets": [
+      907
+    ]
+  },
+  {
+    "group": "Picture Profile · PP4",
+    "name": "Color Depth · Red",
+    "offsets": [
+      963
+    ]
+  },
+  {
+    "group": "Picture Profile · PP4",
+    "name": "Color Depth · Green",
+    "offsets": [
+      977
+    ]
+  },
+  {
+    "group": "Picture Profile · PP4",
+    "name": "Color Depth · Blue",
+    "offsets": [
+      991
+    ]
+  },
+  {
+    "group": "Picture Profile · PP4",
+    "name": "Color Depth · Cyan",
+    "offsets": [
+      1005
+    ]
+  },
+  {
+    "group": "Picture Profile · PP4",
+    "name": "Color Depth · Magenta",
+    "offsets": [
+      1019
+    ]
+  },
+  {
+    "group": "Picture Profile · PP4",
+    "name": "Color Depth · Yellow",
+    "offsets": [
+      1033
+    ]
+  },
+  {
+    "group": "Picture Profile · PP4",
+    "name": "Detail Level",
+    "offsets": [
+      1047
+    ]
+  },
+  {
+    "group": "Picture Profile · PP4",
+    "name": "Detail Adjust Mode",
+    "offsets": [
+      1061
+    ]
+  },
+  {
+    "group": "Picture Profile · PP4",
+    "name": "V/H Balance",
+    "offsets": [
+      1075
+    ]
+  },
+  {
+    "group": "Picture Profile · PP4",
+    "name": "B/W Balance",
+    "offsets": [
+      1089
+    ]
+  },
+  {
+    "group": "Picture Profile · PP4",
+    "name": "Limit",
+    "offsets": [
+      1103
+    ]
+  },
+  {
+    "group": "Picture Profile · PP4",
+    "name": "Crispning",
+    "offsets": [
+      1117
+    ]
+  },
+  {
+    "group": "Picture Profile · PP4",
+    "name": "Hi-Light Detail",
+    "offsets": [
+      1131
+    ]
+  },
+  {
+    "group": "Picture Profile · PP5",
+    "name": "Black Level",
+    "offsets": [
+      797
+    ]
+  },
+  {
+    "group": "Picture Profile · PP5",
+    "name": "Saturation",
+    "offsets": [
+      937
+    ]
+  },
+  {
+    "group": "Picture Profile · PP5",
+    "name": "Color Phase",
+    "offsets": [
+      951
+    ]
+  },
+  {
+    "group": "Picture Profile · PP5",
+    "name": "Gamma",
+    "offsets": [
+      811
+    ]
+  },
+  {
+    "group": "Picture Profile · PP5",
+    "name": "Color Mode",
+    "offsets": [
+      923
+    ]
+  },
+  {
+    "group": "Picture Profile · PP5",
+    "name": "Black Gamma Range",
+    "offsets": [
+      825
+    ]
+  },
+  {
+    "group": "Picture Profile · PP5",
+    "name": "Black Gamma Level",
+    "offsets": [
+      839
+    ]
+  },
+  {
+    "group": "Picture Profile · PP5",
+    "name": "Knee Mode",
+    "offsets": [
+      853
+    ]
+  },
+  {
+    "group": "Picture Profile · PP5",
+    "name": "Auto Max Point",
+    "offsets": [
+      867
+    ]
+  },
+  {
+    "group": "Picture Profile · PP5",
+    "name": "Auto Sensitivity",
+    "offsets": [
+      881
+    ]
+  },
+  {
+    "group": "Picture Profile · PP5",
+    "name": "Manual Point",
+    "offsets": [
+      895
+    ]
+  },
+  {
+    "group": "Picture Profile · PP5",
+    "name": "Manual Slope",
+    "offsets": [
+      909
+    ]
+  },
+  {
+    "group": "Picture Profile · PP5",
+    "name": "Color Depth · Red",
+    "offsets": [
+      965
+    ]
+  },
+  {
+    "group": "Picture Profile · PP5",
+    "name": "Color Depth · Green",
+    "offsets": [
+      979
+    ]
+  },
+  {
+    "group": "Picture Profile · PP5",
+    "name": "Color Depth · Blue",
+    "offsets": [
+      993
+    ]
+  },
+  {
+    "group": "Picture Profile · PP5",
+    "name": "Color Depth · Cyan",
+    "offsets": [
+      1007
+    ]
+  },
+  {
+    "group": "Picture Profile · PP5",
+    "name": "Color Depth · Magenta",
+    "offsets": [
+      1021
+    ]
+  },
+  {
+    "group": "Picture Profile · PP5",
+    "name": "Color Depth · Yellow",
+    "offsets": [
+      1035
+    ]
+  },
+  {
+    "group": "Picture Profile · PP5",
+    "name": "Detail Level",
+    "offsets": [
+      1049
+    ]
+  },
+  {
+    "group": "Picture Profile · PP5",
+    "name": "Detail Adjust Mode",
+    "offsets": [
+      1063
+    ]
+  },
+  {
+    "group": "Picture Profile · PP5",
+    "name": "V/H Balance",
+    "offsets": [
+      1077
+    ]
+  },
+  {
+    "group": "Picture Profile · PP5",
+    "name": "B/W Balance",
+    "offsets": [
+      1091
+    ]
+  },
+  {
+    "group": "Picture Profile · PP5",
+    "name": "Limit",
+    "offsets": [
+      1105
+    ]
+  },
+  {
+    "group": "Picture Profile · PP5",
+    "name": "Crispning",
+    "offsets": [
+      1119
+    ]
+  },
+  {
+    "group": "Picture Profile · PP5",
+    "name": "Hi-Light Detail",
+    "offsets": [
+      1133
+    ]
+  },
+  {
+    "group": "Picture Profile · PP6",
+    "name": "Black Level",
+    "offsets": [
+      799
+    ]
+  },
+  {
+    "group": "Picture Profile · PP6",
+    "name": "Saturation",
+    "offsets": [
+      939
+    ]
+  },
+  {
+    "group": "Picture Profile · PP6",
+    "name": "Color Phase",
+    "offsets": [
+      953
+    ]
+  },
+  {
+    "group": "Picture Profile · PP6",
+    "name": "Gamma",
+    "offsets": [
+      813
+    ]
+  },
+  {
+    "group": "Picture Profile · PP6",
+    "name": "Color Mode",
+    "offsets": [
+      925
+    ]
+  },
+  {
+    "group": "Picture Profile · PP6",
+    "name": "Black Gamma Range",
+    "offsets": [
+      827
+    ]
+  },
+  {
+    "group": "Picture Profile · PP6",
+    "name": "Black Gamma Level",
+    "offsets": [
+      841
+    ]
+  },
+  {
+    "group": "Picture Profile · PP6",
+    "name": "Knee Mode",
+    "offsets": [
+      855
+    ]
+  },
+  {
+    "group": "Picture Profile · PP6",
+    "name": "Auto Max Point",
+    "offsets": [
+      869
+    ]
+  },
+  {
+    "group": "Picture Profile · PP6",
+    "name": "Auto Sensitivity",
+    "offsets": [
+      883
+    ]
+  },
+  {
+    "group": "Picture Profile · PP6",
+    "name": "Manual Point",
+    "offsets": [
+      897
+    ]
+  },
+  {
+    "group": "Picture Profile · PP6",
+    "name": "Manual Slope",
+    "offsets": [
+      911
+    ]
+  },
+  {
+    "group": "Picture Profile · PP6",
+    "name": "Color Depth · Red",
+    "offsets": [
+      967
+    ]
+  },
+  {
+    "group": "Picture Profile · PP6",
+    "name": "Color Depth · Green",
+    "offsets": [
+      981
+    ]
+  },
+  {
+    "group": "Picture Profile · PP6",
+    "name": "Color Depth · Blue",
+    "offsets": [
+      995
+    ]
+  },
+  {
+    "group": "Picture Profile · PP6",
+    "name": "Color Depth · Cyan",
+    "offsets": [
+      1009
+    ]
+  },
+  {
+    "group": "Picture Profile · PP6",
+    "name": "Color Depth · Magenta",
+    "offsets": [
+      1023
+    ]
+  },
+  {
+    "group": "Picture Profile · PP6",
+    "name": "Color Depth · Yellow",
+    "offsets": [
+      1037
+    ]
+  },
+  {
+    "group": "Picture Profile · PP6",
+    "name": "Detail Level",
+    "offsets": [
+      1051
+    ]
+  },
+  {
+    "group": "Picture Profile · PP6",
+    "name": "Detail Adjust Mode",
+    "offsets": [
+      1065
+    ]
+  },
+  {
+    "group": "Picture Profile · PP6",
+    "name": "V/H Balance",
+    "offsets": [
+      1079
+    ]
+  },
+  {
+    "group": "Picture Profile · PP6",
+    "name": "B/W Balance",
+    "offsets": [
+      1093
+    ]
+  },
+  {
+    "group": "Picture Profile · PP6",
+    "name": "Limit",
+    "offsets": [
+      1107
+    ]
+  },
+  {
+    "group": "Picture Profile · PP6",
+    "name": "Crispning",
+    "offsets": [
+      1121
+    ]
+  },
+  {
+    "group": "Picture Profile · PP6",
+    "name": "Hi-Light Detail",
+    "offsets": [
+      1135
+    ]
+  },
+  {
+    "group": "Picture Profile · PP7",
+    "name": "Black Level",
+    "offsets": [
+      801
+    ]
+  },
+  {
+    "group": "Picture Profile · PP7",
+    "name": "Saturation",
+    "offsets": [
+      941
+    ]
+  },
+  {
+    "group": "Picture Profile · PP7",
+    "name": "Color Phase",
+    "offsets": [
+      955
+    ]
+  },
+  {
+    "group": "Picture Profile · PP7",
+    "name": "Gamma",
+    "offsets": [
+      815
+    ]
+  },
+  {
+    "group": "Picture Profile · PP7",
+    "name": "Color Mode",
+    "offsets": [
+      927
+    ]
+  },
+  {
+    "group": "Picture Profile · PP7",
+    "name": "Black Gamma Range",
+    "offsets": [
+      829
+    ]
+  },
+  {
+    "group": "Picture Profile · PP7",
+    "name": "Black Gamma Level",
+    "offsets": [
+      843
+    ]
+  },
+  {
+    "group": "Picture Profile · PP7",
+    "name": "Knee Mode",
+    "offsets": [
+      857
+    ]
+  },
+  {
+    "group": "Picture Profile · PP7",
+    "name": "Auto Max Point",
+    "offsets": [
+      871
+    ]
+  },
+  {
+    "group": "Picture Profile · PP7",
+    "name": "Auto Sensitivity",
+    "offsets": [
+      885
+    ]
+  },
+  {
+    "group": "Picture Profile · PP7",
+    "name": "Manual Point",
+    "offsets": [
+      899
+    ]
+  },
+  {
+    "group": "Picture Profile · PP7",
+    "name": "Manual Slope",
+    "offsets": [
+      913
+    ]
+  },
+  {
+    "group": "Picture Profile · PP7",
+    "name": "Color Depth · Red",
+    "offsets": [
+      969
+    ]
+  },
+  {
+    "group": "Picture Profile · PP7",
+    "name": "Color Depth · Green",
+    "offsets": [
+      983
+    ]
+  },
+  {
+    "group": "Picture Profile · PP7",
+    "name": "Color Depth · Blue",
+    "offsets": [
+      997
+    ]
+  },
+  {
+    "group": "Picture Profile · PP7",
+    "name": "Color Depth · Cyan",
+    "offsets": [
+      1011
+    ]
+  },
+  {
+    "group": "Picture Profile · PP7",
+    "name": "Color Depth · Magenta",
+    "offsets": [
+      1025
+    ]
+  },
+  {
+    "group": "Picture Profile · PP7",
+    "name": "Color Depth · Yellow",
+    "offsets": [
+      1039
+    ]
+  },
+  {
+    "group": "Picture Profile · PP7",
+    "name": "Detail Level",
+    "offsets": [
+      1053
+    ]
+  },
+  {
+    "group": "Picture Profile · PP7",
+    "name": "Detail Adjust Mode",
+    "offsets": [
+      1067
+    ]
+  },
+  {
+    "group": "Picture Profile · PP7",
+    "name": "V/H Balance",
+    "offsets": [
+      1081
+    ]
+  },
+  {
+    "group": "Picture Profile · PP7",
+    "name": "B/W Balance",
+    "offsets": [
+      1095
+    ]
+  },
+  {
+    "group": "Picture Profile · PP7",
+    "name": "Limit",
+    "offsets": [
+      1109
+    ]
+  },
+  {
+    "group": "Picture Profile · PP7",
+    "name": "Crispning",
+    "offsets": [
+      1123
+    ]
+  },
+  {
+    "group": "Picture Profile · PP7",
+    "name": "Hi-Light Detail",
+    "offsets": [
+      1137
+    ]
+  },
+  {
+    "group": "Picture Profile · PP8",
+    "name": "Black Level",
+    "offsets": [
+      1315
+    ]
+  },
+  {
+    "group": "Picture Profile · PP8",
+    "name": "Saturation",
+    "offsets": [
+      1375
+    ]
+  },
+  {
+    "group": "Picture Profile · PP8",
+    "name": "Color Phase",
+    "offsets": [
+      1381
+    ]
+  },
+  {
+    "group": "Picture Profile · PP8",
+    "name": "Gamma",
+    "offsets": [
+      1321
+    ]
+  },
+  {
+    "group": "Picture Profile · PP8",
+    "name": "Color Mode",
+    "offsets": [
+      1369
+    ]
+  },
+  {
+    "group": "Picture Profile · PP8",
+    "name": "Black Gamma Range",
+    "offsets": [
+      1327
+    ]
+  },
+  {
+    "group": "Picture Profile · PP8",
+    "name": "Black Gamma Level",
+    "offsets": [
+      1333
+    ]
+  },
+  {
+    "group": "Picture Profile · PP8",
+    "name": "Knee Mode",
+    "offsets": [
+      1339
+    ]
+  },
+  {
+    "group": "Picture Profile · PP8",
+    "name": "Auto Max Point",
+    "offsets": [
+      1345
+    ]
+  },
+  {
+    "group": "Picture Profile · PP8",
+    "name": "Auto Sensitivity",
+    "offsets": [
+      1351
+    ]
+  },
+  {
+    "group": "Picture Profile · PP8",
+    "name": "Manual Point",
+    "offsets": [
+      1357
+    ]
+  },
+  {
+    "group": "Picture Profile · PP8",
+    "name": "Manual Slope",
+    "offsets": [
+      1363
+    ]
+  },
+  {
+    "group": "Picture Profile · PP8",
+    "name": "Color Depth · Red",
+    "offsets": [
+      1387
+    ]
+  },
+  {
+    "group": "Picture Profile · PP8",
+    "name": "Color Depth · Green",
+    "offsets": [
+      1393
+    ]
+  },
+  {
+    "group": "Picture Profile · PP8",
+    "name": "Color Depth · Blue",
+    "offsets": [
+      1399
+    ]
+  },
+  {
+    "group": "Picture Profile · PP8",
+    "name": "Color Depth · Cyan",
+    "offsets": [
+      1405
+    ]
+  },
+  {
+    "group": "Picture Profile · PP8",
+    "name": "Color Depth · Magenta",
+    "offsets": [
+      1411
+    ]
+  },
+  {
+    "group": "Picture Profile · PP8",
+    "name": "Color Depth · Yellow",
+    "offsets": [
+      1417
+    ]
+  },
+  {
+    "group": "Picture Profile · PP8",
+    "name": "Detail Level",
+    "offsets": [
+      1423
+    ]
+  },
+  {
+    "group": "Picture Profile · PP8",
+    "name": "Detail Adjust Mode",
+    "offsets": [
+      1429
+    ]
+  },
+  {
+    "group": "Picture Profile · PP8",
+    "name": "V/H Balance",
+    "offsets": [
+      1435
+    ]
+  },
+  {
+    "group": "Picture Profile · PP8",
+    "name": "B/W Balance",
+    "offsets": [
+      1441
+    ]
+  },
+  {
+    "group": "Picture Profile · PP8",
+    "name": "Limit",
+    "offsets": [
+      1447
+    ]
+  },
+  {
+    "group": "Picture Profile · PP8",
+    "name": "Crispning",
+    "offsets": [
+      1453
+    ]
+  },
+  {
+    "group": "Picture Profile · PP8",
+    "name": "Hi-Light Detail",
+    "offsets": [
+      1459
+    ]
+  },
+  {
+    "group": "Picture Profile · PP9",
+    "name": "Black Level",
+    "offsets": [
+      1317
+    ]
+  },
+  {
+    "group": "Picture Profile · PP9",
+    "name": "Saturation",
+    "offsets": [
+      1377
+    ]
+  },
+  {
+    "group": "Picture Profile · PP9",
+    "name": "Color Phase",
+    "offsets": [
+      1383
+    ]
+  },
+  {
+    "group": "Picture Profile · PP9",
+    "name": "Gamma",
+    "offsets": [
+      1323
+    ]
+  },
+  {
+    "group": "Picture Profile · PP9",
+    "name": "Color Mode",
+    "offsets": [
+      1371
+    ]
+  },
+  {
+    "group": "Picture Profile · PP9",
+    "name": "Black Gamma Range",
+    "offsets": [
+      1329
+    ]
+  },
+  {
+    "group": "Picture Profile · PP9",
+    "name": "Black Gamma Level",
+    "offsets": [
+      1335
+    ]
+  },
+  {
+    "group": "Picture Profile · PP9",
+    "name": "Knee Mode",
+    "offsets": [
+      1341
+    ]
+  },
+  {
+    "group": "Picture Profile · PP9",
+    "name": "Auto Max Point",
+    "offsets": [
+      1347
+    ]
+  },
+  {
+    "group": "Picture Profile · PP9",
+    "name": "Auto Sensitivity",
+    "offsets": [
+      1353
+    ]
+  },
+  {
+    "group": "Picture Profile · PP9",
+    "name": "Manual Point",
+    "offsets": [
+      1359
+    ]
+  },
+  {
+    "group": "Picture Profile · PP9",
+    "name": "Manual Slope",
+    "offsets": [
+      1365
+    ]
+  },
+  {
+    "group": "Picture Profile · PP9",
+    "name": "Color Depth · Red",
+    "offsets": [
+      1389
+    ]
+  },
+  {
+    "group": "Picture Profile · PP9",
+    "name": "Color Depth · Green",
+    "offsets": [
+      1395
+    ]
+  },
+  {
+    "group": "Picture Profile · PP9",
+    "name": "Color Depth · Blue",
+    "offsets": [
+      1401
+    ]
+  },
+  {
+    "group": "Picture Profile · PP9",
+    "name": "Color Depth · Cyan",
+    "offsets": [
+      1407
+    ]
+  },
+  {
+    "group": "Picture Profile · PP9",
+    "name": "Color Depth · Magenta",
+    "offsets": [
+      1413
+    ]
+  },
+  {
+    "group": "Picture Profile · PP9",
+    "name": "Color Depth · Yellow",
+    "offsets": [
+      1419
+    ]
+  },
+  {
+    "group": "Picture Profile · PP9",
+    "name": "Detail Level",
+    "offsets": [
+      1425
+    ]
+  },
+  {
+    "group": "Picture Profile · PP9",
+    "name": "Detail Adjust Mode",
+    "offsets": [
+      1431
+    ]
+  },
+  {
+    "group": "Picture Profile · PP9",
+    "name": "V/H Balance",
+    "offsets": [
+      1437
+    ]
+  },
+  {
+    "group": "Picture Profile · PP9",
+    "name": "B/W Balance",
+    "offsets": [
+      1443
+    ]
+  },
+  {
+    "group": "Picture Profile · PP9",
+    "name": "Limit",
+    "offsets": [
+      1449
+    ]
+  },
+  {
+    "group": "Picture Profile · PP9",
+    "name": "Crispning",
+    "offsets": [
+      1455
+    ]
+  },
+  {
+    "group": "Picture Profile · PP9",
+    "name": "Hi-Light Detail",
+    "offsets": [
+      1461
+    ]
+  },
+  {
+    "group": "Picture Profile · PP10",
+    "name": "Black Level",
+    "offsets": [
+      1319
+    ]
+  },
+  {
+    "group": "Picture Profile · PP10",
+    "name": "Saturation",
+    "offsets": [
+      1379
+    ]
+  },
+  {
+    "group": "Picture Profile · PP10",
+    "name": "Color Phase",
+    "offsets": [
+      1385
+    ]
+  },
+  {
+    "group": "Picture Profile · PP10",
+    "name": "Gamma",
+    "offsets": [
+      1325
+    ]
+  },
+  {
+    "group": "Picture Profile · PP10",
+    "name": "Color Mode",
+    "offsets": [
+      1373
+    ]
+  },
+  {
+    "group": "Picture Profile · PP10",
+    "name": "Black Gamma Range",
+    "offsets": [
+      1331
+    ]
+  },
+  {
+    "group": "Picture Profile · PP10",
+    "name": "Black Gamma Level",
+    "offsets": [
+      1337
+    ]
+  },
+  {
+    "group": "Picture Profile · PP10",
+    "name": "Knee Mode",
+    "offsets": [
+      1343
+    ]
+  },
+  {
+    "group": "Picture Profile · PP10",
+    "name": "Auto Max Point",
+    "offsets": [
+      1349
+    ]
+  },
+  {
+    "group": "Picture Profile · PP10",
+    "name": "Auto Sensitivity",
+    "offsets": [
+      1355
+    ]
+  },
+  {
+    "group": "Picture Profile · PP10",
+    "name": "Manual Point",
+    "offsets": [
+      1361
+    ]
+  },
+  {
+    "group": "Picture Profile · PP10",
+    "name": "Manual Slope",
+    "offsets": [
+      1367
+    ]
+  },
+  {
+    "group": "Picture Profile · PP10",
+    "name": "Color Depth · Red",
+    "offsets": [
+      1391
+    ]
+  },
+  {
+    "group": "Picture Profile · PP10",
+    "name": "Color Depth · Green",
+    "offsets": [
+      1397
+    ]
+  },
+  {
+    "group": "Picture Profile · PP10",
+    "name": "Color Depth · Blue",
+    "offsets": [
+      1403
+    ]
+  },
+  {
+    "group": "Picture Profile · PP10",
+    "name": "Color Depth · Cyan",
+    "offsets": [
+      1409
+    ]
+  },
+  {
+    "group": "Picture Profile · PP10",
+    "name": "Color Depth · Magenta",
+    "offsets": [
+      1415
+    ]
+  },
+  {
+    "group": "Picture Profile · PP10",
+    "name": "Color Depth · Yellow",
+    "offsets": [
+      1421
+    ]
+  },
+  {
+    "group": "Picture Profile · PP10",
+    "name": "Detail Level",
+    "offsets": [
+      1427
+    ]
+  },
+  {
+    "group": "Picture Profile · PP10",
+    "name": "Detail Adjust Mode",
+    "offsets": [
+      1433
+    ]
+  },
+  {
+    "group": "Picture Profile · PP10",
+    "name": "V/H Balance",
+    "offsets": [
+      1439
+    ]
+  },
+  {
+    "group": "Picture Profile · PP10",
+    "name": "B/W Balance",
+    "offsets": [
+      1445
+    ]
+  },
+  {
+    "group": "Picture Profile · PP10",
+    "name": "Limit",
+    "offsets": [
+      1451
+    ]
+  },
+  {
+    "group": "Picture Profile · PP10",
+    "name": "Crispning",
+    "offsets": [
+      1457
+    ]
+  },
+  {
+    "group": "Picture Profile · PP10",
+    "name": "Hi-Light Detail",
+    "offsets": [
+      1463
+    ]
+  }
+]

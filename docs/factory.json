@@ -1,0 +1,1002 @@
+{
+  "789": {
+    "value": "0",
+    "grade": "Tested"
+  },
+  "791": {
+    "value": "0",
+    "grade": "Supported"
+  },
+  "793": {
+    "value": "0",
+    "grade": "Tested"
+  },
+  "795": {
+    "value": "0",
+    "grade": "Inferred"
+  },
+  "797": {
+    "value": "0",
+    "grade": "Inferred"
+  },
+  "799": {
+    "value": "0",
+    "grade": "Inferred"
+  },
+  "801": {
+    "value": "0",
+    "grade": "Tested"
+  },
+  "803": {
+    "value": "Movie",
+    "grade": "Inferred"
+  },
+  "805": {
+    "value": "Still",
+    "grade": "Inferred"
+  },
+  "807": {
+    "value": "ITU709",
+    "grade": "Supported"
+  },
+  "809": {
+    "value": "ITU709",
+    "grade": "Inferred"
+  },
+  "811": {
+    "value": "Cine1",
+    "grade": "Inferred"
+  },
+  "813": {
+    "value": "Cine2",
+    "grade": "Inferred"
+  },
+  "815": {
+    "value": "S-Log2",
+    "grade": "Supported"
+  },
+  "817": {
+    "value": "Middle",
+    "grade": "Inferred"
+  },
+  "819": {
+    "value": "Middle",
+    "grade": "Inferred"
+  },
+  "821": {
+    "value": "Middle",
+    "grade": "Tested"
+  },
+  "823": {
+    "value": "Middle",
+    "grade": "Inferred"
+  },
+  "825": {
+    "value": "Middle",
+    "grade": "Inferred"
+  },
+  "827": {
+    "value": "Middle",
+    "grade": "Inferred"
+  },
+  "829": {
+    "value": "Middle",
+    "grade": "Tested"
+  },
+  "831": {
+    "value": "0",
+    "grade": "Inferred"
+  },
+  "833": {
+    "value": "0",
+    "grade": "Inferred"
+  },
+  "835": {
+    "value": "0",
+    "grade": "Tested"
+  },
+  "837": {
+    "value": "0",
+    "grade": "Inferred"
+  },
+  "839": {
+    "value": "0",
+    "grade": "Inferred"
+  },
+  "841": {
+    "value": "0",
+    "grade": "Inferred"
+  },
+  "843": {
+    "value": "0",
+    "grade": "Tested"
+  },
+  "845": {
+    "value": "Auto",
+    "grade": "Inferred"
+  },
+  "847": {
+    "value": "Auto",
+    "grade": "Inferred"
+  },
+  "849": {
+    "value": "Auto",
+    "grade": "Tested"
+  },
+  "851": {
+    "value": "Auto",
+    "grade": "Inferred"
+  },
+  "853": {
+    "value": "Auto",
+    "grade": "Inferred"
+  },
+  "855": {
+    "value": "Auto",
+    "grade": "Inferred"
+  },
+  "857": {
+    "value": "Auto",
+    "grade": "Tested"
+  },
+  "859": {
+    "value": "100%",
+    "grade": "Inferred"
+  },
+  "861": {
+    "value": "100%",
+    "grade": "Inferred"
+  },
+  "863": {
+    "value": "100%",
+    "grade": "Inferred"
+  },
+  "865": {
+    "value": "100%",
+    "grade": "Inferred"
+  },
+  "867": {
+    "value": "100%",
+    "grade": "Inferred"
+  },
+  "869": {
+    "value": "100%",
+    "grade": "Inferred"
+  },
+  "871": {
+    "value": "100%",
+    "grade": "Tested"
+  },
+  "873": {
+    "value": "Mid",
+    "grade": "Inferred"
+  },
+  "875": {
+    "value": "Mid",
+    "grade": "Inferred"
+  },
+  "877": {
+    "value": "Mid",
+    "grade": "Inferred"
+  },
+  "879": {
+    "value": "Mid",
+    "grade": "Inferred"
+  },
+  "881": {
+    "value": "Mid",
+    "grade": "Inferred"
+  },
+  "883": {
+    "value": "Mid",
+    "grade": "Inferred"
+  },
+  "885": {
+    "value": "Mid",
+    "grade": "Inferred"
+  },
+  "887": {
+    "value": "95%",
+    "grade": "Inferred"
+  },
+  "889": {
+    "value": "95%",
+    "grade": "Inferred"
+  },
+  "891": {
+    "value": "95%",
+    "grade": "Tested"
+  },
+  "893": {
+    "value": "95%",
+    "grade": "Inferred"
+  },
+  "895": {
+    "value": "95%",
+    "grade": "Inferred"
+  },
+  "897": {
+    "value": "95%",
+    "grade": "Inferred"
+  },
+  "899": {
+    "value": "95%",
+    "grade": "Tested"
+  },
+  "901": {
+    "value": "0",
+    "grade": "Inferred"
+  },
+  "903": {
+    "value": "+5",
+    "grade": "Inferred"
+  },
+  "905": {
+    "value": "0",
+    "grade": "Tested"
+  },
+  "907": {
+    "value": "0",
+    "grade": "Inferred"
+  },
+  "909": {
+    "value": "+5",
+    "grade": "Inferred"
+  },
+  "911": {
+    "value": "+5",
+    "grade": "Inferred"
+  },
+  "913": {
+    "value": "+5",
+    "grade": "Inferred"
+  },
+  "915": {
+    "value": "Movie",
+    "grade": "Inferred"
+  },
+  "917": {
+    "value": "Still",
+    "grade": "Inferred"
+  },
+  "919": {
+    "value": "Pro",
+    "grade": "Supported"
+  },
+  "921": {
+    "value": "ITU709 Matrix",
+    "grade": "Inferred"
+  },
+  "923": {
+    "value": "Cinema",
+    "grade": "Inferred"
+  },
+  "925": {
+    "value": "Cinema",
+    "grade": "Inferred"
+  },
+  "927": {
+    "value": "S-Gamut",
+    "grade": "Supported"
+  },
+  "929": {
+    "value": "0",
+    "grade": "Tested"
+  },
+  "931": {
+    "value": "0",
+    "grade": "Supported"
+  },
+  "933": {
+    "value": "0",
+    "grade": "Tested"
+  },
+  "935": {
+    "value": "0",
+    "grade": "Inferred"
+  },
+  "937": {
+    "value": "0",
+    "grade": "Inferred"
+  },
+  "939": {
+    "value": "0",
+    "grade": "Inferred"
+  },
+  "941": {
+    "value": "0",
+    "grade": "Tested"
+  },
+  "943": {
+    "value": "0",
+    "grade": "Tested"
+  },
+  "945": {
+    "value": "0",
+    "grade": "Supported"
+  },
+  "947": {
+    "value": "0",
+    "grade": "Tested"
+  },
+  "949": {
+    "value": "0",
+    "grade": "Inferred"
+  },
+  "951": {
+    "value": "0",
+    "grade": "Inferred"
+  },
+  "953": {
+    "value": "0",
+    "grade": "Inferred"
+  },
+  "955": {
+    "value": "0",
+    "grade": "Tested"
+  },
+  "957": {
+    "value": "0",
+    "grade": "Inferred"
+  },
+  "959": {
+    "value": "0",
+    "grade": "Inferred"
+  },
+  "961": {
+    "value": "0",
+    "grade": "Tested"
+  },
+  "963": {
+    "value": "0",
+    "grade": "Inferred"
+  },
+  "965": {
+    "value": "0",
+    "grade": "Inferred"
+  },
+  "967": {
+    "value": "0",
+    "grade": "Inferred"
+  },
+  "969": {
+    "value": "0",
+    "grade": "Tested"
+  },
+  "971": {
+    "value": "0",
+    "grade": "Inferred"
+  },
+  "973": {
+    "value": "0",
+    "grade": "Inferred"
+  },
+  "975": {
+    "value": "0",
+    "grade": "Tested"
+  },
+  "977": {
+    "value": "0",
+    "grade": "Inferred"
+  },
+  "979": {
+    "value": "0",
+    "grade": "Inferred"
+  },
+  "981": {
+    "value": "0",
+    "grade": "Inferred"
+  },
+  "983": {
+    "value": "0",
+    "grade": "Tested"
+  },
+  "985": {
+    "value": "0",
+    "grade": "Inferred"
+  },
+  "987": {
+    "value": "0",
+    "grade": "Inferred"
+  },
+  "989": {
+    "value": "0",
+    "grade": "Tested"
+  },
+  "991": {
+    "value": "0",
+    "grade": "Inferred"
+  },
+  "993": {
+    "value": "0",
+    "grade": "Inferred"
+  },
+  "995": {
+    "value": "0",
+    "grade": "Inferred"
+  },
+  "997": {
+    "value": "0",
+    "grade": "Tested"
+  },
+  "999": {
+    "value": "0",
+    "grade": "Inferred"
+  },
+  "1001": {
+    "value": "0",
+    "grade": "Inferred"
+  },
+  "1003": {
+    "value": "0",
+    "grade": "Tested"
+  },
+  "1005": {
+    "value": "0",
+    "grade": "Inferred"
+  },
+  "1007": {
+    "value": "0",
+    "grade": "Inferred"
+  },
+  "1009": {
+    "value": "0",
+    "grade": "Inferred"
+  },
+  "1011": {
+    "value": "0",
+    "grade": "Tested"
+  },
+  "1013": {
+    "value": "0",
+    "grade": "Inferred"
+  },
+  "1015": {
+    "value": "0",
+    "grade": "Inferred"
+  },
+  "1017": {
+    "value": "0",
+    "grade": "Tested"
+  },
+  "1019": {
+    "value": "0",
+    "grade": "Inferred"
+  },
+  "1021": {
+    "value": "0",
+    "grade": "Inferred"
+  },
+  "1023": {
+    "value": "0",
+    "grade": "Inferred"
+  },
+  "1025": {
+    "value": "0",
+    "grade": "Tested"
+  },
+  "1027": {
+    "value": "0",
+    "grade": "Inferred"
+  },
+  "1029": {
+    "value": "0",
+    "grade": "Inferred"
+  },
+  "1031": {
+    "value": "0",
+    "grade": "Tested"
+  },
+  "1033": {
+    "value": "0",
+    "grade": "Inferred"
+  },
+  "1035": {
+    "value": "0",
+    "grade": "Inferred"
+  },
+  "1037": {
+    "value": "0",
+    "grade": "Inferred"
+  },
+  "1039": {
+    "value": "0",
+    "grade": "Tested"
+  },
+  "1041": {
+    "value": "0",
+    "grade": "Inferred"
+  },
+  "1043": {
+    "value": "0",
+    "grade": "Inferred"
+  },
+  "1045": {
+    "value": "0",
+    "grade": "Tested"
+  },
+  "1047": {
+    "value": "0",
+    "grade": "Inferred"
+  },
+  "1049": {
+    "value": "0",
+    "grade": "Inferred"
+  },
+  "1051": {
+    "value": "0",
+    "grade": "Inferred"
+  },
+  "1053": {
+    "value": "−7",
+    "grade": "Inferred"
+  },
+  "1055": {
+    "value": "Auto",
+    "grade": "Inferred"
+  },
+  "1057": {
+    "value": "Auto",
+    "grade": "Inferred"
+  },
+  "1059": {
+    "value": "Auto",
+    "grade": "Tested"
+  },
+  "1061": {
+    "value": "Auto",
+    "grade": "Inferred"
+  },
+  "1063": {
+    "value": "Auto",
+    "grade": "Inferred"
+  },
+  "1065": {
+    "value": "Auto",
+    "grade": "Inferred"
+  },
+  "1067": {
+    "value": "Auto",
+    "grade": "Tested"
+  },
+  "1069": {
+    "value": "0",
+    "grade": "Inferred"
+  },
+  "1071": {
+    "value": "0",
+    "grade": "Inferred"
+  },
+  "1073": {
+    "value": "0",
+    "grade": "Inferred"
+  },
+  "1075": {
+    "value": "0",
+    "grade": "Inferred"
+  },
+  "1077": {
+    "value": "0",
+    "grade": "Inferred"
+  },
+  "1079": {
+    "value": "0",
+    "grade": "Inferred"
+  },
+  "1081": {
+    "value": "0",
+    "grade": "Inferred"
+  },
+  "1083": {
+    "value": "Type3",
+    "grade": "Inferred"
+  },
+  "1085": {
+    "value": "Type3",
+    "grade": "Inferred"
+  },
+  "1087": {
+    "value": "Type3",
+    "grade": "Inferred"
+  },
+  "1089": {
+    "value": "Type3",
+    "grade": "Inferred"
+  },
+  "1091": {
+    "value": "Type3",
+    "grade": "Inferred"
+  },
+  "1093": {
+    "value": "Type3",
+    "grade": "Inferred"
+  },
+  "1095": {
+    "value": "Type3",
+    "grade": "Inferred"
+  },
+  "1097": {
+    "value": "7",
+    "grade": "Inferred"
+  },
+  "1099": {
+    "value": "7",
+    "grade": "Inferred"
+  },
+  "1101": {
+    "value": "7",
+    "grade": "Inferred"
+  },
+  "1103": {
+    "value": "7",
+    "grade": "Inferred"
+  },
+  "1105": {
+    "value": "7",
+    "grade": "Inferred"
+  },
+  "1107": {
+    "value": "7",
+    "grade": "Inferred"
+  },
+  "1109": {
+    "value": "7",
+    "grade": "Inferred"
+  },
+  "1111": {
+    "value": "0",
+    "grade": "Inferred"
+  },
+  "1113": {
+    "value": "0",
+    "grade": "Inferred"
+  },
+  "1115": {
+    "value": "0",
+    "grade": "Inferred"
+  },
+  "1117": {
+    "value": "0",
+    "grade": "Inferred"
+  },
+  "1119": {
+    "value": "0",
+    "grade": "Inferred"
+  },
+  "1121": {
+    "value": "0",
+    "grade": "Inferred"
+  },
+  "1123": {
+    "value": "0",
+    "grade": "Inferred"
+  },
+  "1125": {
+    "value": "0",
+    "grade": "Inferred"
+  },
+  "1127": {
+    "value": "0",
+    "grade": "Inferred"
+  },
+  "1129": {
+    "value": "0",
+    "grade": "Inferred"
+  },
+  "1131": {
+    "value": "0",
+    "grade": "Inferred"
+  },
+  "1133": {
+    "value": "0",
+    "grade": "Inferred"
+  },
+  "1135": {
+    "value": "0",
+    "grade": "Inferred"
+  },
+  "1137": {
+    "value": "0",
+    "grade": "Inferred"
+  },
+  "1315": {
+    "value": "0",
+    "grade": "Inferred"
+  },
+  "1317": {
+    "value": "0",
+    "grade": "Inferred"
+  },
+  "1319": {
+    "value": "0",
+    "grade": "Inferred"
+  },
+  "1321": {
+    "value": "S-Log3",
+    "grade": "Supported"
+  },
+  "1323": {
+    "value": "S-Log3",
+    "grade": "Supported"
+  },
+  "1325": {
+    "value": "HLG2",
+    "grade": "Supported"
+  },
+  "1327": {
+    "value": "Middle",
+    "grade": "Inferred"
+  },
+  "1329": {
+    "value": "Middle",
+    "grade": "Inferred"
+  },
+  "1331": {
+    "value": "Middle",
+    "grade": "Inferred"
+  },
+  "1333": {
+    "value": "0",
+    "grade": "Inferred"
+  },
+  "1335": {
+    "value": "0",
+    "grade": "Inferred"
+  },
+  "1337": {
+    "value": "0",
+    "grade": "Inferred"
+  },
+  "1339": {
+    "value": "Auto",
+    "grade": "Pattern"
+  },
+  "1341": {
+    "value": "Auto",
+    "grade": "Inferred"
+  },
+  "1343": {
+    "value": "Manual",
+    "grade": "Inferred"
+  },
+  "1345": {
+    "value": "100%",
+    "grade": "Inferred"
+  },
+  "1347": {
+    "value": "100%",
+    "grade": "Inferred"
+  },
+  "1349": {
+    "value": "100%",
+    "grade": "Inferred"
+  },
+  "1351": {
+    "value": "Mid",
+    "grade": "Inferred"
+  },
+  "1353": {
+    "value": "Mid",
+    "grade": "Inferred"
+  },
+  "1355": {
+    "value": "Mid",
+    "grade": "Inferred"
+  },
+  "1357": {
+    "value": "95%",
+    "grade": "Inferred"
+  },
+  "1359": {
+    "value": "95%",
+    "grade": "Inferred"
+  },
+  "1361": {
+    "value": "100%",
+    "grade": "Supported"
+  },
+  "1363": {
+    "value": "+5",
+    "grade": "Inferred"
+  },
+  "1365": {
+    "value": "+5",
+    "grade": "Inferred"
+  },
+  "1367": {
+    "value": "+5",
+    "grade": "Supported"
+  },
+  "1369": {
+    "value": "S-Gamut3.Cine",
+    "grade": "Supported"
+  },
+  "1371": {
+    "value": "S-Gamut3",
+    "grade": "Supported"
+  },
+  "1373": {
+    "value": "BT.2020",
+    "grade": "Supported"
+  },
+  "1375": {
+    "value": "0",
+    "grade": "Supported"
+  },
+  "1377": {
+    "value": "0",
+    "grade": "Inferred"
+  },
+  "1379": {
+    "value": "0",
+    "grade": "Inferred"
+  },
+  "1381": {
+    "value": "0",
+    "grade": "Inferred"
+  },
+  "1383": {
+    "value": "0",
+    "grade": "Inferred"
+  },
+  "1385": {
+    "value": "0",
+    "grade": "Inferred"
+  },
+  "1387": {
+    "value": "0",
+    "grade": "Inferred"
+  },
+  "1389": {
+    "value": "0",
+    "grade": "Inferred"
+  },
+  "1391": {
+    "value": "0",
+    "grade": "Inferred"
+  },
+  "1393": {
+    "value": "0",
+    "grade": "Inferred"
+  },
+  "1395": {
+    "value": "0",
+    "grade": "Inferred"
+  },
+  "1397": {
+    "value": "0",
+    "grade": "Inferred"
+  },
+  "1399": {
+    "value": "0",
+    "grade": "Inferred"
+  },
+  "1401": {
+    "value": "0",
+    "grade": "Inferred"
+  },
+  "1403": {
+    "value": "0",
+    "grade": "Inferred"
+  },
+  "1405": {
+    "value": "0",
+    "grade": "Inferred"
+  },
+  "1407": {
+    "value": "0",
+    "grade": "Inferred"
+  },
+  "1409": {
+    "value": "0",
+    "grade": "Inferred"
+  },
+  "1411": {
+    "value": "0",
+    "grade": "Inferred"
+  },
+  "1413": {
+    "value": "0",
+    "grade": "Inferred"
+  },
+  "1415": {
+    "value": "0",
+    "grade": "Inferred"
+  },
+  "1417": {
+    "value": "0",
+    "grade": "Inferred"
+  },
+  "1419": {
+    "value": "0",
+    "grade": "Inferred"
+  },
+  "1421": {
+    "value": "0",
+    "grade": "Inferred"
+  },
+  "1423": {
+    "value": "−7",
+    "grade": "Inferred"
+  },
+  "1425": {
+    "value": "−7",
+    "grade": "Inferred"
+  },
+  "1427": {
+    "value": "0",
+    "grade": "Supported"
+  },
+  "1429": {
+    "value": "Auto",
+    "grade": "Inferred"
+  },
+  "1431": {
+    "value": "Auto",
+    "grade": "Inferred"
+  },
+  "1433": {
+    "value": "Auto",
+    "grade": "Inferred"
+  },
+  "1435": {
+    "value": "0",
+    "grade": "Inferred"
+  },
+  "1437": {
+    "value": "0",
+    "grade": "Inferred"
+  },
+  "1439": {
+    "value": "0",
+    "grade": "Inferred"
+  },
+  "1441": {
+    "value": "Type3",
+    "grade": "Inferred"
+  },
+  "1443": {
+    "value": "Type3",
+    "grade": "Inferred"
+  },
+  "1445": {
+    "value": "Type3",
+    "grade": "Inferred"
+  },
+  "1447": {
+    "value": "7",
+    "grade": "Inferred"
+  },
+  "1449": {
+    "value": "7",
+    "grade": "Inferred"
+  },
+  "1451": {
+    "value": "7",
+    "grade": "Inferred"
+  },
+  "1453": {
+    "value": "0",
+    "grade": "Inferred"
+  },
+  "1455": {
+    "value": "0",
+    "grade": "Inferred"
+  },
+  "1457": {
+    "value": "0",
+    "grade": "Inferred"
+  },
+  "1459": {
+    "value": "0",
+    "grade": "Inferred"
+  },
+  "1461": {
+    "value": "0",
+    "grade": "Inferred"
+  },
+  "1463": {
+    "value": "0",
+    "grade": "Inferred"
+  }
+}

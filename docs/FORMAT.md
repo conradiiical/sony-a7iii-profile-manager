@@ -1,0 +1,43 @@
+# Reading the Sony α7 III memory files
+
+The mode dial’s internal positions 1 and 2 differ from the four card memories below. Each file represents a complete shooting setup. A PP number names a color bank inside a setup. See Sony’s [Memory](https://helpguide.sony.net/ilc/1720/v1/en/contents/TP0001629705.html), [Recall](https://helpguide.sony.net/ilc/1720/v1/en/contents/TP0001629634.html) and [Picture Profile](https://helpguide.sony.net/ilc/1720/v1/en/contents/TP0001661955.html) instructions for the camera controls.
+
+All four files live under `PRIVATE/SONY/SETTING/7M3N/`. Each file is 4,608 bytes. The filename also appears inside the file.
+
+| Slot | Filename and embedded name | Selected PP offset | Banks |
+|---|---|---|---|
+| M1 | CAMPRO01.DAT | 0x0313 | PP1–PP10 |
+| M2 | CAMPRO02.DAT | 0x0313 | PP1–PP10 |
+| M3 | CAMPRO03.DAT | 0x0313 | PP1–PP10 |
+| M4 | CAMPRO04.DAT | 0x0313 | PP1–PP10 |
+
+A renamed M4 file still identifies itself as M4. Compare like fields across memories. Keep slot identity, timestamp and unknown bytes intact.
+
+## Layout
+
+| Inclusive offsets | Meaning |
+|---|---|
+| 0x0000–0x000D | ASCII SONY ILCE-7M3 followed by a zero byte |
+| 0x0012–0x0020 | Camera timestamp shaped YYYYMMDD_HHMMSS |
+| 0x0026–0x0031 | Embedded filename |
+| 0x0034, 0x0035 | Timestamp and settings check bytes respectively |
+| 0x0036–0x0FFF | Working comparison region, including unmapped bytes |
+| 0x1000–0x11FF | 256 little-endian unsigned 16-bit check values |
+
+The empirical model below matches 204 archived files. It is limited to the observed layout. The camera may use additional checks. The [decoder](../editor/web/a7iii/campro.js) implements the reference reader.
+
+For a weighted header check, multiply successive input bytes by 1, 2, 4, 8, 16, 32, 64, 128 and repeat. Add the seed and keep the low byte. Using decimal offsets, the first check covers 21 through 32 with seed 52. The second covers 54 through 1111 with seed 0. These are fitted boundaries. Earlier files alone suggested a shorter span that later Detail experiments contradicted.
+
+Each trailer word plus its input sum equals 65,535. Words 0–127 cover consecutive 32-byte blocks from the start of the file. For word 128 + j, start at byte j and step by ten while the offset is below 4096. Here j runs from 0 to 127. The checks include header bytes. A changed check byte can therefore affect multiple trailer words.
+
+## Two levels of color settings
+
+Exposure mode at 0x017D and WB at 0x0197 belong to the memory. Changing only the active PP selector cannot load a separate Kelvin value or WB shift. PP1 can hold different numbers in M1 and M2 even when an app gives both the same name.
+
+The 25 controls are interleaved by parameter. For a PP1 field at base B, the corresponding PP1–PP7 offsets are B + 2 × (bank − 1). For PP8–PP10 use 0x0523 + 6 × ((B − 0x0315) / 14) + 2 × (bank − 8). Apply this only to the 25 mapped bases. For example, Gamma is at 0x0323, 0x032F, 0x0529 and 0x052D for PP1, PP7, PP8 and PP10 respectively.
+
+Use the [field table](FIELDS.md) and [JSON offsets](fields.json) for the rest. A listed offset does not imply every value has been verified. Values can survive while inactive. Check Gamma before interpreting Knee and Black Gamma. Stored exposure values may be overridden by automatic operation.
+
+## Reproduce a finding safely
+
+Register two memories in camera with the same starting setup and one changed setting. Save copies locally. Repeat with the two choices reversed to separate a slot effect from a settings effect. Compare the body first, inspect the header and trailer separately and record the recalled menu values. An identical digest proves byte identity. It cannot prove how a camera interprets those bytes.

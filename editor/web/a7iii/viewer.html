@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Camset • Sony α7 III</title>
+<!-- LICENSE_TEXT -->
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f5f6f6;color:#20262c;font:14px/1.45 -apple-system,BlinkMacSystemFont,Arial,sans-serif;font-variant-numeric:tabular-nums}
+header{background:#192127;color:white}main,header div{max-width:1270px;margin:auto;padding:0 4%}
+header div,nav,.bar,.tools{display:flex;align-items:center;gap:9px;flex-wrap:wrap}header div{height:58px}header strong{font-size:18px;letter-spacing:-.5px;margin-right:12px}header strong:before{content:'◉';color:#ff8846;margin-right:9px}header span{color:#bfc9cf}header b{margin-left:auto;font-size:12px;font-weight:500;color:#a6e1c7}
+h1{font-size:30px;letter-spacing:-1px;margin:26px 0 3px}p{margin:0 0 18px;color:#51606a}
+button,select,input{font:inherit;font-size:13px;color:inherit;padding:7px 11px;border:1px solid #ccd3d7;background:white;border-radius:6px;cursor:pointer}
+input[type=search]{cursor:text;width:165px}input[type=checkbox]{accent-color:#ad420d;vertical-align:middle}button:hover,select:hover{background:#edf1f2}
+button[aria-pressed=true]{background:#26343e;color:white;border-color:#26343e}nav{gap:5px;margin:18px 0 14px}nav button{font-weight:550}#load{margin-left:auto}
+.bar{justify-content:space-between;margin-bottom:12px;color:#495863;font-size:13px}
+#msg,#warn{color:#884012;margin-bottom:12px}#warn:empty,#msg:empty{display:none}
+.wrap{overflow:auto;max-height:70vh;background:white;border:1px solid #d9dfe2;border-radius:10px}
+table{width:100%;min-width:880px;table-layout:fixed;border-spacing:0;text-align:left}td,th{padding:9px 14px;border-bottom:1px solid #e7ebed;vertical-align:middle;overflow-wrap:anywhere}thead th{position:sticky;top:0;background:#fdfdfd;z-index:2;box-shadow:0 1px #d6dbdf}thead th:first-child{width:21%}th select{width:100%;font-weight:600;padding:6px}th small{margin-top:5px}
+th button{padding:2px 6px;margin-left:5px;font-size:11px}
+small,code{display:block;color:#63717b;font-size:11px;font-weight:400}code{margin-top:4px}td{font-weight:550}tbody th{font-size:13px;font-weight:500}td+td{border-left:1px solid #f0f2f3}
+.group th{color:#445361;letter-spacing:1.2px;text-transform:uppercase;font-weight:650;font-size:11px;background:#eff2f4;padding:6px 14px}
+.changed{background:#fff1e6;color:#873909}mark{background:#ffdfbe}em{font-size:11px;color:#805319;font-weight:500;font-style:normal;margin-left:5px}
+.selected>*{box-shadow:inset 0 -2px #e86c2d}button:disabled{opacity:.45;cursor:default}
+summary{cursor:pointer;font-weight:600;padding:14px 0}details{margin-top:12px;border-bottom:1px solid #d6dde0}#bytes{overflow:auto;background:#202930;color:#e8ecee;font:12px/1.65 monospace;white-space:pre;padding:0 14px;max-height:350px;border-radius:8px}
+#bytes b{color:white;display:block;margin-top:12px}.o,.bo,.a{color:#97a6b0}.delta{color:#ffad71;background:#513321}
+footer{font-size:12px;color:#54636c;margin:18px 0 38px}label{cursor:pointer}
+@media(max-width:760px){header span{display:none}h1{font-size:24px}#load{margin-left:0}tbody th,thead th:first-child{position:sticky;left:0;background:#fff}thead th:first-child{z-index:3}tbody th{z-index:1}.group th{position:static}}
+#accepted{border-left:3px solid #167153;background:#ebf6f0;padding:10px 14px;line-height:1.6;color:#20503d}
+#accepted button{margin-left:8px}
+.check-ok{color:#21694d}.check-warn{color:#963d10;font-weight:600}
+td[data-locked="yes"]{color:#606a74;background:#f3f5f7}td.changed[data-locked="yes"]{box-shadow:inset 3px 0 #bc6428}#recipe{padding:0 16px 12px;background:#fff;border:1px solid #ccd3d7;border-radius:9px}
+#recipe summary{padding-bottom:4px}#recipe p{margin:10px 0}.controls{display:flex;gap:12px;align-items:end;flex-wrap:wrap}
+.controls label{display:grid;gap:4px}.controls input{width:82px}#exportM4{background:#26343e;color:white}
+#status{display:block;margin-top:8px;color:#45616b}
+#result51{margin:14px 0;background:#eff8f3;border:1px solid #c2dbcd;border-radius:9px;padding:14px 16px}
+#result51 strong{color:#1f6049}#result51 p{margin:5px 0 10px}#result51 a{color:#205948;margin-left:8px}#result51 b{color:#884012}
+</style>
+<header><div><strong>Camset</strong><span>Sony α7 III &nbsp; / &nbsp; ILCE-7M3</span><b>● &nbsp; Local · M4 export</b></div></header>
+<main>
+<h1>Memory profiles</h1>
+<p id="caption"></p>
+<div id="accepted"><strong>M4 camera test · 4/4 passed</strong> &nbsp; Round 23 edit · Daylight A1 / G2
+<button id="compareEdit">Compare M4 before and after</button><br>
+<small>Initial recall, settings, switching between M1 and M4, and recall after power cycling passed on this camera. The Round 23 backups remain original.</small></div>
+<section id="result51"><strong>Round 51 · Lamplight recalled successfully on M4</strong>
+<p>PP7 settings survived switching memories and restarting the camera. Eight JPEGs were captured. <b>Shutter recall unresolved.</b> The photographer set 1/40 s manually before shooting.</p>
+<button id="tested51">Compare tested M4 with Round 50</button>
+<a href="../../Sony%20A7%20III%20-%20Round%2051%20Test/Lamplight%20comparison.html" target="_blank" rel="noopener">View Lamplight and Vivid photos ↗</a></section>
+<details id="recipe"><summary>Round 51 · Lamplight — M4 JPEG editor</summary>
+<p>Starts from the archived Round 50 M4 every time. PP7 uses Still gamma, Wide Black Gamma and Auto Detail adjustment. The file stores f/4, 1/40 s and Auto ISO 100–6400. Check shutter speed after recall. White balance stays at Auto A3/M2.</p>
+<form id="editM4" class="controls">
+<label>Color Mode<select id="tone"><option value="3">Pro</option><option value="6">Still</option><option value="9">Black &amp; White</option></select></label>
+<label>Black Level<input id="black" type="number" required min="-15" max="15" value="3"></label>
+<label>Black Gamma<input id="shadow" type="number" required min="-7" max="7" value="4"></label>
+<label>Saturation<input id="chroma" type="number" required min="-32" max="32" value="-8"></label>
+<label>Detail<input id="sharp" type="number" required min="-7" max="7" value="-3"></label>
+<button type="button" id="previewM4">Compare with original</button><button type="submit" id="exportM4">Export CAMPRO04.DAT</button>
+<button type="reset">Restore recipe</button></form>
+<small id="status" role="status">Exports a local file. No direct camera access. Only the original Lamplight recipe was tested on camera.</small></details>
+<nav id="sets"><button id="load">Open local profiles…</button><input type="file" id="input" multiple accept=".dat" hidden></nav>
+<div id="msg" role="alert"></div><div id="warn"></div>
+<div class="bar"><div class="tools">
+<input id="query" type="search" placeholder="Find a setting" aria-label="Find a setting">
+<select id="filter" aria-label="Show rows"><option value="all">All settings</option><option value="diff">Differences only</option><option value="same">Matching only</option></select>
+<label><input id="raw" type="checkbox"> Show codes</label>
+<label title="Show the Round 48 M4 reset value under each Picture Profile setting"><input id="factory" type="checkbox"> PP factory defaults</label></div>
+<div class="tools"><span id="count" aria-live="polite"></span><button id="prev" aria-label="Previous difference">↑</button><button id="next" aria-label="Next difference">↓</button></div></div>
+<div class="wrap"><table><thead id="head"></thead><tbody id="body"></tbody></table></div>
+<details id="inspect"><summary id="summary"></summary><p>Changed bytes in the research region 0x0036–0x0FFF. Each profile is compared with the first column. The header and final 512 bytes are excluded.</p><div id="bytes"></div></details>
+<footer>Orange cells differ from the first column. Use ↑ or ↓ above to step through differences. Choose a profile in any column to compare across rounds.<br>
+Tested values are unmarked. Supported = consistent with the files but not isolated. Pattern = matched a multi-setting experiment. Inferred = prediction. Unknown = unmapped code.<br>
+Round 48 · Factory defaults show stored values from Round 48 M4 after all ten individual resets. Round 49 · All 75 PP8–PP10 locations varied against the reset baseline. Pattern marks combined tests. Cine3 and Cine4 verified on recall. Round 50 · All 204 backups pass file checks. Gamma and Color Mode labels updated. Inactive variants show stored values. Creative Style shows Standard above the stored style when locked.<br>
+Round 37 · HDR 3.0 EV and DRO Lv3 confirmed. HDR 2, 4 and 5 EV and DRO Lv2 and Lv4 remain inferred.<br>
+Round 35 · All three lens compensation settings recalled correctly with the tested lens.<br>
+Round 34 · Color Space recalled correctly in all four slots. All 12 JPEG size combinations tested.<br>
+Round 32 · All four APS-C combinations passed recall with a full-frame lens.<br>
+Round 29 · RAW compression recalled correctly in all four slots on this camera.<br>
+Checks cover the timestamp pattern, settings checksum and 256 trailer values. Matching them cannot guarantee camera acceptance.<br>Stored values can persist when an option is inactive. The camera may recalculate automatic exposure values on recall.</footer>
+</main>
+<script>/* BUNDLE */</script></html>

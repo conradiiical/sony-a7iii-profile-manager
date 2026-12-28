@@ -1,0 +1,61 @@
+# Field notes from the A7 III Profile Manager
+
+A development journal for photographers and people building their own tools. Each entry records an observation, how it was tested and where the evidence ends. The order follows the experiments. The four original profiles plus 50 rounds of four files make 204 source files. The Round 51 export is counted separately.
+
+## 01 · Four small files and one practical question
+
+I like editing RAW files. I also want to take pictures of family and friends and share them the same day. Those two habits led to a surprisingly technical question. Could I keep my usual camera setup and call up a finished JPEG look from a memory card?
+
+The first useful clue was a folder with four files exactly the same size. M1 through M4 each occupied 4,608 bytes. The slot name appeared twice, once in the directory and once inside the file. That second copy mattered. Changing the name in Finder would leave the original identity inside.
+
+The earliest profiles also contained a warning about relying on memory. Several files carried the Aperture Priority code even though the setup was remembered as Manual. Controlled experiments gave us a better way to identify the modes.
+
+**Article lead** — Follow a single file from the camera menu to its [internal name](docs/FORMAT.md). Use a diagram of the four filenames and the header, with synthetic timestamps.
+
+## 02 · How a camera becomes its own test instrument
+
+In the first round we varied several settings in patterns across four slots. A byte that followed the ISO sequence was a candidate. The harder case was focus area. Four positions changed together. Giving all four a confident label would have made the map look more complete than the evidence allowed.
+
+Round 2 isolated individual changes. In Round 4 the stored mode sequence was 4, 2, 3, 1 for M, A, S, P. Later comparisons separated the first 54 bytes and the last 512 from the working settings region. Across 204 files there were 187 distinct settings regions. Repeated saves were valuable because they showed what stayed the same.
+
+**Article lead** — Show two controlled captures with the same lens and explain why a field can be useful to read long before it is safe to edit. See the [field notes](docs/FIELDS.md).
+
+## 03 · The most useful error message was two words
+
+The first edited M4 produced “File error”. We had changed one white balance selection and recalculated the trailer. Restoring the untouched backup brought the memory back. That gave us a control and a reason to look closely at the header.
+
+The rejected version carried 109 in the settings check byte. The accepted version carried 97. Updating that byte also changed seven dependent trailer bytes relative to the rejected version. In total, the working edit differed from the original at 23 byte positions for one intended shooting change.
+
+The camera recalled Daylight, showed the expected shift, switched away and back and still recalled it after restart. The other three files matched their backups. A later experiment in Round 47 exposed a limitation in the first formula. The [current model](docs/FORMAT.md) describes the revised range.
+
+**Article lead** — Tell the story with three columns labeled Original, Rejected and Accepted. Keep the failed result in the story because it explains why recovery became a design requirement.
+
+## 04 · A memory contains ten versions of a look
+
+The camera menu shows one active Picture Profile. The file holds ten banks. Resetting all ten in Round 48 gave us a reference. In Round 49, M3 showed Cine3 in PP9 while inactive PP8 held Cine4. We could inspect the two values in the same memory. Round 50 changed the active selection and left the PP8–PP10 block intact.
+
+This suggested an everyday workflow. Use a memory for the light and the subject, then use a few numbered looks within it. The catch is white balance. A recipe that depends on its own color temperature may change substantially in another scenario. That is why the test plan starts with the published recipe and records its white balance before adapting it.
+
+**Article lead** — Draw a single M slot containing one WB setting and ten PP banks. Contrast that structure with a separate memory for a different lighting condition.
+
+## 05 · The dog, the living room and the shutter speed
+
+The first custom JPEG experiment was indoors at night. The subject was a dog. The Lamplight setup used PP7, Still gamma and muted saturation. M4 recalled successfully and the look survived a restart. Then an exposure check changed what we could claim.
+
+The file encoded 1/40 second. The photographer had to set that speed manually before taking the test photos. A photo reporting 1/40 therefore could not prove the camera had applied it on recall. We kept separate records for what was encoded, what the camera showed and what was changed by hand.
+
+**Article lead** — Explain how a successful file readback and an attractive photograph can coexist with an unresolved camera behavior. Use an illustrated timeline. The original photos remain private.
+
+## 06 · Sharing the viewer without sharing the camera
+
+The first comparison page had a convenient feature for research. All 204 files were built into the page. Publishing that page would have distributed the entire archive to every reader.
+
+The public viewer opens with an empty session. A small builder assembles the controls, decoder and reset reference without loading any archive files. The decoder was checked locally against the 204 source files. Synthetic samples let anyone repeat the public tests. The browser test opened files, filtered differences and inspected factory values without external requests.
+
+The current release stops at inspection. The next engineering question is whether a browser can confine writes to the exact approved memory files while protecting everything else on the card. The historical M4 experiment used a separate installation step. It did not answer that question.
+
+**Article lead** — Walk through [the public build](tools/build.py) and [synthetic tests](tests/decoder.cjs). Compare the evidence needed for a viewer with the evidence needed for a writer.
+
+## For the next entry
+
+Record the date and build, the question, a reproducible test, the expected and observed results, the decision it changed and any uncertainty that remains. Include an article angle and a visual that can be recreated without private data. Separate reader tests, software demonstrations and camera trials. Publish new results only after checking the evidence and removing identifying details.

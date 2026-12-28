@@ -1,0 +1,64 @@
+# A7 III CAMPRO field notes
+
+All offsets are zero-based hexadecimal from the beginning of the file. Values are decimal unless marked otherwise. We compare the region `0x0036–0x0FFF` inclusive to separate changes in shooting settings from changes elsewhere. This is a working comparison boundary. The first 54 bytes include the model, camera time, a `1.0` label, file name and varying bytes. The final 512 bytes at `0x1000–0x11FF` are reproducible additive checksums (see the [layout guide](FORMAT.md)). Preserve the complete file. The label alone does not establish firmware version.
+
+Across 204 files there are **187 distinct comparison regions and 312 byte positions that vary**. A setting can use multiple positions, and a changing byte can be an automatically calculated value. Equal comparison regions do not imply identical whole files.
+
+## Field reference
+
+**Tested** means the indicated examples were isolated or corroborated across rounds. **Pattern** means a match to a multi-setting test that still needs isolation. **Inferred** means an interpretation or extrapolation that needs a camera check. All readings assume the slots were saved as described. The table covers the tested choices only.
+
+| Setting | Offset | Codes or interpretation | Evidence |
+|---|---|---|---|
+| Exposure mode | `0x017D` | 1 P, 2 A, 3 S, 4 M | Tested, Rounds 1–5. Original mode reports differed from stored codes |
+| Aperture | `0x014A–014B` | Little-endian unsigned 16-bit value divided by 100. 280, 400, 560 give f/2.8, f/4, f/5.6 | Tested, originals and Rounds 1–4 |
+| Shutter time | `0x014C–014D`, `0x014E–014F` | Two little-endian unsigned 16-bit integers, numerator divided by denominator in seconds | Storage tested including 30/1 and 1/2 in Round 4. Edited recall unresolved in Round 51 |
+| ISO | `0x0191` | 0 Auto, 11 ISO 100, 17 ISO 400, 23 ISO 1600, 29 ISO 6400 | Tested, Rounds 1–5 |
+| Auto ISO maximum | `0x0279` | 29 for 6400, 35 for 25600. Code 32 likely 12800 | Tested except 32, Round 3 |
+| Auto ISO minimum | `0x027B` | 11 for 100, 17 for 400 | Tested, Round 3 |
+| ISO AUTO Min. SS | `0x049B` | 7 for 1/125 s, 10 for 1/1000 s. Code 6 likely 1/60 s | Tested except 6, Round 3 |
+| Focus mode | `0x02D2` | 2 AF-S, 4 AF-A, 3 AF-C, 6 DMF | Tested, Round 5 |
+| Focus area | `0x01DD`, `0x01DF`, `0x068F`, `0x0697` | All four positions show 1 Wide or 2 Center. Original M2 has 12 | Tested together, Round 2. Individual roles unknown |
+| Drive | `0x018D` | 0 Single, 1 observed with Continuous Hi | Tested, Round 2. Other burst rates unresolved |
+| White balance mode | `0x0197` | 1 Auto, 2 Daylight, 3 Cloudy, 4 Shade, 5 Fluor. Cool White, 6 Fluor. Day White, 7 Fluor. Daylight, 8 Fluor. Warm White, 9 Incandescent, 10 Flash, 11 Custom 1, 12 Custom 2, 13 Custom 3, 14 C.Temp./Filter, 18 Underwater Auto | Tested, Rounds 2, 6, 11, 20, 21, 24 and 25 |
+| Priority Set in AWB | `0x05CE` | 1 Standard, 2 Ambience, 3 White | Round 26. Stored when another WB preset is selected. Camera recall outcome unreported |
+| Preset shifts | `0x0199–0x01D3` | See updated Round 22 table | Fourteen non-Kelvin presets tested, including Day White with partial isolation |
+| Manual Kelvin | `0x01D5` | Byte × 100 K, selected when WB is 14 | Tested 3200, 4000, 4500, 5000, 5500, 6000, 7000 and 7500 K in Rounds 11 and 13. Other temperatures inferred |
+| Kelvin Amber–Blue | `0x01B5` | 0 centered, +1…+3 amber, −1…−3 blue | Tested in Kelvin mode, Rounds 11–13 |
+| Kelvin Green–Magenta | `0x01D3` | 0 centered, −1…−3 green, +1…+3 magenta | Tested in Kelvin mode, Rounds 11–13 |
+| Other temperature readings | `0x0709`, `0x070F`, `0x0715` | Three little-endian 16-bit readings of 3800 or 3200 K | Original values confirmed by user. Role of each copy unknown |
+| Metering | `0x01D9` | 1 Multi, 3 Center | Pattern, Round 1 |
+| Still file format | `0x0200` | 0 JPEG, 1 RAW, 2 RAW+JPEG | Tested in Rounds 28–29 |
+| RAW file type | `0x0685` | 0 Compressed, 1 Uncompressed | Round 29, recall verified in all four slots. Stored when JPEG only |
+| Picture Effect | `0x02AF` | Tested 0 Off, 1 Toy Camera, 2 Pop Color, 3 Posterization, 4 Retro Photo, 5 Soft High-key, 6 Partial Color, 7 High Contrast Mono., 10 Rich-tone Mono. | Codes 8 and 9 unknown |
+| PP1 Black Level | `0x0315` | −15 to +15 | −5, 0 and +5 tested, other values inferred |
+| PP1 Saturation | `0x03A1` | −32 to +32 | −5, 0 and +5 tested, other values inferred |
+| PP1 Color Phase | `0x03AF` | −7 to +7 | −5, 0 and +5 tested, other values inferred |
+| Picture Profile | `0x0313` | Tested 0 Off, 1 PP1, 2 PP2, 3 PP3, 4–10 PP4–10 | All selectors observed |
+| Toy Camera | `0x02B1` | 0 Normal, 1 Cool, 2 Warm, 3 Green, 4 Magenta | All tested |
+| Posterization | `0x02B3` | 0 Color, 1 Black & White | Both tested |
+| Partial Color | `0x02B5` | 0 Red, 1 Green, 2 Blue, 3 Yellow | All tested |
+| Creative Style | `0x0256` | 1 Standard, 2 Vivid, 3 Neutral, 4 Portrait, 5 Landscape, 6 Black & White, 7 Clear, 8 Deep, 9 Light, 10 Sunset, 11 Night Scene, 12 Autumn Leaves, 14 Sepia | Rounds 6 and 15–17. Code 13 is unknown. See adjustment map below. Only Standard adjustments checked on recall |
+| Active Style Box | `0x0264` | 255 none, 0–5 Boxes 1–6 | Rounds 17–19. See custom adjustment table below |
+| Standard contrast | `0x020A` | Signed byte, −3 through +3 | Tested in files, Rounds 7–9. Recall confirmed for Round 7 |
+| Standard saturation | `0x0224` | Signed byte, −3 through +3 | Tested in files, Rounds 7–9. Recall confirmed for Round 7 |
+| Standard sharpness | `0x023C` | Signed byte, −3 through +3 | Tested in files, Rounds 7–9. Recall confirmed for Round 7 |
+| Remembered HDR | `0x0202` | 0 no value observed, 1 Auto, 3/7/13 for 1/3/6 EV. 5/9/11 inferred for 2/4/5 EV | Retained even with DRO active or Off |
+| Remembered DRO | `0x0204` | 1 Auto, 2–6 Lv1–5. Lv2 and Lv4 inferred | Retained during Off and HDR |
+| DRO selection | `0x0206` | 0 Off, otherwise same codes as remembered DRO | Interpret only when 0x0208 is zero |
+| Active HDR | `0x0208` | 0 inactive, otherwise same codes as remembered HDR | Takes precedence over 0x0206 |
+| APS-C Shooting | `0x05D6` | 0 Manual Off, 1 Manual On, 2 Auto | Round 32, all four combinations recalled |
+| Shoot.: Manual | `0x0745` | 0 Off, 1 On | Selectable in both Shooting modes |
+| Color Space | `0x0282` | 0 sRGB, 1 AdobeRGB | Round 34, two isolated pairs and four successful recalls |
+| Shading Comp. | `0x05D8` | 0 Auto, 1 Off | Round 35 M1/M2 |
+| Chro. Aber. Comp. | `0x05DA` | 0 Auto, 1 Off | Round 35 M1/M3 |
+| Distortion Comp. | `0x05DC` | 0 Auto, 1 Off | Round 35 M1/M4 |
+| JPEG image size | `0x01FA` | 0 L, 1 M, 2 S | Rounds 30–34, all 12 combinations tested |
+| Aspect ratio | `0x01FC` | 1 for 3:2, 2 for 16:9 | Round 31 M1/M4 isolated the ratio |
+| JPEG quality | `0x01FE` | 0 Standard, 1 Fine, 2 Extra Fine | Round 28 M1–M3 |
+| High ISO NR | `0x0287` | 0 Off, 1 Low, 2 Normal | Round 27, M1–M3 |
+| Long Exposure NR | `0x0285` | 0 Off, 1 On | Round 27, M1 versus M4 |
+
+**ISO rule.** For positive codes in the tested range, the nominal ISO follows `100 × 2^((code − 11)/3)`. Three code steps double ISO. The camera may round the display. The fixed ISO and Auto ISO limits share this scale. Predicted pairs awaiting direct tests include 14 → 200, 20 → 800, 26 → 3200, 32 → 12800 and 38 → 51200. Interpret 0 separately for the ISO selector.
+
+**Stored and active settings.** In A, S and P, read the mode before interpreting a stored shutter speed or aperture. A value chosen automatically can be saved in the same position as a manually selected value. Likewise, a temperature value may remain stored with Auto WB, and Auto ISO limits persist with fixed ISO. A stored value alone does not establish what the camera will apply at the next exposure.

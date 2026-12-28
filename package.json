@@ -1,0 +1,1 @@
+{"name":"sony-a7iii-profile-manager","private":true,"type":"commonjs","scripts":{"test":"node tests/decoder.cjs"}}

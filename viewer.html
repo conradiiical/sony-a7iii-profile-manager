@@ -1,0 +1,1568 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Camset • Sony α7 III</title>
+<!-- MIT License
+
+Copyright (c) 2026 Camset contributors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+ -->
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f5f6f6;color:#20262c;font:14px/1.45 -apple-system,BlinkMacSystemFont,Arial,sans-serif;font-variant-numeric:tabular-nums}
+header{background:#192127;color:white}main,header div{max-width:1270px;margin:auto;padding:0 4%}
+header div,nav,.bar,.tools{display:flex;align-items:center;gap:9px;flex-wrap:wrap}header div{height:58px}header strong{font-size:18px;letter-spacing:-.5px;margin-right:12px}header strong:before{content:'◉';color:#ff8846;margin-right:9px}header span{color:#bfc9cf}header b{margin-left:auto;font-size:12px;font-weight:500;color:#a6e1c7}
+h1{font-size:30px;letter-spacing:-1px;margin:26px 0 3px}p{margin:0 0 18px;color:#51606a}
+button,select,input{font:inherit;font-size:13px;color:inherit;padding:7px 11px;border:1px solid #ccd3d7;background:white;border-radius:6px;cursor:pointer}
+input[type=search]{cursor:text;width:165px}input[type=checkbox]{accent-color:#ad420d;vertical-align:middle}button:hover,select:hover{background:#edf1f2}
+button[aria-pressed=true]{background:#26343e;color:white;border-color:#26343e}nav{gap:5px;margin:18px 0 14px}nav button{font-weight:550}#load{margin-left:auto}
+.bar{justify-content:space-between;margin-bottom:12px;color:#495863;font-size:13px}
+#msg,#warn{color:#884012;margin-bottom:12px}#warn:empty,#msg:empty{display:none}
+.wrap{overflow:auto;max-height:70vh;background:white;border:1px solid #d9dfe2;border-radius:10px}
+table{width:100%;min-width:880px;table-layout:fixed;border-spacing:0;text-align:left}td,th{padding:9px 14px;border-bottom:1px solid #e7ebed;vertical-align:middle;overflow-wrap:anywhere}thead th{position:sticky;top:0;background:#fdfdfd;z-index:2;box-shadow:0 1px #d6dbdf}thead th:first-child{width:21%}th select{width:100%;font-weight:600;padding:6px}th small{margin-top:5px}
+th button{padding:2px 6px;margin-left:5px;font-size:11px}
+small,code{display:block;color:#63717b;font-size:11px;font-weight:400}code{margin-top:4px}td{font-weight:550}tbody th{font-size:13px;font-weight:500}td+td{border-left:1px solid #f0f2f3}
+.group th{color:#445361;letter-spacing:1.2px;text-transform:uppercase;font-weight:650;font-size:11px;background:#eff2f4;padding:6px 14px}
+.changed{background:#fff1e6;color:#873909}mark{background:#ffdfbe}em{font-size:11px;color:#805319;font-weight:500;font-style:normal;margin-left:5px}
+.selected>*{box-shadow:inset 0 -2px #e86c2d}button:disabled{opacity:.45;cursor:default}
+summary{cursor:pointer;font-weight:600;padding:14px 0}details{margin-top:12px;border-bottom:1px solid #d6dde0}#bytes{overflow:auto;background:#202930;color:#e8ecee;font:12px/1.65 monospace;white-space:pre;padding:0 14px;max-height:350px;border-radius:8px}
+#bytes b{color:white;display:block;margin-top:12px}.o,.bo,.a{color:#97a6b0}.delta{color:#ffad71;background:#513321}
+footer{font-size:12px;color:#54636c;margin:18px 0 38px}label{cursor:pointer}
+@media(max-width:760px){header span{display:none}h1{font-size:24px}#load{margin-left:0}tbody th,thead th:first-child{position:sticky;left:0;background:#fff}thead th:first-child{z-index:3}tbody th{z-index:1}.group th{position:static}}
+#accepted{border-left:3px solid #167153;background:#ebf6f0;padding:10px 14px;line-height:1.6;color:#20503d}
+#accepted button{margin-left:8px}
+.check-ok{color:#21694d}.check-warn{color:#963d10;font-weight:600}
+td[data-locked="yes"]{color:#606a74;background:#f3f5f7}td.changed[data-locked="yes"]{box-shadow:inset 3px 0 #bc6428}#recipe{padding:0 16px 12px;background:#fff;border:1px solid #ccd3d7;border-radius:9px}
+#recipe summary{padding-bottom:4px}#recipe p{margin:10px 0}.controls{display:flex;gap:12px;align-items:end;flex-wrap:wrap}
+.controls label{display:grid;gap:4px}.controls input{width:82px}#exportM4{background:#26343e;color:white}
+#status{display:block;margin-top:8px;color:#45616b}
+#result51{margin:14px 0;background:#eff8f3;border:1px solid #c2dbcd;border-radius:9px;padding:14px 16px}
+#result51 strong{color:#1f6049}#result51 p{margin:5px 0 10px}#result51 a{color:#205948;margin-left:8px}#result51 b{color:#884012}
+</style>
+<header><div><strong>Profile Manager</strong><span>Sony α7 III &nbsp; / &nbsp; ILCE-7M3</span><b>● &nbsp; Offline · Read only</b></div></header>
+<main>
+<h1>Memory profiles</h1>
+<p id="caption">Inspect Sony α7 III memory files. Open one to four copies from PRIVATE/SONY/SETTING/7M3N.
+No uploads or card writes. Reload to clear this session.</p>
+<nav id="sets"><button id="load">Open local profiles…</button><input type="file" id="input" multiple accept=".dat" hidden></nav>
+<div id="msg" role="alert"></div><div id="warn"></div>
+<div id="results" hidden><div class="bar"><div class="tools">
+<input id="query" type="search" placeholder="Find a setting" aria-label="Find a setting">
+<select id="filter" aria-label="Show rows"><option value="all">All settings</option><option value="diff">Differences only</option><option value="same">Matching only</option></select>
+<label><input id="raw" type="checkbox"> Show codes</label>
+<label title="Show the Round 48 M4 reset value under each Picture Profile setting"><input id="factory" type="checkbox"> PP factory defaults</label></div>
+<div class="tools"><span id="count" aria-live="polite"></span><button id="prev" aria-label="Previous difference">↑</button><button id="next" aria-label="Next difference">↓</button></div></div>
+<div class="wrap"><table><thead id="head"></thead><tbody id="body"></tbody></table></div>
+<details id="inspect"><summary id="summary"></summary><p>Changed bytes in the research region 0x0036–0x0FFF. Each profile is compared with the first column. The header and final 512 bytes are excluded.</p><div id="bytes"></div></details></div>
+<footer>Orange cells differ from the first column. Use ↑ or ↓ above to step through differences. Choose a profile in any column to compare across batches.<br>
+Tested values are unmarked. Supported = consistent with the files but not isolated. Pattern = matched a multi-setting experiment. Inferred = prediction. Unknown = unmapped code.<br>
+Round 48 · Factory defaults show stored values from Round 48 M4 after all ten individual resets. Round 49 · All 75 PP8–PP10 locations varied against the reset baseline. Pattern marks combined tests. Cine3 and Cine4 verified on recall. Round 50 · All 204 backups pass file checks. Gamma and Color Mode labels updated. Inactive variants show stored values. Creative Style shows Standard above the stored style when locked.<br>
+Round 37 · HDR 3.0 EV and DRO Lv3 confirmed. HDR 2, 4 and 5 EV and DRO Lv2 and Lv4 remain inferred.<br>
+Round 35 · All three lens compensation settings recalled correctly with the tested lens.<br>
+Round 34 · Color Space recalled correctly in all four slots. All 12 JPEG size combinations tested.<br>
+Round 32 · All four APS-C combinations passed recall with a full-frame lens.<br>
+Round 29 · RAW compression recalled correctly in all four slots on this camera.<br>
+Checks cover the timestamp pattern, settings checksum and 256 trailer values. Matching them cannot guarantee camera acceptance.<br>Stored values can persist when an option is inactive. The camera may recalculate automatic exposure values on recall.</footer>
+</main>
+<script>// Camset e79f387. Copyright (c) 2026 Camset contributors. MIT, see LICENSE.
+function el(tag, attrs = {}, ...kids) {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (v === undefined || v === null || v === false) continue;
+    if (k === "class") e.className = v;
+    else if (k === "style") for (const [p, x] of Object.entries(v)) { if (x) e.style.setProperty(p, x); }
+    else if (k.startsWith("on")) e.addEventListener(k.slice(2), v);
+    else if (k === "value") e.value = v;
+    else e.setAttribute(k, v === true ? "" : v);
+  }
+  for (const k of kids.flat()) if (k !== null && k !== undefined && k !== false) e.append(k);
+  return e;
+}
+function cmpFilter() {
+  if (cmp.filter === "all" || cmp.filter === "diff" || cmp.filter === "same") return cmp.filter;
+  return state && state.compare && state.compare.only_diff_default ? "diff" : "all";
+}
+function cmpRaw() {
+  return cmp.raw ?? !!(state && state.compare && state.compare.show_raw);
+}
+function cmpReorder(i, delta) {
+  cmpMoveCol(i, i + delta);
+}
+function cmpMoveCol(from, to) {
+  if (!cmp.cols || from === to || from < 0 || to < 0 || from >= cmp.cols.length || to >= cmp.cols.length) return;
+  const next = cmp.cols.slice();
+  const [moved] = next.splice(from, 1);
+  next.splice(to, 0, moved);
+  cmp.cols = next;
+  cmp.cursor = null;
+  if (cmp.head) {
+    cmp.head = { col: moved[2] ? `${moved[0]}:${moved[1]}:${moved[2]}` : `${moved[0]}:${moved[1]}`, i: to };
+  }
+  maybeDraw();
+}
+function cmpDiffRows() {
+  const out = [];
+  ((cmp.last && cmp.last.rows) || []).forEach((r, i) => { if (r.differs) out.push(i); });
+  return out;
+}
+function cmpStep(d) {
+  if (view.mode !== "compare" || cmp.records || !cmp.last) return;
+  const rows = cmpDiffRows();
+  if (!rows.length) return;
+  const c = cmp.cursor;
+  let pos;
+  if (c === null) pos = d > 0 ? 0 : rows.length - 1;
+  else if (d > 0) {
+    pos = rows.findIndex((i) => i > c);
+    if (pos < 0) pos = 0;
+  } else {
+    pos = rows.length - 1;
+    while (pos >= 0 && rows[pos] >= c) pos -= 1;
+    if (pos < 0) pos = rows.length - 1;
+  }
+  cmpJump(rows[pos]);
+}
+function hexLine(row, a, b, mark, f = L.f) {
+  const line = el("div", {}, el("span", { class: "o" }, (f.size <= 0x1000000 ? row.toString(16).padStart(6, "0") : hexOff(row)) + "  "));
+  const asc = [];
+  for (let i = 0; i < 16; i++) {
+    const p = row + i;
+    if (p >= f.size) { line.append("   "); continue; }
+    const inside = p >= a && p < b, c = inside ? mark(p) : "bo";
+    line.append(el("span", inside ? { class: c, "data-p": String(p) } : { class: c }, hex2(f.u8[p])), i === 7 ? "  " : " ");
+    const ch = f.u8[p] >= 32 && f.u8[p] < 127 ? String.fromCharCode(f.u8[p]) : ".";
+    asc.push(inside ? el("span", { class: c.split(" ").filter((x) => TEXT_MARKS.includes(x)).join(" ") || undefined, "data-p": String(p) }, ch) : ch);
+  }
+  line.append(el("span", { class: "a" }, " |", ...asc, "|"));
+  return line;
+}
+
+'use strict';
+// Offsets apply only to the ILCE-7M3 layout in the tested research files.
+const ranges = {area:[0x1dd,0x1df,0x68f,0x697], kelvin:[0x709,0x70f,0x715]};
+const hex = n=>'0x'+n.toString(16).toUpperCase().padStart(4,'0');
+// Empirical checks for the 4,608-byte A7 III files. A match does not prove recall.
+function checkProfile(bytes){
+  function weighted(start,end,seed){
+    let sum=seed;
+    for(let i=start;i<end;i++)sum+=bytes[i]<<((i-start)%8);
+    return sum&255;
+  }
+  const issues=[];
+  if(bytes[52]!==weighted(21,33,52))issues.push('timestamp pattern');
+  if(bytes[53]!==weighted(54,1112,0))issues.push('settings checksum');
+  let failures=0;
+  for(let k=0;k<256;k++){
+    const start=k<128?k*32:k-128;
+    const end=k<128?start+32:4096;
+    let sum=bytes[4096+2*k]+256*bytes[4097+2*k];
+    for(let j=start;j<end;j+=k<128?1:10)sum+=bytes[j];
+    if(sum!==65535)failures++;
+  }
+  if(failures)issues.push(failures+' of 256 trailer checks');
+  return issues;
+}
+function parseProfile(bytes, expectedSlot) {
+  const text = (pos,length)=>String.fromCharCode(...bytes.subarray(pos,pos+length));
+  const stamp = text(18,15), match = /^CAMPRO0([1-4])\.DAT$/.exec(text(38,12));
+  if(bytes.length!==4608 || text(0,14)!=='SONY ILCE-7M3\0' || !match ||
+     !/^\d{8}_\d{6}$/.test(stamp) || (expectedSlot && +match[1]!==expectedSlot))
+    throw Error('Expected a 4,608-byte Sony ILCE-7M3 CAMPRO01–04 file with a matching header.');
+  const u16 = i=>bytes[i]+bytes[i+1]*256, fields=[];
+  function field(group,name,offsets,value,grade='Tested',note=''){
+    if(!Array.isArray(offsets)) offsets=[offsets];
+    fields.push({group,name,offsets,value,grade,note,raw:offsets.map(i=>bytes[i]).join(' ')});
+  }
+  function choice(group,name,i,map,grade='Tested',note=''){
+    const code=bytes[i], label=map[code];
+    field(group,name,i,label??'Code '+code,label?grade:'Unknown',note);
+  }
+  const mode=bytes[0x17d], auto=bytes[0x191]===0;
+  choice('Exposure','Shooting mode',0x17d,{1:'P · Program',2:'A · Aperture',3:'S · Shutter',4:'M · Manual'},'Tested',
+    bytes[0x17b]===1?'Possible video preset · unverified':'');
+  field('Exposure','Aperture',[330,331],u16(330)?'ƒ/'+u16(330)/100:'Unknown',u16(330)?'Tested':'Unknown',[1,3].includes(mode)?'Auto · stored':'');
+  const a=u16(332), b=u16(334);
+  field('Exposure','Shutter time',[332,333,334,335],a&&b?(b===1?a:a+'/'+b)+' s':'Unknown',a&&b?'Tested':'Unknown',[1,2].includes(mode)?'Auto · stored':'');
+  choice('Exposure','ISO',0x191,{0:'Auto',11:'100',17:'400',23:'1600',29:'6400'});
+  const inactive=auto?'':'Stored only';
+  choice('Auto ISO','Minimum',0x27b,{11:'100',17:'400'},'Tested',inactive);
+  choice('Auto ISO','Maximum',0x279,{29:'6400',32:'≈ 12800',35:'25600'},bytes[0x279]===32?'Inferred':'Tested',inactive);
+  choice('Auto ISO','Minimum shutter',0x49b,{6:'≈ 1/60 s',7:'1/125 s',10:'1/1000 s'},bytes[0x49b]===6?'Inferred':'Tested',auto&&[1,2].includes(mode)?'':'Stored only');
+  choice('Focus & drive','Focus mode',0x2d2,{2:'AF-S',3:'AF-C',4:'AF-A',6:'DMF'});
+  const area=ranges.area.map(i=>bytes[i]), areaName={1:'Wide',2:'Center'}[area[0]];
+  const agree=new Set(area).size===1;
+  field('Focus & drive','Focus area',ranges.area,agree?(areaName??'Code '+area[0]):'Mixed codes',agree&&areaName?'Tested':'Unknown');
+  choice('Focus & drive','Drive',0x18d,{0:'Single',1:'Continuous'},'Tested',bytes[0x18d]===1?'Hi observed · rate unverified':'');
+  const kelvinCode=bytes[0x1d5], wb=bytes[0x197];
+  const wbNames={
+    1:'Auto',2:'Daylight',3:'Cloudy',4:'Shade',
+    5:'Fluor.: Cool White',6:'Fluor.: Day White',7:'Fluor.: Daylight',8:'Fluor.: Warm White',
+    9:'Incandescent',10:'Flash',11:'Custom 1',12:'Custom 2',13:'Custom 3',14:'C.Temp./Filter',18:'Underwater Auto'
+  };
+  choice('Color & metering','White balance',0x197,wbNames);
+  field('Color & metering','Manual Kelvin',0x1d5,kelvinCode*100+' K',
+    [32,40,45,50,55,60,70,75].includes(kelvinCode)?'Tested':'Inferred',
+    wb===14?'':wbNames[wb]?'Stored · inactive':'WB mode unknown');
+  function shiftLabels(positive,negative){
+    const labels={0:'0'};
+    for(let step=1;step<=3;step++){
+      labels[step]=positive+step;
+      labels[256-step]=negative+step;
+    }
+    return labels;
+  }
+  // The two offsets were isolated with C.Temp./Filter selected.
+  for(const [name,offset,positive,negative] of [
+    ['Kelvin Amber–Blue',0x1b5,'A','B'],['Kelvin Green–Magenta',0x1d3,'M','G']
+  ]){
+    const labels=shiftLabels(positive,negative);
+    choice('Color & metering',name,offset,labels,'Tested',
+      wb===14?'':'Kelvin only · inactive');
+  }
+  choice('Color & metering','Metering',0x1d9,{1:'Multi',3:'Center'},'Pattern');
+  choice('Image quality','Still format',0x200,{0:'JPEG',1:'RAW',2:'RAW + JPEG'},'Tested');
+  choice('Image quality','JPEG quality',0x1fe,{0:'Standard',1:'Fine',2:'Extra Fine'},'Tested',bytes[0x200]===1?'Stored · inactive for RAW only':'');
+  // Selector IDs and adjustment table indices diverge after Neutral.
+  // Each evidence array lists observed bytes for contrast, saturation and sharpness.
+  const steps={253:'−3',254:'−2',255:'−1',0:'0',1:'+1',2:'+2',3:'+3'};
+  const observedTriplet=[[3],[254],[1]];
+  const styles=[
+    [1,'Standard',0,'all'],[2,'Vivid',1,[[0,3],[0,3],[0,3]]],
+    [3,'Neutral',2,observedTriplet],[4,'Portrait',6,observedTriplet],
+    [7,'Clear',3,observedTriplet],[8,'Deep',4,observedTriplet],[9,'Light',5,observedTriplet],[5,'Landscape',7,observedTriplet],
+    [10,'Sunset',8,observedTriplet],[12,'Autumn Leaves',10,observedTriplet],
+    [11,'Night Scene',9,observedTriplet],[6,'Black & White',11,observedTriplet],[14,'Sepia',12,observedTriplet]
+  ];
+  const styleNames=Object.fromEntries(styles), box=bytes[0x264];
+  const pp=bytes[0x313], ppSelected=pp>=1 && pp<=10;
+  const effect=bytes[0x2af];
+  const effects={0:'Off',1:'Toy Camera',2:'Pop Color',3:'Posterization',4:'Retro Photo',
+    5:'Soft High-key',6:'Partial Color',7:'High Contrast Mono.',10:'Rich-tone Mono.'};
+  const effectLock=effect && effects[effect]?'Stored · locked by Picture Effect':'';
+  const styleLock=effectLock || (ppSelected?'Stored · locked by Picture Profile':'');
+  choice('JPEG color','Creative Style',0x256,styleNames,'Tested',styleLock);
+  if(styleLock){
+    const styleField=fields[fields.length-1];
+    styleField.display='Standard';
+    styleField.note='Stored: '+styleField.value+styleLock.slice(6);
+  }
+  const controls=[['Contrast',0x20a],['Saturation',0x224],['Sharpness',0x23c]];
+  for(const [id,style,index,evidence] of styles){
+    for(const [k,[name,base]] of controls.entries()){
+      if(k===1 && index>=11) continue; // Monochrome styles have no saturation control.
+      const offset=base+2*index;
+      const tested=evidence==='all'||evidence?.[k].includes(bytes[offset]);
+      choice(style+' JPEG adjustments',name,offset,steps,tested?'Tested':'Inferred',
+        box===255 && bytes[0x256]===id?styleLock:'Stored · inactive');
+    }
+  }
+  // These three readings stayed constant when manual Kelvin changed in Round 11.
+  const temps=ranges.kelvin.map(u16);
+  field('Other stored data','Other temperature readings',ranges.kelvin.flatMap(i=>[i,i+1]),
+    temps.join(' / '),'Unknown','Role unverified');
+  // Round 37: active HDR takes precedence over the DRO code.
+  const levels={1:'Auto',2:'Lv1',3:'Lv2',4:'Lv3',5:'Lv4',6:'Lv5'};
+  const hdrLevels={1:'Auto',3:'1.0 EV',5:'2.0 EV',7:'3.0 EV',9:'4.0 EV',11:'5.0 EV',13:'6.0 EV'};
+  const droGrade=code=>[3,5].includes(code)?'Inferred':'Tested';
+  const hdrGrade=code=>[5,9,11].includes(code)?'Inferred':'Tested';
+  const hdr=bytes[0x208],dro=bytes[0x206];
+  const selection=hdr ? (hdrLevels[hdr] && 'HDR '+hdrLevels[hdr]) :
+    dro ? (levels[dro] && 'DRO '+levels[dro]) : 'Off';
+  field('Dynamic range','DRO/Auto HDR',[0x206,0x208],
+    selection||'Code '+(hdr||dro),!selection?'Unknown':hdr?hdrGrade(hdr):droGrade(dro),effectLock);
+  choice('Dynamic range','Remembered DRO',0x204,levels,droGrade(bytes[0x204]));
+  // Camera recipes by box, Rounds 17–19. Monochrome saturation is retained only.
+  const observedBoxes=[
+    [[2,253,2,255]], [[7,1,253,2],[2,255,1,3]], [[10,254,1,3],[6,1,1,254]],
+    [[9,3,255,254],[14,253,255,2]], [[8,255,3,253]], [[2,2,253,1]]
+  ];
+  choice('Custom styles','Active Style Box',0x264,
+    {255:'None',0:'Box 1',1:'Box 2',2:'Box 3',3:'Box 4',4:'Box 5',5:'Box 6'},
+    box===255||box<observedBoxes.length?'Tested':'Inferred');
+  for(let i=0;i<6;i++){
+    const group='Style Box '+(i+1), assigned=0x258+2*i, code=bytes[assigned];
+    const note=box===i?'':'Stored · inactive';
+    choice(group,'Base style',assigned,styleNames,observedBoxes[i].some(r=>r[0]===code)?'Tested':'Inferred',note);
+    for(const [k,[name]] of controls.entries()){
+      const offset=0x2eb+12*k+2*i;
+      if(k===1 && (code===6||code===14)){
+        const raw=bytes[offset], retained=steps[raw];
+        const tested=observedBoxes[i].some(r=>r[0]===code && r[2]===raw);
+        field(group,name,offset,'N/A',retained===undefined?'Unknown':tested?'Tested':'Inferred',
+          'Monochrome · stored '+(retained??('code '+raw))+(note?' · inactive':''));
+
+        continue;
+      }
+      choice(group,name,offset,steps,observedBoxes[i].some(r=>r[k+1]===bytes[offset])?'Tested':'Inferred',note);
+    }
+  }
+  // Fluorescent storage order differs from selector order. Underwater Auto occupies position 11. Round 25 confirmed Custom 1–3 in positions 12–14.
+  const shiftSlot={1:1,2:2,3:3,4:4,5:6,6:7,7:8,8:5,9:9,10:10,18:11,11:12,12:13,13:14};
+  const observedShifts={1:[3,2],2:[1,254],3:[2,1],4:[255,2],5:[2,253],6:[3,255],7:[253,1],8:[254,3],9:[254,255],10:[253,254],11:[254,253],12:[3,2],13:[255,254],18:[2,3]};
+  const axes=[['Amber–Blue',0x199,shiftLabels('A','B')],['Green–Magenta',0x1b7,shiftLabels('M','G')]];
+  for(const id of [1,2,3,4,5,6,7,8,9,10,18,11,12,13]){
+    for(const [axis,[name,base,labels]] of axes.entries()){
+      const offset=base+2*(shiftSlot[id]-1);
+      const tested=observedShifts[id][axis]===bytes[offset] ||
+        (id===1 && bytes[offset]===0) || // Round 26 centered Auto
+        (id===2 && [3,1][axis]===bytes[offset]); // Round 25 M4 Daylight
+      choice('White balance · '+wbNames[id],name,offset,labels,tested?(id===6?'Supported':'Tested'):'Inferred',
+        wb===id?'':'Stored · inactive');
+    }
+  }
+  // Round 26 isolated priority from the two Auto fine-tuning axes.
+  choice('Auto white balance','Priority Set in AWB',0x5ce,
+    {1:'Standard',2:'Ambience',3:'White'},'Tested',
+    wb===1?'':wbNames[wb]?'Stored · inactive':'WB mode unknown');
+  // Round 27 isolated both settings with JPEG Fine selected.
+  choice('Noise reduction','High ISO NR',0x287,{0:'Off',1:'Low',2:'Normal'});
+  choice('Noise reduction','Long Exposure NR',0x285,{0:'Off',1:'On'});
+  // Round 29 isolated compression in both RAW-capable formats.
+  choice('Image quality','RAW file type',0x685,{0:'Compressed',1:'Uncompressed'},'Tested',
+    bytes[0x200]===0?'Stored · inactive for JPEG only':'');
+  // Auto depends on the lens, independently of Shoot.: Manual.
+  const sizeCode=bytes[0x1fa], ratioCode=bytes[0x1fc], crop=bytes[0x5d6];
+  const full={1:['24M','10M','6.0M'],2:['20M','8.7M','5.1M']};
+  const aps={1:['10M','6.0M','2.6M'],2:['8.7M','5.1M','2.2M']};
+  const mp=(crop===1?aps:crop===0||crop===2?full:{})[ratioCode]?.[sizeCode];
+  const sizeLabel=['L','M','S'][sizeCode];
+  const sizeNote=bytes[0x200]===1?'Stored · inactive for RAW only':!mp?'Check crop and ratio':
+    crop===2?'Auto · assumes full-frame lens':crop===1?'APS-C':'Full frame';
+  field('Image quality','JPEG image size',[0x1fa,0x1fc,0x5d6],
+    sizeLabel ? sizeLabel+(mp?': '+mp:'') : 'Code '+sizeCode,
+    mp?'Tested':'Unknown',sizeNote);
+  choice('Image quality','Aspect ratio',0x1fc,{1:'3:2',2:'16:9'},'Tested');
+  const unknown30=[0x71e,0x724,0x72a];
+  field('Research','Unidentified values',unknown30.flatMap(i=>[i,i+1]),
+    unknown30.map(u16).join(' / '),'Unknown','Stayed at 2400 in Round 31 after returning to 3:2 · cause unknown');
+  choice('APS-C/Super 35mm','Shooting',0x5d6,{0:'Manual',1:'Manual',2:'Auto'},'Tested',
+    crop===2?'Lens determines crop':crop<=1&&crop!==bytes[0x745]?'Unexpected manual combination':'');
+  choice('APS-C/Super 35mm','Shoot.: Manual',0x745,{0:'Off',1:'On'},'Tested',
+    crop===2?'Selectable in Auto':'');
+  choice('Image quality','Color Space',0x282,{0:'sRGB',1:'AdobeRGB'});
+  // Round 35 isolated each correction against the all-Auto reference.
+  const compensation={0:'Auto',1:'Off'};
+  choice('Lens Comp.','Shading Comp.',0x5d8,compensation);
+  choice('Lens Comp.','Chro. Aber. Comp.',0x5da,compensation);
+  choice('Lens Comp.','Distortion Comp.',0x5dc,compensation);
+  choice('Dynamic range','Remembered HDR',0x202,{0:'—',...hdrLevels},hdrGrade(bytes[0x202]));
+  choice('JPEG color','Picture Effect',0x2af,effects,'Tested',
+    effectLock?'Picture Profile also locked':'');
+  // Only the selected effect uses its variant. Other choices persist across saves.
+  const variants=[
+    [1,0x2b1,['Normal','Cool','Warm','Green','Magenta'],[0,1,2,3,4]],
+    [3,0x2b3,['Color','Black & White'],[0,1]],
+    [6,0x2b5,['Red','Green','Blue','Yellow'],[0,1,2,3]]
+  ];
+  for(const [id,offset,labels,tested] of variants){
+    choice('Picture Effect variants',effects[id],offset,labels,
+      tested.includes(bytes[offset])?'Tested':'Inferred',
+      effect===id?'Active':effects[effect]?'Stored · inactive':'Effect unknown');
+  }
+  const profilesByCode={0:'Off'};
+  for(let n=1;n<=10;n++) profilesByCode[n]='PP'+n;
+  choice('JPEG color','Picture Profile',0x313,profilesByCode,
+    'Tested',
+    effectLock);
+  // PP1–7 use seven entries per field. PP8–10 appear in a separate three-entry block.
+  const ppFields=[['Black Level',0x315,15],['Saturation',0x3a1,32],['Color Phase',0x3af,7]];
+  const gammas={3:'ITU709',4:'Movie',5:'Still',6:'Cine1',7:'Cine2',8:'Cine3',9:'Cine4',10:'ITU709(800%)',11:'S-Log2',12:'S-Log3',13:'HLG1',14:'HLG2',15:'HLG3',16:'HLG'};
+  const colors={3:'Pro',4:'ITU709 Matrix',5:'Movie',6:'Still',7:'Cinema',8:'S-Gamut',9:'Black & White',10:'S-Gamut3',11:'S-Gamut3.Cine',21:'709',22:'BT.2020'};
+  // Round 49 observed values in storage order. Combined edits support the
+  // layout but do not isolate every control. Gamma is graded separately.
+  const pattern49=[9,null,0,251,null,2,2,4,253,3,12,249,1,254,3,252,5,250,4,1,255,4,6,3,2];
+  for(let slot=1;slot<=10;slot++){
+    function match49(base,raw){
+      if(slot<8)return false;
+      if(base===0x34d)return slot===8?[0,1].includes(raw):raw===(slot===9?1:0);
+      return pattern49[(base-0x315)/14]===raw;
+    }
+    const offset=base=>slot<=7?base+2*(slot-1):0x523+6*((base-0x315)/14)+2*(slot-8);
+    for(const [name,base,limit] of ppFields){
+      const pos=offset(base), raw=bytes[pos], n=raw>=128?raw-256:raw;
+      const valid=Math.abs(n)<=limit;
+      const value=n<0?'−'+Math.abs(n):n>0?'+'+n:'0';
+      const grade=match49(base,raw)?'Pattern':slot===8&&base===0x3a1&&[0,2].includes(n)?'Supported':
+        slot===1&&[-5,0,5].includes(n)?'Tested':
+        slot===2&&[0,5].includes(n)?'Supported':
+        (slot===3||slot===7)&&(n===0||n===({0x315:3,0x3a1:5,0x3af:-3})[base])?'Tested':'Inferred';
+      const note=pp===slot?'':'Stored · PP'+slot+' not selected';
+      field('Picture Profile · PP'+slot,name,pos,valid?value:'Code '+raw,
+        valid?grade:'Unknown',note);
+    }
+    const gamma=offset(0x323), color=offset(0x393);
+    const note=pp===slot?'':'Stored · PP'+slot+' not selected';
+    const gSupported=({3:[3,6],7:[4,11],8:[4,8,12],9:[8,11,12],10:[3,14]}[slot]||[]).includes(bytes[gamma]);
+    const cSupported=({3:[3],7:[5,6,8],8:[11],9:[10,11],10:[22]}[slot]||[]).includes(bytes[color]);
+    const gammaTested=({3:[4,5],4:[10],5:[16],6:[13],7:[4,7,15],8:[8,9],9:[8]}[slot]||[]).includes(bytes[gamma]);
+    const colorTested=({3:[4,5],4:[9],5:[21],6:[22],7:[5,7,21]}[slot]||[]).includes(bytes[color]);
+    choice('Picture Profile · PP'+slot,'Gamma',gamma,gammas,gammaTested?'Tested':gSupported?'Supported':'Inferred',note);
+    choice('Picture Profile · PP'+slot,'Color Mode',color,colors,colorTested?'Tested':match49(0x393,bytes[color])?'Pattern':cSupported?'Supported':'Inferred',note);
+    const group='Picture Profile · PP'+slot;
+    const detail=bytes[offset(0x41f)];
+    const knee=bytes[offset(0x34d)];
+    const slopeOff=knee===1&&bytes[offset(0x385)]===5;
+    const autoDisabled=knee===0&&[5,6,7,8,9,10,11,12,13,14,15,16].includes(bytes[gamma]);
+    function parameter(name,base,labels,pp3,pp7,mode){
+      const pos=offset(base), raw=bytes[pos];
+      const resetMatch=slot===10&&({0x377:[2,10],0x385:[3,5],0x411:[249,0]}[base]||[]).includes(raw);
+      const grade=(slot===3?pp3:slot===7?pp7:[]).includes(raw)?'Tested':match49(base,raw)?'Pattern':resetMatch?'Supported':'Inferred';
+      const control=base>=0x42d?detail:knee;
+      const inactive=note || (mode!==undefined&&mode!==control?
+        (base>=0x42d?'Stored · inactive Detail setting':'Stored · inactive Knee setting'):'');
+      const reason=base===0x34d&&slopeOff?'Knee off · Manual slope +5':
+        base===0x34d&&autoDisabled?'Auto Knee disabled by Gamma':'';
+      choice(group,name,pos,labels,grade,inactive||reason);
+    }
+    function signed(name,base,limit,pp3,pp7,mode){
+      const labels={};
+      for(let n=-limit;n<=limit;n++)labels[n&255]=n<0?'−'+(-n):n>0?'+'+n:'0';
+      parameter(name,base,labels,pp3,pp7,mode);
+    }
+    const points=(min,count)=>Array.from({length:count},(_,k)=>(min+2.5*k)+'%');
+    parameter('Black Gamma Range',0x331,['Wide','Middle','Narrow'],[0,1,2],[0,1]);
+    signed('Black Gamma Level',0x33f,7,[0,6],[0,250]);
+    parameter('Knee Mode',0x34d,['Auto','Manual'],[0,1],[0,1]);
+    parameter('Auto Max Point',0x35b,points(90,5),[0],[4],0);
+    parameter('Auto Sensitivity',0x369,['High','Mid','Low'],[2],[0],0);
+    parameter('Manual Point',0x377,points(75,13),[2,8],[8,10],1);
+    signed('Manual Slope',0x385,5,[0,252],[0,4],1);
+    ['Red','Green','Blue','Cyan','Magenta','Yellow'].forEach((channel,k)=>{
+      signed('Color Depth · '+channel,0x3bd+14*k,7,[0,k+1],[0,256-[1,2,3,4,5,7][k]]);
+    });
+    signed('Detail Level',0x411,7,[0,6],[0,250]);
+    parameter('Detail Adjust Mode',0x41f,['Auto','Manual'],[0,1],[0,1]);
+    signed('V/H Balance',0x42d,2,[2],[254],1);
+    parameter('B/W Balance',0x43b,['Type1','Type2','Type3','Type4','Type5'],[0],[4],1);
+    const levels=['0','1','2','3','4','5','6','7'];
+    parameter('Limit',0x449,levels,[1],[6],1);
+    parameter('Crispning',0x457,levels,[5],[2],1);
+    parameter('Hi-Light Detail',0x465,levels.slice(0,5),[3],[1],1);
+  }
+  return {bytes,slot:+match[1],stamp,fields,issues:checkProfile(bytes)};
+}
+
+if (typeof module !== 'undefined' && module.exports) module.exports = {parseProfile,checkProfile};
+
+// Local adapter for Camset's comparison controls and proof viewer.
+const $=id=>document.getElementById(id), view={mode:'compare'}, cmp={filter:'all',raw:false,cursor:null};
+const profiles=[], groups=[];
+const defaults=new Map(Object.entries({
+  "789": {
+    "value": "0",
+    "grade": "Tested"
+  },
+  "791": {
+    "value": "0",
+    "grade": "Supported"
+  },
+  "793": {
+    "value": "0",
+    "grade": "Tested"
+  },
+  "795": {
+    "value": "0",
+    "grade": "Inferred"
+  },
+  "797": {
+    "value": "0",
+    "grade": "Inferred"
+  },
+  "799": {
+    "value": "0",
+    "grade": "Inferred"
+  },
+  "801": {
+    "value": "0",
+    "grade": "Tested"
+  },
+  "803": {
+    "value": "Movie",
+    "grade": "Inferred"
+  },
+  "805": {
+    "value": "Still",
+    "grade": "Inferred"
+  },
+  "807": {
+    "value": "ITU709",
+    "grade": "Supported"
+  },
+  "809": {
+    "value": "ITU709",
+    "grade": "Inferred"
+  },
+  "811": {
+    "value": "Cine1",
+    "grade": "Inferred"
+  },
+  "813": {
+    "value": "Cine2",
+    "grade": "Inferred"
+  },
+  "815": {
+    "value": "S-Log2",
+    "grade": "Supported"
+  },
+  "817": {
+    "value": "Middle",
+    "grade": "Inferred"
+  },
+  "819": {
+    "value": "Middle",
+    "grade": "Inferred"
+  },
+  "821": {
+    "value": "Middle",
+    "grade": "Tested"
+  },
+  "823": {
+    "value": "Middle",
+    "grade": "Inferred"
+  },
+  "825": {
+    "value": "Middle",
+    "grade": "Inferred"
+  },
+  "827": {
+    "value": "Middle",
+    "grade": "Inferred"
+  },
+  "829": {
+    "value": "Middle",
+    "grade": "Tested"
+  },
+  "831": {
+    "value": "0",
+    "grade": "Inferred"
+  },
+  "833": {
+    "value": "0",
+    "grade": "Inferred"
+  },
+  "835": {
+    "value": "0",
+    "grade": "Tested"
+  },
+  "837": {
+    "value": "0",
+    "grade": "Inferred"
+  },
+  "839": {
+    "value": "0",
+    "grade": "Inferred"
+  },
+  "841": {
+    "value": "0",
+    "grade": "Inferred"
+  },
+  "843": {
+    "value": "0",
+    "grade": "Tested"
+  },
+  "845": {
+    "value": "Auto",
+    "grade": "Inferred"
+  },
+  "847": {
+    "value": "Auto",
+    "grade": "Inferred"
+  },
+  "849": {
+    "value": "Auto",
+    "grade": "Tested"
+  },
+  "851": {
+    "value": "Auto",
+    "grade": "Inferred"
+  },
+  "853": {
+    "value": "Auto",
+    "grade": "Inferred"
+  },
+  "855": {
+    "value": "Auto",
+    "grade": "Inferred"
+  },
+  "857": {
+    "value": "Auto",
+    "grade": "Tested"
+  },
+  "859": {
+    "value": "100%",
+    "grade": "Inferred"
+  },
+  "861": {
+    "value": "100%",
+    "grade": "Inferred"
+  },
+  "863": {
+    "value": "100%",
+    "grade": "Inferred"
+  },
+  "865": {
+    "value": "100%",
+    "grade": "Inferred"
+  },
+  "867": {
+    "value": "100%",
+    "grade": "Inferred"
+  },
+  "869": {
+    "value": "100%",
+    "grade": "Inferred"
+  },
+  "871": {
+    "value": "100%",
+    "grade": "Tested"
+  },
+  "873": {
+    "value": "Mid",
+    "grade": "Inferred"
+  },
+  "875": {
+    "value": "Mid",
+    "grade": "Inferred"
+  },
+  "877": {
+    "value": "Mid",
+    "grade": "Inferred"
+  },
+  "879": {
+    "value": "Mid",
+    "grade": "Inferred"
+  },
+  "881": {
+    "value": "Mid",
+    "grade": "Inferred"
+  },
+  "883": {
+    "value": "Mid",
+    "grade": "Inferred"
+  },
+  "885": {
+    "value": "Mid",
+    "grade": "Inferred"
+  },
+  "887": {
+    "value": "95%",
+    "grade": "Inferred"
+  },
+  "889": {
+    "value": "95%",
+    "grade": "Inferred"
+  },
+  "891": {
+    "value": "95%",
+    "grade": "Tested"
+  },
+  "893": {
+    "value": "95%",
+    "grade": "Inferred"
+  },
+  "895": {
+    "value": "95%",
+    "grade": "Inferred"
+  },
+  "897": {
+    "value": "95%",
+    "grade": "Inferred"
+  },
+  "899": {
+    "value": "95%",
+    "grade": "Tested"
+  },
+  "901": {
+    "value": "0",
+    "grade": "Inferred"
+  },
+  "903": {
+    "value": "+5",
+    "grade": "Inferred"
+  },
+  "905": {
+    "value": "0",
+    "grade": "Tested"
+  },
+  "907": {
+    "value": "0",
+    "grade": "Inferred"
+  },
+  "909": {
+    "value": "+5",
+    "grade": "Inferred"
+  },
+  "911": {
+    "value": "+5",
+    "grade": "Inferred"
+  },
+  "913": {
+    "value": "+5",
+    "grade": "Inferred"
+  },
+  "915": {
+    "value": "Movie",
+    "grade": "Inferred"
+  },
+  "917": {
+    "value": "Still",
+    "grade": "Inferred"
+  },
+  "919": {
+    "value": "Pro",
+    "grade": "Supported"
+  },
+  "921": {
+    "value": "ITU709 Matrix",
+    "grade": "Inferred"
+  },
+  "923": {
+    "value": "Cinema",
+    "grade": "Inferred"
+  },
+  "925": {
+    "value": "Cinema",
+    "grade": "Inferred"
+  },
+  "927": {
+    "value": "S-Gamut",
+    "grade": "Supported"
+  },
+  "929": {
+    "value": "0",
+    "grade": "Tested"
+  },
+  "931": {
+    "value": "0",
+    "grade": "Supported"
+  },
+  "933": {
+    "value": "0",
+    "grade": "Tested"
+  },
+  "935": {
+    "value": "0",
+    "grade": "Inferred"
+  },
+  "937": {
+    "value": "0",
+    "grade": "Inferred"
+  },
+  "939": {
+    "value": "0",
+    "grade": "Inferred"
+  },
+  "941": {
+    "value": "0",
+    "grade": "Tested"
+  },
+  "943": {
+    "value": "0",
+    "grade": "Tested"
+  },
+  "945": {
+    "value": "0",
+    "grade": "Supported"
+  },
+  "947": {
+    "value": "0",
+    "grade": "Tested"
+  },
+  "949": {
+    "value": "0",
+    "grade": "Inferred"
+  },
+  "951": {
+    "value": "0",
+    "grade": "Inferred"
+  },
+  "953": {
+    "value": "0",
+    "grade": "Inferred"
+  },
+  "955": {
+    "value": "0",
+    "grade": "Tested"
+  },
+  "957": {
+    "value": "0",
+    "grade": "Inferred"
+  },
+  "959": {
+    "value": "0",
+    "grade": "Inferred"
+  },
+  "961": {
+    "value": "0",
+    "grade": "Tested"
+  },
+  "963": {
+    "value": "0",
+    "grade": "Inferred"
+  },
+  "965": {
+    "value": "0",
+    "grade": "Inferred"
+  },
+  "967": {
+    "value": "0",
+    "grade": "Inferred"
+  },
+  "969": {
+    "value": "0",
+    "grade": "Tested"
+  },
+  "971": {
+    "value": "0",
+    "grade": "Inferred"
+  },
+  "973": {
+    "value": "0",
+    "grade": "Inferred"
+  },
+  "975": {
+    "value": "0",
+    "grade": "Tested"
+  },
+  "977": {
+    "value": "0",
+    "grade": "Inferred"
+  },
+  "979": {
+    "value": "0",
+    "grade": "Inferred"
+  },
+  "981": {
+    "value": "0",
+    "grade": "Inferred"
+  },
+  "983": {
+    "value": "0",
+    "grade": "Tested"
+  },
+  "985": {
+    "value": "0",
+    "grade": "Inferred"
+  },
+  "987": {
+    "value": "0",
+    "grade": "Inferred"
+  },
+  "989": {
+    "value": "0",
+    "grade": "Tested"
+  },
+  "991": {
+    "value": "0",
+    "grade": "Inferred"
+  },
+  "993": {
+    "value": "0",
+    "grade": "Inferred"
+  },
+  "995": {
+    "value": "0",
+    "grade": "Inferred"
+  },
+  "997": {
+    "value": "0",
+    "grade": "Tested"
+  },
+  "999": {
+    "value": "0",
+    "grade": "Inferred"
+  },
+  "1001": {
+    "value": "0",
+    "grade": "Inferred"
+  },
+  "1003": {
+    "value": "0",
+    "grade": "Tested"
+  },
+  "1005": {
+    "value": "0",
+    "grade": "Inferred"
+  },
+  "1007": {
+    "value": "0",
+    "grade": "Inferred"
+  },
+  "1009": {
+    "value": "0",
+    "grade": "Inferred"
+  },
+  "1011": {
+    "value": "0",
+    "grade": "Tested"
+  },
+  "1013": {
+    "value": "0",
+    "grade": "Inferred"
+  },
+  "1015": {
+    "value": "0",
+    "grade": "Inferred"
+  },
+  "1017": {
+    "value": "0",
+    "grade": "Tested"
+  },
+  "1019": {
+    "value": "0",
+    "grade": "Inferred"
+  },
+  "1021": {
+    "value": "0",
+    "grade": "Inferred"
+  },
+  "1023": {
+    "value": "0",
+    "grade": "Inferred"
+  },
+  "1025": {
+    "value": "0",
+    "grade": "Tested"
+  },
+  "1027": {
+    "value": "0",
+    "grade": "Inferred"
+  },
+  "1029": {
+    "value": "0",
+    "grade": "Inferred"
+  },
+  "1031": {
+    "value": "0",
+    "grade": "Tested"
+  },
+  "1033": {
+    "value": "0",
+    "grade": "Inferred"
+  },
+  "1035": {
+    "value": "0",
+    "grade": "Inferred"
+  },
+  "1037": {
+    "value": "0",
+    "grade": "Inferred"
+  },
+  "1039": {
+    "value": "0",
+    "grade": "Tested"
+  },
+  "1041": {
+    "value": "0",
+    "grade": "Inferred"
+  },
+  "1043": {
+    "value": "0",
+    "grade": "Inferred"
+  },
+  "1045": {
+    "value": "0",
+    "grade": "Tested"
+  },
+  "1047": {
+    "value": "0",
+    "grade": "Inferred"
+  },
+  "1049": {
+    "value": "0",
+    "grade": "Inferred"
+  },
+  "1051": {
+    "value": "0",
+    "grade": "Inferred"
+  },
+  "1053": {
+    "value": "−7",
+    "grade": "Inferred"
+  },
+  "1055": {
+    "value": "Auto",
+    "grade": "Inferred"
+  },
+  "1057": {
+    "value": "Auto",
+    "grade": "Inferred"
+  },
+  "1059": {
+    "value": "Auto",
+    "grade": "Tested"
+  },
+  "1061": {
+    "value": "Auto",
+    "grade": "Inferred"
+  },
+  "1063": {
+    "value": "Auto",
+    "grade": "Inferred"
+  },
+  "1065": {
+    "value": "Auto",
+    "grade": "Inferred"
+  },
+  "1067": {
+    "value": "Auto",
+    "grade": "Tested"
+  },
+  "1069": {
+    "value": "0",
+    "grade": "Inferred"
+  },
+  "1071": {
+    "value": "0",
+    "grade": "Inferred"
+  },
+  "1073": {
+    "value": "0",
+    "grade": "Inferred"
+  },
+  "1075": {
+    "value": "0",
+    "grade": "Inferred"
+  },
+  "1077": {
+    "value": "0",
+    "grade": "Inferred"
+  },
+  "1079": {
+    "value": "0",
+    "grade": "Inferred"
+  },
+  "1081": {
+    "value": "0",
+    "grade": "Inferred"
+  },
+  "1083": {
+    "value": "Type3",
+    "grade": "Inferred"
+  },
+  "1085": {
+    "value": "Type3",
+    "grade": "Inferred"
+  },
+  "1087": {
+    "value": "Type3",
+    "grade": "Inferred"
+  },
+  "1089": {
+    "value": "Type3",
+    "grade": "Inferred"
+  },
+  "1091": {
+    "value": "Type3",
+    "grade": "Inferred"
+  },
+  "1093": {
+    "value": "Type3",
+    "grade": "Inferred"
+  },
+  "1095": {
+    "value": "Type3",
+    "grade": "Inferred"
+  },
+  "1097": {
+    "value": "7",
+    "grade": "Inferred"
+  },
+  "1099": {
+    "value": "7",
+    "grade": "Inferred"
+  },
+  "1101": {
+    "value": "7",
+    "grade": "Inferred"
+  },
+  "1103": {
+    "value": "7",
+    "grade": "Inferred"
+  },
+  "1105": {
+    "value": "7",
+    "grade": "Inferred"
+  },
+  "1107": {
+    "value": "7",
+    "grade": "Inferred"
+  },
+  "1109": {
+    "value": "7",
+    "grade": "Inferred"
+  },
+  "1111": {
+    "value": "0",
+    "grade": "Inferred"
+  },
+  "1113": {
+    "value": "0",
+    "grade": "Inferred"
+  },
+  "1115": {
+    "value": "0",
+    "grade": "Inferred"
+  },
+  "1117": {
+    "value": "0",
+    "grade": "Inferred"
+  },
+  "1119": {
+    "value": "0",
+    "grade": "Inferred"
+  },
+  "1121": {
+    "value": "0",
+    "grade": "Inferred"
+  },
+  "1123": {
+    "value": "0",
+    "grade": "Inferred"
+  },
+  "1125": {
+    "value": "0",
+    "grade": "Inferred"
+  },
+  "1127": {
+    "value": "0",
+    "grade": "Inferred"
+  },
+  "1129": {
+    "value": "0",
+    "grade": "Inferred"
+  },
+  "1131": {
+    "value": "0",
+    "grade": "Inferred"
+  },
+  "1133": {
+    "value": "0",
+    "grade": "Inferred"
+  },
+  "1135": {
+    "value": "0",
+    "grade": "Inferred"
+  },
+  "1137": {
+    "value": "0",
+    "grade": "Inferred"
+  },
+  "1315": {
+    "value": "0",
+    "grade": "Inferred"
+  },
+  "1317": {
+    "value": "0",
+    "grade": "Inferred"
+  },
+  "1319": {
+    "value": "0",
+    "grade": "Inferred"
+  },
+  "1321": {
+    "value": "S-Log3",
+    "grade": "Supported"
+  },
+  "1323": {
+    "value": "S-Log3",
+    "grade": "Supported"
+  },
+  "1325": {
+    "value": "HLG2",
+    "grade": "Supported"
+  },
+  "1327": {
+    "value": "Middle",
+    "grade": "Inferred"
+  },
+  "1329": {
+    "value": "Middle",
+    "grade": "Inferred"
+  },
+  "1331": {
+    "value": "Middle",
+    "grade": "Inferred"
+  },
+  "1333": {
+    "value": "0",
+    "grade": "Inferred"
+  },
+  "1335": {
+    "value": "0",
+    "grade": "Inferred"
+  },
+  "1337": {
+    "value": "0",
+    "grade": "Inferred"
+  },
+  "1339": {
+    "value": "Auto",
+    "grade": "Pattern"
+  },
+  "1341": {
+    "value": "Auto",
+    "grade": "Inferred"
+  },
+  "1343": {
+    "value": "Manual",
+    "grade": "Inferred"
+  },
+  "1345": {
+    "value": "100%",
+    "grade": "Inferred"
+  },
+  "1347": {
+    "value": "100%",
+    "grade": "Inferred"
+  },
+  "1349": {
+    "value": "100%",
+    "grade": "Inferred"
+  },
+  "1351": {
+    "value": "Mid",
+    "grade": "Inferred"
+  },
+  "1353": {
+    "value": "Mid",
+    "grade": "Inferred"
+  },
+  "1355": {
+    "value": "Mid",
+    "grade": "Inferred"
+  },
+  "1357": {
+    "value": "95%",
+    "grade": "Inferred"
+  },
+  "1359": {
+    "value": "95%",
+    "grade": "Inferred"
+  },
+  "1361": {
+    "value": "100%",
+    "grade": "Supported"
+  },
+  "1363": {
+    "value": "+5",
+    "grade": "Inferred"
+  },
+  "1365": {
+    "value": "+5",
+    "grade": "Inferred"
+  },
+  "1367": {
+    "value": "+5",
+    "grade": "Supported"
+  },
+  "1369": {
+    "value": "S-Gamut3.Cine",
+    "grade": "Supported"
+  },
+  "1371": {
+    "value": "S-Gamut3",
+    "grade": "Supported"
+  },
+  "1373": {
+    "value": "BT.2020",
+    "grade": "Supported"
+  },
+  "1375": {
+    "value": "0",
+    "grade": "Supported"
+  },
+  "1377": {
+    "value": "0",
+    "grade": "Inferred"
+  },
+  "1379": {
+    "value": "0",
+    "grade": "Inferred"
+  },
+  "1381": {
+    "value": "0",
+    "grade": "Inferred"
+  },
+  "1383": {
+    "value": "0",
+    "grade": "Inferred"
+  },
+  "1385": {
+    "value": "0",
+    "grade": "Inferred"
+  },
+  "1387": {
+    "value": "0",
+    "grade": "Inferred"
+  },
+  "1389": {
+    "value": "0",
+    "grade": "Inferred"
+  },
+  "1391": {
+    "value": "0",
+    "grade": "Inferred"
+  },
+  "1393": {
+    "value": "0",
+    "grade": "Inferred"
+  },
+  "1395": {
+    "value": "0",
+    "grade": "Inferred"
+  },
+  "1397": {
+    "value": "0",
+    "grade": "Inferred"
+  },
+  "1399": {
+    "value": "0",
+    "grade": "Inferred"
+  },
+  "1401": {
+    "value": "0",
+    "grade": "Inferred"
+  },
+  "1403": {
+    "value": "0",
+    "grade": "Inferred"
+  },
+  "1405": {
+    "value": "0",
+    "grade": "Inferred"
+  },
+  "1407": {
+    "value": "0",
+    "grade": "Inferred"
+  },
+  "1409": {
+    "value": "0",
+    "grade": "Inferred"
+  },
+  "1411": {
+    "value": "0",
+    "grade": "Inferred"
+  },
+  "1413": {
+    "value": "0",
+    "grade": "Inferred"
+  },
+  "1415": {
+    "value": "0",
+    "grade": "Inferred"
+  },
+  "1417": {
+    "value": "0",
+    "grade": "Inferred"
+  },
+  "1419": {
+    "value": "0",
+    "grade": "Inferred"
+  },
+  "1421": {
+    "value": "0",
+    "grade": "Inferred"
+  },
+  "1423": {
+    "value": "−7",
+    "grade": "Inferred"
+  },
+  "1425": {
+    "value": "−7",
+    "grade": "Inferred"
+  },
+  "1427": {
+    "value": "0",
+    "grade": "Supported"
+  },
+  "1429": {
+    "value": "Auto",
+    "grade": "Inferred"
+  },
+  "1431": {
+    "value": "Auto",
+    "grade": "Inferred"
+  },
+  "1433": {
+    "value": "Auto",
+    "grade": "Inferred"
+  },
+  "1435": {
+    "value": "0",
+    "grade": "Inferred"
+  },
+  "1437": {
+    "value": "0",
+    "grade": "Inferred"
+  },
+  "1439": {
+    "value": "0",
+    "grade": "Inferred"
+  },
+  "1441": {
+    "value": "Type3",
+    "grade": "Inferred"
+  },
+  "1443": {
+    "value": "Type3",
+    "grade": "Inferred"
+  },
+  "1445": {
+    "value": "Type3",
+    "grade": "Inferred"
+  },
+  "1447": {
+    "value": "7",
+    "grade": "Inferred"
+  },
+  "1449": {
+    "value": "7",
+    "grade": "Inferred"
+  },
+  "1451": {
+    "value": "7",
+    "grade": "Inferred"
+  },
+  "1453": {
+    "value": "0",
+    "grade": "Inferred"
+  },
+  "1455": {
+    "value": "0",
+    "grade": "Inferred"
+  },
+  "1457": {
+    "value": "0",
+    "grade": "Inferred"
+  },
+  "1459": {
+    "value": "0",
+    "grade": "Inferred"
+  },
+  "1461": {
+    "value": "0",
+    "grade": "Inferred"
+  },
+  "1463": {
+    "value": "0",
+    "grade": "Inferred"
+  }
+}
+).map(([k,v])=>[Number(k),v]));
+const nameOf=p=>p.group+' · M'+p.slot;
+
+const hex2=n=>n.toString(16).padStart(2,'0').toUpperCase(), TEXT_MARKS=[];
+function showSet(group){
+  cmp.cols=profiles.flatMap((p,i)=>p.group===group?[[i,p.slot]]:[]);
+  $('query').value=''; $('filter').value='all'; cmp.filter='all';
+  maybeDraw();
+}
+function cmpJump(i){
+  cmp.cursor=i;
+  document.querySelectorAll('.selected').forEach(node=>node.classList.remove('selected'));
+  const row=$('r'+i);
+  row.classList.add('selected');
+  row.scrollIntoView({block:'center'});
+}
+function maybeDraw(){
+  cmp.cursor=null;
+  const shown=cmp.cols.map(([i])=>profiles[i]);
+  const group=groups.find(g=>shown.every(p=>p.group===g));
+  document.querySelectorAll('[data-set]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.set===group)));
+  const header=el('tr',{},el('th',{},'Setting',el('small',{},'First column is the baseline')));
+  shown.forEach((p,i)=>{
+    const picker=el('select',{'aria-label':'Profile '+(i+1),onchange:e=>{
+      const id=Number(e.target.value);
+      cmp.cols[i]=[id,profiles[id].slot]; maybeDraw();
+    }},profiles.map((q,j)=>el('option',{value:j,selected:q===p},nameOf(q))));
+    const time=p.stamp.slice(9).match(/../g).join(':');
+    const checks=el('small',{class:p.issues.length?'check-warn':'check-ok'},
+      p.issues.length?'Check failed · '+p.issues.join(', '):'File checks passed');
+    const shift=p.fields.filter(f=>f.group==='White balance · '+p.fields[10].value&&!f.note);
+    const active=shift.length===2?el('small',{},p.fields[10].value+' · '+shift.map(f=>f.value).join(' / ')+(shift.some(f=>f.grade==='Inferred')?' · inferred':'')):null;
+    header.append(el('th',{},picker,checks,active,el('small',{title:p.stamp},time,i===0?' · Baseline':el('button',{onclick:()=>cmpMoveCol(i,0)},'Use as baseline'))));
+  });
+  $('head').replaceChildren(header);
+  const query=$('query').value.trim().toLowerCase();
+  const rows=shown[0].fields.map((f,i)=>{
+    const cells=shown.map(p=>p.fields[i]);
+    const differs=cells.some(c=>c.raw!==f.raw||c.value!==f.value);
+    return {...f,cells,differs};
+  }).filter(r=>(cmpFilter()==='all'||(cmpFilter()==='diff')===r.differs)&&
+    [r.group,r.name,...r.offsets.map(hex),...r.cells.flatMap(c=>[c.value,c.display])].join(' ').toLowerCase().includes(query));
+  cmp.last={rows};
+  const body=$('body'); body.replaceChildren();
+  let section='';
+  rows.forEach((r,i)=>{
+    if(section!==r.group){
+      section=r.group;
+      body.append(el('tr',{class:'group'},el('th',{colspan:shown.length+1},section)));
+    }
+    const reset=$('factory').checked&&defaults.get(r.offsets[0]);
+    const row=el('tr',{id:'r'+i},el('th',{scope:'row'},r.name,reset?el('small',{class:'factory-value'},'Factory · '+reset.value+(reset.grade==='Inferred'?' (inferred)':'')):null,cmpRaw()&&el('code',{},r.offsets.map(hex).join(' '))));
+    for(const c of r.cells){
+      row.append(el('td',{'data-locked':c.note.includes('locked by Picture ')?'yes':'no',class:c.raw===r.raw&&c.value===r.value?'':'changed'},c.display??c.value,
+        c.grade!=='Tested'&&el('em',{},c.grade),c.note&&el('small',{},c.note),
+        cmpRaw()&&el('code',{},c.raw)));
+    }
+    body.append(row);
+  });
+  if(!rows.length)body.append(el('tr',{},el('td',{colspan:shown.length+1},'No matching settings. Try a different search or filter.')));
+  const changes=cmpDiffRows().length;
+  $('count').textContent=changes+' of '+rows.length+' shown settings differ';
+  $('prev').disabled=$('next').disabled=!changes;
+  document.querySelector('.wrap').scrollTop=0;
+  const diff=[];
+  for(let i=54;i<4096;i++)if(shown.some(p=>p.bytes[i]!==shown[0].bytes[i]))diff.push(i);
+  $('summary').textContent='Byte comparison · '+diff.length+(diff.length===1?' changed position':' changed positions');
+  $('bytes').replaceChildren();
+  if(!diff.length)$('bytes').append('Identical comparison regions.');
+  for(const start of new Set(diff.map(i=>i&~15))){
+    for(const [j,p] of shown.entries()){
+      $('bytes').append(el('b',{},nameOf(p)),hexLine(start,54,4096,i=>p.bytes[i]!==shown[0].bytes[i]?'delta':'normal',{size:4608,u8:p.bytes}));
+    }
+  }
+}
+$('filter').onchange=e=>{cmp.filter=e.target.value;maybeDraw()};
+$('raw').onchange=e=>{cmp.raw=e.target.checked;maybeDraw()};
+$('factory').onchange=maybeDraw;
+$('query').oninput=maybeDraw;
+$('prev').onclick=()=>cmpStep(-1);
+$('next').onclick=()=>cmpStep(1);
+$('load').onclick=()=>$('input').click();
+$('input').onchange=async e=>{
+  const files=Array.from(e.target.files);
+  if(!files.length)return;
+  try{
+    if(files.length>4||files.some(f=>f.size!==4608))throw Error('Choose one to four 4,608-byte A7 III profiles.');
+    const opened=await Promise.all(files.map(async f=>parseProfile(new Uint8Array(await f.arrayBuffer()))));
+    if(new Set(opened.map(p=>p.slot)).size!==opened.length)throw Error('Select only one file per slot.');
+    const group='Batch '+(groups.length+1);
+    groups.push(group);
+    for(const p of opened.sort((a,b)=>a.slot-b.slot)) profiles.push({...p,group});
+    $('sets').insertBefore(el('button',{'data-set':group,onclick:()=>showSet(group)},group),$('load'));
+    $('results').hidden=false;
+    $('msg').textContent='';
+    showSet(group);
+  }catch(err){$('msg').textContent=err.message}
+  finally{e.target.value=''}
+};
+</script></html>
