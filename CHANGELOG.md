@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Isolate the offline shell and reader boundary.
+
 ### Repository maintenance
 
 - Added a contribution guide and a verification checklist for future updates.

@@ -67,3 +67,7 @@ A table of byte offsets can go stale the day someone discovers a new dependency.
 Each tested milestone now has a publication checklist. A new mapping gets a test, an evidence label and a documentation change alongside the code. The change log records what moved. This journal records why it mattered. Private camera files stay outside the public history.
 
 **Article lead** — Trace a correction from a controlled experiment through a synthetic test to the field guide. Include the earlier assumption, what disproved it and what remains uncertain.
+
+## 2026-12-27 · Isolate the offline shell and reader boundary
+
+The first useful test was a refusal. Two lookalike memory files can pass the same format checks and still refer to different entries. The qualification prototype requires identity checks on synthetic handles. It lives outside the browser bundle. Chrome can reopen the static shell offline. Permission scope on physical media remains untested.

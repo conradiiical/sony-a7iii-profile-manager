@@ -15,7 +15,11 @@ Inspect and compare the four M1–M4 shooting memories saved by a Sony α7 III (
 
 **Planned address, hosting disabled** · `https://conradiiical.github.io/sony-a7iii-profile-manager/`
 
-The full offline-capable manager is in design. Its intended workflow includes a library of shooting scenarios, favorite Picture Profiles, an advanced grid, draft comparisons, verified backups and narrowly scoped installation. Direct SD card writing still requires browser and camera qualification. The viewer is the usable release today.
+The offline manager is in development. Its intended workflow includes a library of shooting scenarios, favorite Picture Profiles, an advanced grid, draft comparisons, verified backups and narrowly scoped installation. Direct SD card writing still requires browser and camera qualification. The viewer is the usable release today.
+
+## Local manager development
+
+Use Node 22+ and desktop Chrome. Run `node tools/build-manager.cjs` and `node tools/preview.cjs`. Open http://127.0.0.1:47831/ in Chrome. The preview serves six static assets on loopback. Keep that address stable for local storage. Use `node tests/boundary.cjs` for the synthetic permission checks and `node tests/offline.cjs` with Playwright available. Physical access is disabled.
 
 ## Build on the research
 
