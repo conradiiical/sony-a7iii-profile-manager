@@ -1,1 +1,11 @@
-{"name":"sony-a7iii-profile-manager","private":true,"type":"commonjs","scripts":{"test":"node tests/decoder.cjs"}}
+{
+  "name": "sony-a7iii-profile-manager",
+  "private": true,
+  "type": "commonjs",
+  "scripts": {
+    "build": "node tools/build-manager.cjs",
+    "start": "node tools/preview.cjs",
+    "test": "node tests/decoder.cjs && node tests/boundary.cjs && node tests/settings.cjs && node tests/library.cjs && node tests/transaction.cjs",
+    "test:chrome": "node tools/build-manager.cjs && node tests/viewer.cjs && node tests/offline.cjs && node tests/manager.cjs"
+  }
+}

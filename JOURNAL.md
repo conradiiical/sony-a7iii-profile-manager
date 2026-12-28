@@ -75,3 +75,7 @@ The first useful test was a refusal. Two lookalike memory files can pass the sam
 ## 2026-12-27 · Add complete draft settings, pinned profiles and portable backups
 
 A reset revealed two storage regions for ten banks. Checking every menu choice in both regions is useful, but encoding a choice in a synthetic file cannot establish camera behavior. The compiler separates a desired value from a change supported by evidence. It keeps an unresolved request in the profile even when the proposed file omits it. The library tests include 101 retained snapshots and a repeated merge with conflicting identities.
+
+## 2026-12-27 · Connect the manager, offline drafts and simulated recovery
+
+A stopped operation is an observation problem. In the training exercise, M2 changes and the reader stops before the app can verify it. On restart, the app retains the uncertainty. A new scan can show that M2 already matches and leave just M4 for review. We tested this in an isolated Chrome profile offline, alongside all 15 selections in memory. Physical permission, power loss and recall remain open questions. The [walkthrough](docs/MANAGER.md) uses no device.

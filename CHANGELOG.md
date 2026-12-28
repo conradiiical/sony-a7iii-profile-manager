@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Connect the manager, offline drafts and simulated recovery.
+
 - Add complete draft settings, pinned profiles and portable backups.
 
 - Isolate the offline shell and reader boundary.

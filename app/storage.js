@@ -177,7 +177,16 @@ async function openStore(name){
     });
     if(key==='workspace')w.version=next.version;
   }
-  return {read,commit,close:()=>db.close()};
+  async function stage(b,files){
+    const key='pending-'+b.id;
+    await commit(b,key);
+    try{await verifySnapshot(await read(key),files)}
+    finally{
+      const tx=db.transaction('local','readwrite');
+      tx.objectStore('local').delete(key);
+    }
+  }
+  return {read,commit,stage,close:()=>db.close()};
 }
 async function safeguard(store,w){
   const backup=await archive(w),key='safety-'+id();

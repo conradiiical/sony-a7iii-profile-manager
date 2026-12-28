@@ -15,7 +15,7 @@ Inspect and compare the four M1–M4 shooting memories saved by a Sony α7 III (
 
 **Planned address, hosting disabled** · `https://conradiiical.github.io/sony-a7iii-profile-manager/`
 
-The offline manager is in development. Its intended workflow includes a library of shooting scenarios, favorite Picture Profiles, an advanced grid, draft comparisons, verified backups and narrowly scoped installation. Direct SD card writing still requires browser and camera qualification. The viewer is the usable release today.
+The [local manager preview](docs/MANAGER.md) includes a library of shooting scenarios, favorite Picture Profiles, two advanced grids, draft comparisons, versioned backups and a simulated installation and recovery exercise. **Physical SD writing is disabled.** The separate viewer remains read-only.
 
 ## Local manager development
 
