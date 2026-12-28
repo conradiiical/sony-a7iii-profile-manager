@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Separate reading evidence from the proposed setting.
+
 - Verify offline assets, recovery boundaries and competing edits.
 
 - Connect the manager, offline drafts and simulated recovery.

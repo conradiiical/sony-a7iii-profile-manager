@@ -83,3 +83,7 @@ A stopped operation is an observation problem. In the training exercise, M2 chan
 ## 2026-12-27 · Verify offline assets, recovery boundaries and competing edits
 
 The app now checks the contents of each cached asset before reporting offline readiness. A failed update left the prior build available during the Chrome rehearsal. We also compared all 1,000 grid addresses, rejected a stale tab’s save and tested the return from a temporary JPEG exception. Three optional M4 diagnostics distinguish missing data from a damaged file or denied access. Only the missing-file case suggests registering a memory.
+
+## 2026-12-27 · Separate reading evidence from the proposed setting
+
+The rehearsal revealed a subtle ambiguity. The existing ISO limit of 6400 had a tested reading, while a requested 12800 still needed a manual check. The comparison now labels those decisions separately. A Chrome regression check covers that example. The grid also keeps the corner heading above scrolled labels.

@@ -95,7 +95,7 @@ function draw(focus){
   for(const d of app.querySelectorAll('details'))if(details.includes(d.firstElementChild.textContent))d.open=true;
   if($('.matrix')){$('.matrix').scrollLeft=pos[0];$('.matrix').scrollTop=pos[1]}
   const target=restore&&document.getElementById(restore)||oldA&&app.querySelector('[data-a="'+CSS.escape(oldA)+'"]');
-  if(target){target.focus({preventScroll:true});if(focus)target.scrollIntoView({block:'nearest',inline:'nearest'})}
+  if(target){target.focus({preventScroll:true});if(focus)(target.closest('td')||target).scrollIntoView({block:'nearest',inline:'nearest'})}
 }
 function comparison(n){
   const d=w.drafts[n],encoded=w.scan?.files[n];
@@ -199,9 +199,9 @@ function comparePanel(){
   if(!data)return panel('M'+n+' · no draft',action);
   const {plan}=data;
   return panel('M'+slot+' · '+(live?'Simulated comparison':'Historical comparison'),
-    '<div class="bar">'+data.label+'<div class="tools">'+btn('allFields',allFields?'Differences':'All settings')+action+'</div></div>'+
-    table(['Setting','Reading','Draft','Evidence','Draft availability'],each(C.keys.filter(k=>allFields||plan.rows[k].old!==plan.rows[k].request),k=>{
-      const r=plan.rows[k];return row([esc(keyName(k))+(Object.hasOwn(d.over,k)?' · override':''),esc(fmt(k,r.old)),esc(fmt(k,r.request)),esc(r.before),esc(C.locked(k,state(d)))]);
+    '<small>Counts include stored settings and inactive banks. Unresolved means the reading or request lacks a tested comparison.</small><div class="bar">'+data.label+'<div class="tools">'+btn('allFields',allFields?'Differences':'All settings')+action+'</div></div>'+
+    table(['Setting','Reading','Draft','Reading evidence','Draft status'],each(C.keys.filter(k=>allFields||plan.rows[k].old!==plan.rows[k].request),k=>{
+      const r=plan.rows[k];return row([esc(keyName(k))+(Object.hasOwn(d.over,k)?' · override':''),esc(fmt(k,r.old)),esc(fmt(k,r.request)),esc(r.before),esc(C.locked(k,state(d))||(r.state==='Manual'?'Manual check':r.state==='Change'?'Proposed change':r.state))]);
     })));
 }
 function library(){

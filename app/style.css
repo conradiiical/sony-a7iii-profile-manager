@@ -121,7 +121,8 @@ td,th{padding:9px 12px;border-bottom:1px solid #34373f;vertical-align:top;min-wi
 th{background:#262930;position:sticky;top:0;z-index:2}
 .matrix{max-height:65vh}
 .matrix td,.matrix th{min-width:155px;width:16rem;border-right:1px solid var(--line);padding:6px 9px}
-.matrix th:first-child{left:0;z-index:3}
+.matrix th:first-child{left:0}
+.matrix thead th:first-child{z-index:4}
 .matrix tbody th{top:auto;z-index:1;background:#202229}
 .matrix select{width:100%;font-size:.9rem}
 tr.changed td{background:#ffa73609}
