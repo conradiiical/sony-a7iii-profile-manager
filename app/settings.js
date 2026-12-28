@@ -1,0 +1,197 @@
+'use strict';
+const {check,validate,seal,fixture}=require('./media');
+const factory=require('../docs/factory.json');
+const fields={},defaults={},banks=Array.from({length:10},(_,i)=>i+1);
+const list=(values,start=0)=>Object.fromEntries(values.map((v,i)=>[i+start,String(v)]));
+const span=(lo,hi,step=1)=>Array.from({length:1+(hi-lo)/step},(_,i)=>lo+i*step);
+const signed=(limit,pos='+',neg='−')=>Object.fromEntries(span(-limit,limit).map(i=>[i,i?(i>0?pos:neg)+Math.abs(i):'0']));
+const numbers=(a,b,step=1,suffix='')=>Object.fromEntries(span(a,b,step).map(v=>[v,v+suffix]));
+function field(key,group,label,options,initial,offset=null,extra={}){
+  if(Array.isArray(options))options=list(options);
+  check(!fields[key]&&Object.hasOwn(options,initial),'Bad default '+key);
+  fields[key]={key,group,label,options,offset,...extra};
+  defaults[key]=initial;
+}
+const exp='Exposure',image='Image quality',wb='White balance',style='Creative Style',range='DRO / Auto HDR',effect='Picture Effect',pp='Picture Profile';
+field('mode',exp,'Shooting mode',list(['P · Program','A · Aperture priority','S · Shutter priority','M · Manual'],1),2,381);
+const stops=[12,14,18,20,25,28,32,35,40,45,50,56,63,71,80,90,100,110,130,140,160,180,200,220];
+field('aperture',exp,'Aperture',Object.fromEntries(stops.map(v=>[v,'f/'+(v/10).toFixed(1)])),40,330,{width:2});
+field('shutter',exp,'Shutter speed',Object.fromEntries([4,8,15,30,40,50,60,80,100,125,160,200,250,320,400,500,640,800,1000,1250,1600,2000,2500,3200,4000,8000].map(v=>[v,'1/'+v+' s'])),250,332,{width:4,manual:true});
+field('iso',exp,'ISO',{0:'Auto',11:'100',17:'400',23:'1600',29:'6400'},0,401);
+field('low',exp,'Auto ISO minimum',{11:'100',17:'400',29:'6400'},11,635);
+field('high',exp,'Auto ISO maximum',{17:'400',29:'6400',32:'12800',35:'25600'},32,633);
+field('threshold',exp,'ISO AUTO Min. SS',{0:'Standard',6:'1/60',7:'1/125',10:'1/1000'},0,1179);
+field('ev',exp,'Exposure compensation',Object.fromEntries(span(-15,15).map(i=>[i,+(i/3).toFixed(1)+' EV'])),0);
+field('meter',exp,'Metering mode',{1:'Multi',3:'Center'},1,473,{manual:true});
+field('meterFace',exp,'Face priority in Multi',['Off','On'],1);
+field('focus','Focus','Focus mode',{2:'AF-S',3:'AF-C',4:'AF-A',6:'DMF'},3,722);
+field('area','Focus','Focus area',{1:'Wide',2:'Center'},1,477,{copies:[479,1679,1687]});
+field('eyePriority','Focus','Face/Eye priority in AF',['Off','On'],1);
+field('eye','Focus','Face / Eye subject',['Human','Animal'],0);
+field('drive','Drive','Drive mode',['Single','Continuous · rate unknown','Continuous Lo','Continuous Mid','Continuous Hi','Continuous Hi+'],3,397,{manual:true});
+field('format',image,'File format',['JPEG','RAW','RAW + JPEG'],2,512);
+field('raw',image,'RAW file type',['Compressed','Uncompressed'],0,1669);
+field('quality',image,'JPEG quality',['Standard','Fine','Extra Fine'],2,510);
+field('size',image,'JPEG image size',['L','M','S'],0,506);
+field('aspect',image,'Aspect ratio',{1:'3:2',2:'16:9'},1,508);
+field('crop',image,'APS-C / Super 35mm',['Manual','Auto'],1,1494);
+field('manualCrop',image,'Shoot. Manual',['Off','On'],0,1861);
+field('space',image,'Color space',['sRGB','Adobe RGB'],0,642);
+field('noise',image,'High ISO NR',['Off','Low','Normal'],2,647);
+field('long',image,'Long exposure NR',['Off','On'],1,645);
+for(const [i,k] of ['Shading','Chromatic aberration','Distortion'].entries())field('lens'+i,image,k+' comp.',['Auto','Off'],0,1496+i*2);
+const wbOptions={...list(['Auto','Daylight','Cloudy','Shade','Fluor. Cool White','Fluor. Day White','Fluor. Daylight','Fluor. Warm White','Incandescent','Flash','Custom 1','Custom 2','Custom 3','Temperature / Filter'],1),18:'Underwater Auto'};
+field('wb',wb,'White balance',wbOptions,1,407);
+field('priority',wb,'AWB priority',list(['Standard','Ambience','White'],1),1,1486);
+field('kelvin',wb,'Temperature',Object.fromEntries(span(25,99).map(i=>[i,i*100+' K'])),55,469);
+for(const [i,id] of [1,2,3,4,8,5,6,7,9,10,18,11,12,13,14].entries()){
+  field('ab'+id,wb,wbOptions[id]+' · Amber / Blue',signed(3,'A','B'),0,409+i*2,{wb:id});
+  field('gm'+id,wb,wbOptions[id]+' · Green / Magenta',signed(3,'M','G'),0,439+i*2,{wb:id});
+}
+const styleIDs=[1,2,3,7,8,9,4,5,10,11,12,6,14];
+const styles=Object.fromEntries(['Standard','Vivid','Neutral','Clear','Deep','Light','Portrait','Landscape','Sunset','Night Scene','Autumn Leaves','Black & White','Sepia'].map((v,i)=>[styleIDs[i],v]));
+field('box',style,'Style Box',{255:'Named styles',...list(span(1,6).map(i=>'Box '+i))},255,612);
+field('style',style,'Named style',styles,1,598);
+for(const [i,id] of styleIDs.entries()){
+  for(const [j,name] of ['Contrast','Saturation','Sharpness'].entries()){
+    if(i>=11&&j===1)continue;
+    field('style'+id+'_'+j,style,styles[id]+' · '+name,signed(3),0,[522,548,572][j]+i*2,{style:id});
+  }
+}
+for(let i=0;i<6;i++){
+  const label='Box '+(i+1)+' · ';
+  field('base'+i,style,label+'Base style',styles,styleIDs[i],600+2*i,{box:i});
+  for(const [j,name] of ['Contrast','Saturation','Sharpness'].entries())
+    field('box'+i+'_'+j,style,label+name,signed(3),0,747+j*12+2*i,{box:i});
+}
+field('dr',range,'Dynamic range',['Off','DRO','Auto HDR'],0,518);
+field('dro',range,'DRO level',list(['Auto','Lv1','Lv2','Lv3','Lv4','Lv5'],1),1,516);
+field('hdr',range,'HDR exposure difference',{0:'Unset',1:'Auto',3:'1 EV',5:'2 EV',7:'3 EV',9:'4 EV',11:'5 EV',13:'6 EV'},1,514);
+field('effect',effect,'Picture Effect',{0:'Off',1:'Toy Camera',2:'Pop Color',3:'Posterization',4:'Retro Photo',5:'Soft High-key',6:'Partial Color',7:'High Contrast Mono',10:'Rich-tone Mono'},0,687);
+field('toy',effect,'Toy Camera',['Normal','Cool','Warm','Green','Magenta'],0,689,{effect:1});
+field('poster',effect,'Posterization',['Color','Black & White'],0,691,{effect:3});
+field('partial',effect,'Partial Color',['Red','Green','Blue','Yellow'],0,693,{effect:6});
+field('pp',pp,'Active Picture Profile',['Off',...banks.map(i=>'PP'+i)],0,787);
+const parameters=[
+  ['Black Level',signed(15)],['Gamma',list(['ITU709','Movie','Still','Cine1','Cine2','Cine3','Cine4','ITU709(800%)','S-Log2','S-Log3','HLG1','HLG2','HLG3','HLG'],3)],
+  ['Black Gamma Range',['Wide','Middle','Narrow']],['Black Gamma Level',signed(7)],
+  ['Knee Mode',['Auto','Manual']],['Auto Max Point',span(90,100,2.5).map(n=>n+'%')],['Auto Sensitivity',['High','Mid','Low']],
+  ['Manual Point',span(75,105,2.5).map(n=>n+'%')],['Manual Slope',signed(5)],
+  ['Color Mode',{...list(['Pro','ITU709 Matrix','Movie','Still','Cinema','S-Gamut','Black & White','S-Gamut3','S-Gamut3.Cine'],3),21:'709',22:'BT.2020'}],
+  ['Saturation',signed(32)],['Color Phase',signed(7)],
+  ...['Red','Green','Blue','Cyan','Magenta','Yellow'].map(name=>['Depth · '+name,signed(7)]),
+  ['Detail Level',signed(7)],['Detail Adjust Mode',['Auto','Manual']],['V/H Balance',signed(2)],
+  ['B/W Balance',['Type1','Type2','Type3','Type4','Type5']],['Limit',numbers(0,7)],['Crispning',numbers(0,7)],['Hi-Light Detail',numbers(0,4)]
+];
+const pk=(n,i)=>'p'+n+'_'+i;
+const bankKeys=n=>parameters.map((_,i)=>pk(n,i));
+for(const bank of banks)parameters.forEach(([label,values],i)=>{
+  const offset=bank<=7?789+14*i+2*(bank-1):1315+6*i+2*(bank-8);
+  const options=Array.isArray(values)?list(values):values;
+  const start=Object.keys(options).find(k=>options[k]===factory[offset].value);
+  field(pk(bank,i),pp,'PP'+bank+' · '+label,options,+start,offset,{bank,i});
+});
+const keys=Object.keys(fields),groups=[...new Set(keys.map(k=>fields[k].group))];
+function format(k,v){return fields[k].options[v]??'Unknown'}
+function valid(k,v){return Object.hasOwn(fields,k)&&Number.isInteger(v)&&Object.hasOwn(fields[k].options,v)}
+function mp(s){
+  return (s.crop||!s.manualCrop?[['24','10','6.0'],['20','8.7','5.1']]:[['10','6.0','2.6'],['8.7','5.1','2.2']])[s.aspect-1]?.[s.size]??'?';
+}
+function locked(k,s){
+  const f=fields[k],a=f.bank,i=f.i;
+  if(k==='aperture'&&![2,4].includes(s.mode))return 'A or M required';
+  if(k==='shutter'&&![3,4].includes(s.mode))return 'S or M required';
+  if(['low','high','threshold'].includes(k)&&s.iso!==0)return 'Select Auto ISO';
+  if(k==='threshold'&&![1,2].includes(s.mode))return 'Select P or A';
+  if(k==='meterFace'&&s.meter!==1)return 'Choose Multi metering';
+  if(k==='raw'&&s.format===0)return 'Choose a RAW format';
+  if(['quality','size','noise'].includes(k)&&s.format===1)return 'Choose a JPEG format';
+  if(f.wb&&s.wb!==f.wb)return 'Select '+format('wb',f.wb);
+  if(k==='priority'&&s.wb!==1)return 'Select AWB';
+  if(k==='kelvin'&&s.wb!==14)return 'Select Temperature';
+  if(f.group===effect){
+    if(s.format!==0)return 'Requires JPEG only';
+    if(s.pp)return 'Switch Picture Profile off';
+    if(f.effect&&f.effect!==s.effect)return 'Select '+format('effect',f.effect);
+  }
+  if((f.group===style||f.group===range||f.group===pp)&&s.effect)return 'Switch Picture Effect off';
+  if(f.group===style){
+    if(s.pp)return 'Switch Picture Profile off';
+    if((k==='style'||f.style)&&s.box!==255)return 'Select named styles';
+    if(f.style&&f.style!==s.style)return 'Select '+format('style',f.style);
+    if(f.box!=null&&s.box!==f.box)return 'Choose Box '+(f.box+1);
+    if(f.box!=null&&k.endsWith('_1')&&[6,14].includes(s['base'+s.box]))return 'Monochrome';
+  }
+  if(k==='dro'&&s.dr!==1)return 'Select DRO';
+  if(k==='hdr'&&(s.dr!==2||s.format!==0))return 'Select JPEG only and Auto HDR';
+  if(a){
+    const g=s[pk(a,1)],color=s[pk(a,9)],manual=s[pk(a,4)];
+    if(g>=13&&[2,3].includes(i))return 'Black Gamma unavailable with HLG';
+    if([5,6].includes(i)&&(manual||g>=5))return 'Requires Auto Knee and Movie or ITU709';
+    if([7,8].includes(i)&&!manual)return 'Select Manual Knee';
+    if(i===7&&s[pk(a,8)]===5)return 'Slope +5 disables Knee';
+    if(i>=10&&i<=17&&color===9)return 'Monochrome color mode';
+    if(i>=20&&!s[pk(a,19)])return 'Select Manual Detail';
+  }
+  return '';
+}
+const jpegNeeded=s=>!!s.effect||s.dr===2;
+function conflicts(s,relevant=banks){
+  const errors=[];
+  if(s.iso===0&&s.low>s.high)errors.push('Auto ISO minimum exceeds maximum');
+  if(jpegNeeded(s)&&s.format!==0)errors.push('Picture Effect and Auto HDR require JPEG only');
+  if(s.effect&&(s.pp||s.dr))errors.push('Turn off Picture Effect or disable PP and dynamic range');
+  if((s.dr===2||s.effect===10)&&s.drive!==0)errors.push('Auto HDR and Rich-tone Mono require Single drive');
+  if(s.dr===2&&!s.hdr)errors.push('Choose an HDR level');
+  if(s.dr===2&&s.pp)errors.push('Switch off PP before Auto HDR');
+  for(const n of relevant){
+    const g=s[pk(n,1)],c=s[pk(n,9)];
+    if(g==null||c==null)continue;
+    if((g>=13)!==(c>=21)||c===8&&g!==11||[10,11].includes(c)&&g!==12)
+      errors.push('PP'+n+' · review Gamma and Color Mode together');
+    if(n===s.pp&&[11,12].includes(g)&&(s.iso||s.low)<20)errors.push('PP'+n+' · check Log ISO floor and raise ISO before staging');
+  }
+  return errors;
+}
+function addresses(k){
+  const f=fields[k],o=f.offset;
+  if(o==null)return [];
+  if(k==='dr')return [518,520];
+  return [...span(o,o+(f.width||1)-1),...(f.copies||[])];
+}
+function decoded(bytes,n){
+  const file=validate(bytes,n),s={};
+  for(const k of keys){
+    const f=fields[k],o=f.offset;
+    let v=bytes[o];
+    if(k==='shutter')v=bytes[332]===1&&!bytes[333]?bytes[334]+256*bytes[335]:null;
+    if(k==='aperture')v=(bytes[o]+256*bytes[o+1])/10;
+    if(k==='area'&&f.copies.some(j=>bytes[j]!==v))v=null;
+    if(k==='dr')v=bytes[520]?2:bytes[518]?1:0;
+    if(k==='crop')v=v===2?1:v<=1?0:null;
+    if(k==='drive'&&v>1)v=null;
+    if(k==='threshold'&&!v)v=null;
+    if(v>=128&&valid(k,v-256))v-=256;
+    s[k]=valid(k,v)?v:null;
+  }
+  if(s.dr===1)s.dro=valid('dro',bytes[518])?bytes[518]:null;
+  if(s.dr===2)s.hdr=valid('hdr',bytes[520])?bytes[520]:null;
+  return {s,file};
+}
+function put(b,k,s){
+  const v=s[k],o=fields[k].offset;
+  check(valid(k,v)&&o!==null,'Cannot encode '+k);
+  if(k==='aperture'||k==='shutter'){
+    const view=new DataView(b.buffer,b.byteOffset,b.length);
+    if(k==='aperture')view.setUint16(o,v*10,true);
+    else {view.setUint16(o,1,true);view.setUint16(o+2,v,true)}
+  }else if(k==='dr'){b[518]=v===1?s.dro:0;b[520]=v===2?s.hdr:0}
+  else if(k==='crop')b[o]=v?2:s.manualCrop;
+  else for(const at of addresses(k))b[at]=v;
+}
+function synthetic(n){
+  const b=fixture(n),s={...defaults,mode:n,drive:0,high:29,threshold:7,p3_9:6,p7_1:5,p7_9:3};
+  for(const k of keys)if(fields[k].offset!==null)put(b,k,s);
+  return seal(b);
+}
+module.exports={fields,keys,groups,defaults,banks,parameters,pk,bankKeys,format,valid,mp,locked,conflicts,jpegNeeded,addresses,decoded,put,synthetic};

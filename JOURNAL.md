@@ -71,3 +71,7 @@ Each tested milestone now has a publication checklist. A new mapping gets a test
 ## 2026-12-27 · Isolate the offline shell and reader boundary
 
 The first useful test was a refusal. Two lookalike memory files can pass the same format checks and still refer to different entries. The qualification prototype requires identity checks on synthetic handles. It lives outside the browser bundle. Chrome can reopen the static shell offline. Permission scope on physical media remains untested.
+
+## 2026-12-27 · Add complete draft settings, pinned profiles and portable backups
+
+A reset revealed two storage regions for ten banks. Checking every menu choice in both regions is useful, but encoding a choice in a synthetic file cannot establish camera behavior. The compiler separates a desired value from a change supported by evidence. It keeps an unresolved request in the profile even when the proposed file omits it. The library tests include 101 retained snapshots and a repeated merge with conflicting identities.

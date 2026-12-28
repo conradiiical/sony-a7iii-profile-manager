@@ -21,6 +21,8 @@ The offline manager is in development. Its intended workflow includes a library 
 
 Use Node 22+ and desktop Chrome. Run `node tools/build-manager.cjs` and `node tools/preview.cjs`. Open http://127.0.0.1:47831/ in Chrome. The preview serves six static assets on loopback. Keep that address stable for local storage. Use `node tests/boundary.cjs` for the synthetic permission checks and `node tests/offline.cjs` with Playwright available. Physical access is disabled.
 
+The [settings registry](app/settings.js) and [compiler](app/compiler.js) model drafts separately from tested mappings. The [library](app/library.js) includes untested starting points with independent look numbers. The [storage layer](app/storage.js) checks portable archives before merging. Run `node tests/settings.cjs` and `node tests/library.cjs` to exercise them.
+
 ## Build on the research
 
 | Resource | Use |

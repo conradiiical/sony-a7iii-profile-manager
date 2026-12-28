@@ -1,0 +1,90 @@
+'use strict';
+const {check,validate,seal,unpack,pack}=require('./media');
+const {fields,keys,valid,locked,conflicts,addresses,decoded,put,pk}=require('./settings');
+const manual={
+  high:'ISO → ISO AUTO → maximum. Code 32 is inferred.',
+  threshold:'ISO AUTO Min. SS → choose the requested threshold. Standard is unmapped.',
+  drive:'Drive Mode → select the rate manually. Continuous speed is unresolved.',
+  shutter:'Set shutter after recall. Round 51 did not establish shutter recall.',
+  meter:'Metering Mode → verify in camera. Codes are provisional.',
+  meterFace:'Face Priority in Multi Metering → verify manually.',
+  ev:'Check exposure compensation on the body.',
+  eye:'Face/Eye AF Set. → check subject detection on camera.'
+};
+function eligible(k,v){
+  const f=fields[k];
+  if(v==null||f.manual||f.offset===null)return false;
+  if(k==='high'&&v===32||k==='threshold'&&[0,6].includes(v))return false;
+  if(k==='aperture'&&v!==40)return false;
+  return true;
+}
+function confidence(file){
+  const map={};
+  for(const f of file.fields)for(const o of f.offsets)map[o]??=f.grade;
+  return map;
+}
+function delta(a,b){return [...a.keys()].filter(i=>a[i]!==b[i]).map(i=>[i,a[i],b[i]])}
+function review(encoded,n,s,extras=[]){
+  const bytes=unpack(encoded),{s:current,file}=decoded(bytes,n);
+  const included=new Set([s.pp,...extras].filter(Boolean));
+  const errors=conflicts(s),rows={},trial=bytes.slice(),owners={};
+  const before=confidence(file);
+  if(bytes[379]===1)errors.push('Possible movie memory. Register a stills memory first.');
+  for(const k of keys){
+    const f=fields[k],request=s[k],old=current[k],diff=request!==old;
+    const reason=locked(k,s);
+    const row=rows[k]={old,request,state:'Matched',note:reason};
+    if(!valid(k,request)){row.state='Unknown';row.note='No supported source value';continue}
+    if(!diff)continue;
+    if(f.bank&&!included.has(f.bank)||reason){
+      row.state='Retained';row.note=reason||'Bank outside selection';continue;
+    }
+    if(!eligible(k,request)||old==null){
+      row.state='Manual';row.note=manual[k]||'Unknown or unverified value. Check '+f.label+' on camera.';continue;
+    }
+    row.state='Change';put(trial,k,s);
+  }
+  // Coupled selector bytes follow the active level or crop flag.
+  for(const [k,child] of [['dr',s.dr===1?'dro':'hdr'],['crop','manualCrop']]){
+    if((k==='dr'?s.dr:!s.crop)&&rows[child].state==='Change'){
+      put(trial,k,s);rows[k].state='Change';
+    }
+  }
+  const grade=confidence(validate(seal(trial),n));
+  for(const k of keys){
+    const r=rows[k],o=fields[k].offset;
+    r.grade=grade[o]||'Unknown';r.before=before[o]||'Unknown';
+    if(r.state!=='Change')continue;
+    if(r.grade!=='Tested'){
+      r.state='Manual';r.note='Mapping '+r.grade.toLowerCase()+'. Check '+fields[k].label+' manually.';
+    }
+  }
+  const output=bytes.slice();
+  for(const k of keys)if(rows[k].state==='Change'){
+    for(const at of addresses(k)){
+      if(owners[at])errors.push('Overlapping settings at '+at);
+      owners[at]=k;
+      output[at]=trial[at];
+    }
+  }
+  seal(output);
+  const {s:after}=decoded(output,n);
+  for(const k of keys){
+    const row=rows[k];
+    row.result=after[k];
+    if(row.state==='Change'&&(after[k]!==s[k]||locked(k,after)))errors.push('Dependency unresolved · '+fields[k].label);
+    if(row.state!=='Change'&&after[k]!==current[k]&&!(k==='hdr'&&s.dr===2||k==='dro'&&s.dr===1))
+      errors.push('Unexpected change · '+fields[k].label);
+  }
+  if(!after.crop&&output[1494]!==output[1861])errors.push('Manual crop mismatch');
+  for(const pair of [['dr','dro','hdr'],['crop','manualCrop'],['format','effect','pp','dr'],['wb','priority','ab'+s.wb,'gm'+s.wb,'kelvin'],
+    ['iso','low','high'],...Array.from(included,b=>[pk(b,1),pk(b,9)])]){
+    if(pair.some(k=>rows[k]?.state==='Change')&&pair.some(k=>['Manual','Unknown'].includes(rows[k]?.state)&&!locked(k,s)))
+      errors.push('Review linked settings · '+pair.map(k=>fields[k]?.label).join(', '));
+  }
+  errors.push(...conflicts(after,[...included]));
+  const changes=delta(bytes,output);
+  for(const [i] of changes)check(i===53||i>=4096||owners[i],'Unowned byte');
+  return {n,rows,errors:[...new Set(errors)],changes,output:pack(output)};
+}
+module.exports={review,delta,eligible,manual};

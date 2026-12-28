@@ -1,0 +1,52 @@
+const assert=require('node:assert/strict');
+const M=require('../app/media'),L=require('../app/library'),C=require('../app/settings'),B=require('../app/compiler');
+const map=require('../docs/fields.json'),w=L.workspace(true);
+const base=C.synthetic(1),initial=C.decoded(base,1).s;
+const offsets=new Set();
+for(const k of C.keys){
+  const f=C.fields[k];
+  for(const o of C.addresses(k)){assert.ok(!offsets.has(o),k);offsets.add(o)}
+  if(f.bank)assert.ok(map.some(x=>x.group.endsWith('PP'+f.bank)&&x.offsets[0]===f.offset));
+  if(!f.bank)continue;
+  const values=Object.keys(f.options).map(Number);
+  for(const v of values){
+    const b=base.slice();C.put(b,k,{[k]:v});
+    assert.equal(C.decoded(M.seal(b),1).s[k],v,k);
+    assert.equal(b[f.offset],v&255);
+  }
+  assert.ok(!C.valid(k,Math.max(...values)+1));
+}
+for(const n of M.slots){
+  const b=C.synthetic(n),{s}=C.decoded(b,n);
+  const out=B.review(M.pack(b),n,{...s,ab1:3,drive:3});
+  assert.equal(out.rows.drive.state,'Manual');assert.deepEqual(out.errors,[]);
+  assert.deepEqual(out.changes.filter(([i])=>i>53&&i<4096),[[409,0,3]]);
+  assert.equal(B.review(M.pack(b),n,{...s,drive:3}).changes.length,0);
+  assert.deepEqual(B.review(w.card[n],n,L.effective(w,w.drafts[n])).errors,[]);
+}
+for(const format of [0,1,2])for(const other of [0,1,2]){
+  const s={...C.defaults,format};s.format=other;
+  assert.equal(!!C.locked('raw',s),other===0);
+  assert.equal(!!C.locked('quality',s),other===1);
+  assert.equal(!!C.locked('effect',s),other!==0);
+}
+for(const invalid of [{effect:1},{high:17,low:29},{format:0,dr:2},{format:0,effect:10},{p7_1:5}]){
+  assert.ok(C.conflicts({...C.defaults,...invalid}).length);
+}
+assert.ok(C.locked('style',{...C.defaults,pp:1}));assert.ok(C.locked('p1_20',C.defaults));
+assert.ok(C.locked('p1_7',C.defaults));assert.equal(C.mp(C.defaults),'24');
+assert.equal(C.mp({...C.defaults,crop:0,manualCrop:1,aspect:2}),'8.7');
+const d=L.pin(w.revisions[0]);L.edit(w,d,{effect:1,pp:0});d.exception=true;
+assert.equal(L.effective(w,d).format,0);
+L.edit(w,d,{effect:0});assert.equal(L.effective(w,d).format,2);
+const source={...C.defaults,pp:7};
+for(const g of C.groups)assert.ok(Object.keys(L.selectedSettings(source,[g])).length);
+assert.equal(Object.keys(L.selectedSettings(source,['Picture Profile'],[1,3])).length,76);
+assert.equal(Object.keys(L.selectedSettings(C.defaults,['Picture Profile'])).length,1);
+assert.equal(Object.keys(L.selectedSettings(source,['Picture Profile'],C.banks)).length,251);
+assert.throws(()=>L.subset({pp:null},['pp']));
+for(let v=0;v<51;v++)L.action(w,'Test',()=>L.edit(w,w.drafts[2],{p2_10:v-25}));
+assert.equal(w.undo.length,50);L.undo(w);assert.equal(w.drafts[2].over.p2_10,24);
+L.undo(w,true);L.undo(w);L.action(w,'New',()=>L.edit(w,w.drafts[2],{p2_10:3}));
+assert.equal(w.redo.length,0);
+console.log(C.keys.length+' settings, all PP choices, dependencies, omissions, preservation and history passed');

@@ -1,0 +1,189 @@
+'use strict';
+const {check,slots,filename,validate,digest,unpack}=require('./media');
+const {keys,valid,banks}=require('./settings');
+const {id,now,copy,same,flash,workspace}=require('./library');
+const record=x=>x&&typeof x==='object'&&!Array.isArray(x);
+const string=x=>typeof x==='string'&&x.length<8192;
+const identity=x=>typeof x==='string'&&/^[\da-f-]{36}(?:-[\da-f]{16})*$/.test(x);
+function shape(value,allowed){
+  check(record(value)&&Object.keys(value).every(k=>allowed.includes(k)),'Unexpected record fields');
+}
+function list(a,test,label){check(Array.isArray(a)&&a.every(test),'Invalid '+label)}
+function unique(a){check(new Set(a).size===a.length,'Duplicate references')}
+const allSlots=ns=>ns.length===4&&slots.every(n=>ns.includes(n));
+async function snapshot(files,label){
+  const items=[];
+  for(const n of slots){
+    const b=unpack(files[n]);validate(b,n);
+    items.push({slot:n,name:filename(n),length:b.length,hash:await digest(b),data:files[n]});
+  }
+  return {id:id(),date:now(),zone:Intl.DateTimeFormat().resolvedOptions().timeZone,model:'ILCE-7M3',label,items};
+}
+async function verifySnapshot(b,files){
+  shape(b,['id','date','zone','model','label','items']);
+  check(identity(b.id)&&Number.isFinite(Date.parse(b.date))&&string(b.zone)&&string(b.label)&&b.model==='ILCE-7M3'&&allSlots(b.items.map(i=>i.slot)),'Missing or invalid backup');
+  for(const item of b.items){
+    shape(item,['slot','name','length','hash','data']);
+    const n=item.slot;
+    check(item.name===filename(n)&&item.length===4608&&item.data.length===6144,'Invalid backup item');
+    const bytes=unpack(item.data);validate(bytes,n);
+    check(await digest(bytes)===item.hash&&(!files||files[n]===item.data),'Backup mismatch');
+  }
+}
+function settings(s,partial=false){
+  check(record(s)&&Object.entries(s).every(([k,v])=>valid(k,v)||!partial&&keys.includes(k)&&v===null),'Invalid settings');
+  if(!partial)check(keys.length===Object.keys(s).length,'Incomplete settings');
+}
+function validateRecords(w){
+  const profiles=new Set(),refs=new Set();
+  for(const r of w.revisions){
+    shape(r,['id','profile','date','name','notes','source','tags','number','settings']);
+    check(identity(r.id)&&identity(r.profile)&&!refs.has(r.id)&&Number.isInteger(r.number)&&r.number>0,'Invalid revision');
+    check([r.name,r.source,r.notes,r.tags,r.date].every(string)&&r.name.trim()&&!flash.includes(r.name.trim()),'Invalid profile');
+    profiles.add(r.profile);refs.add(r.id);settings(r.settings);
+  }
+  function drafts(ds){
+    shape(ds,slots.map(String));
+    for(const d of Object.values(ds)){
+      shape(d,['rid','over','exception']);
+      check(refs.has(d.rid)&&typeof d.exception==='boolean','Missing pinned revision');
+      settings(d.over,true);
+    }
+  }
+  drafts(w.drafts);
+  for(const set of w.sets){
+    shape(set,['id','name','drafts']);
+    check(identity(set.id)&&string(set.name)&&Object.keys(set.drafts).length,'Invalid set');drafts(set.drafts);
+  }
+  for(const t of w.trials){
+    shape(t,['id','name','rid','variants']);
+    check(identity(t.id)&&refs.has(t.rid)&&string(t.name)&&t.variants.length>=1&&t.variants.length<=3,'Invalid comparison');
+    for(const v of t.variants){shape(v,['name','settings']);check(string(v.name));settings(v.settings)}
+  }
+  for(const a of [w.sets,w.trials,w.backups,w.history])unique(a.map(x=>x.id));
+  const p=w.prefs;
+  shape(p,['names','favorites','stars','archived','collapsed']);
+  check(p.names.length===10&&typeof p.collapsed==='boolean','Preferences');list(p.names,string,'bank labels');
+  for(const a of [p.stars,p.archived])list(a,x=>profiles.has(x),'profile preferences');
+  for(const [pid,favs] of Object.entries(p.favorites)){
+    check(profiles.has(pid),'Missing favorite profile');list(favs,n=>banks.includes(n),'favorites');unique(favs);
+  }
+  for(const h of w.history){
+    shape(h,['id','date','summary','backup','report']);
+    check(identity(h.id)&&string(h.date)&&string(h.summary)&&identity(h.backup)&&typeof h.report==='string','Invalid history');
+  }
+  if(w.studio){
+    shape(w.studio,['name','notes','tags','source','profile','settings']);
+    check([w.studio.name,w.studio.notes,w.studio.tags,w.studio.source].every(string)&&(!w.studio.profile||profiles.has(w.studio.profile)));
+    settings(w.studio.settings);
+  }
+}
+const portable=['revisions','sets','trials','studio','drafts','prefs','backups','history'];
+async function archive(w,kind='workspace',rid){
+  const data=Object.fromEntries(portable.map(k=>[k,copy(w[k])]));
+  if(kind!=='workspace'){
+    const empty=workspace();
+    for(const k of portable)data[k]=empty[k];
+    if(kind==='backups')data.backups=copy(w.backups);
+    if(kind==='profile'){
+      const rev=w.revisions.find(r=>r.id===rid);check(rev);data.revisions=[copy(rev)];
+      data.prefs.favorites[rev.profile]=w.prefs.favorites[rev.profile]||[];
+      data.prefs.names=copy(w.prefs.names);
+    }
+  }
+  const payload={version:1,kind,model:'ILCE-7M3',data};
+  const bundle={payload,sha256:await digest(payload)};
+  await openArchive(bundle);
+  return bundle;
+}
+async function openArchive(bundle){
+  shape(bundle,['payload','sha256']);
+  const p=bundle.payload;
+  shape(p,['version','kind','model','data']);
+  check(p.version===1&&p.model==='ILCE-7M3'&&['workspace','profile','backups'].includes(p.kind),'Unsupported archive');
+  check(await digest(p)===bundle.sha256,'Archive integrity mismatch');
+  shape(p.data,portable);check(portable.every(k=>Object.hasOwn(p.data,k)));
+  validateRecords(p.data);
+  for(const b of p.data.backups)await verifySnapshot(b);
+  if(p.kind!=='workspace')check(!p.data.sets.length&&!p.data.trials.length&&!p.data.history.length&&!p.data.studio&&
+    !Object.keys(p.data.drafts).length&&(p.kind==='backups'?!p.data.revisions.length:p.data.revisions.length===1&&!p.data.backups.length));
+  return copy(p.data);
+}
+// Resolve identity collisions deterministically so a repeated merge is idempotent.
+async function merged(w,bundle,{replace=false,positions=[],preferences=false}={}){
+  const incoming=await openArchive(bundle),out=copy(w),map=new Map(),stats={added:0,skipped:0,separate:0};
+  check(!replace||bundle.payload.kind==='workspace'&&!w.recovery,'Replacement blocked during recovery');
+  if(replace){
+    for(const k of portable)if(k!=='backups')out[k]=incoming[k];
+    out.undo=[];out.redo=[];
+  }
+  async function add(a,x){
+    const original=x.id;
+    let old=a.find(y=>y.id===x.id);
+    if(old&&!same(x,old)){
+      x.id=original+'-'+(await digest(x)).slice(0,16);
+      old=a.find(y=>y.id===x.id);stats.separate++;
+    }
+    if(old){check(same(x,old),'Conflicting duplicate');stats.skipped++}
+    else{a.push(x);stats.added++}
+    return x.id;
+  }
+  for(const b of incoming.backups)await add(out.backups,b);
+  if(!replace){
+    const oldProfiles=new Set(w.revisions.map(r=>r.profile));
+    for(const r of incoming.revisions)map.set(r.id,await add(out.revisions,r));
+    const fix=ds=>{for(const d of Object.values(ds))d.rid=map.get(d.rid)};
+    fix(incoming.drafts);
+    for(const n of positions){
+      if(incoming.drafts[n])out.drafts[n]=incoming.drafts[n];
+      else delete out.drafts[n];
+    }
+    for(const set of incoming.sets){fix(set.drafts);await add(out.sets,set)}
+    for(const t of incoming.trials){t.rid=map.get(t.rid);await add(out.trials,t)}
+    for(const h of incoming.history)await add(out.history,h);
+    if(!out.studio)out.studio=incoming.studio;
+    for(const r of incoming.revisions)if(!oldProfiles.has(r.profile)||preferences){
+      out.prefs.favorites[r.profile]=incoming.prefs.favorites[r.profile]||[];
+      for(const k of ['stars','archived'])out.prefs[k]=[...new Set([...out.prefs[k].filter(p=>p!==r.profile),...incoming.prefs[k].filter(p=>p===r.profile)])];
+    }
+    if(preferences){out.prefs.names=incoming.prefs.names;out.prefs.collapsed=incoming.prefs.collapsed}
+  }
+  validateRecords(out);
+  return {out,stats};
+}
+async function openStore(name){
+  const db=await new Promise((resolve,reject)=>{
+    const req=indexedDB.open('studio-'+name,1);
+    req.onupgradeneeded=()=>req.result.createObjectStore('local');
+    req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);
+  });
+  function read(key='workspace'){
+    return new Promise((resolve,reject)=>{
+      const r=db.transaction('local').objectStore('local').get(key);
+      r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error);
+    });
+  }
+  async function commit(w,key='workspace'){
+    const next=copy(w);
+    if(key==='workspace')next.version++;
+    await new Promise((resolve,reject)=>{
+      const tx=db.transaction('local','readwrite',{durability:'strict'}),store=tx.objectStore('local');
+      const req=store.get(key);
+      tx.oncomplete=resolve;tx.onabort=()=>reject(tx.error||Error('Another window changed this workspace. Reopen to compare.'));
+      req.onsuccess=()=>{
+        if(key==='workspace'?(req.result?.version||0)!==w.version:!!req.result){tx.abort();return}
+        store.put(next,key);
+      };
+    });
+    if(key==='workspace')w.version=next.version;
+  }
+  return {read,commit,close:()=>db.close()};
+}
+async function safeguard(store,w){
+  const backup=await archive(w),key='safety-'+id();
+  await store.commit(backup,key);
+  const proof=await store.read(key);await openArchive(proof);
+  check(same(backup,proof),'Safety copy failed');
+  return {key,date:now()};
+}
+module.exports={snapshot,verifySnapshot,validateRecords,archive,openArchive,merged,openStore,safeguard};

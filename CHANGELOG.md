@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add complete draft settings, pinned profiles and portable backups.
+
 - Isolate the offline shell and reader boundary.
 
 ### Repository maintenance
