@@ -28,6 +28,21 @@ function save(w,draft,duplicate=false){
   w.packages.push(p);
   return p;
 }
+// Snapshot just the 25 numeric values. A paste never changes a name, color or assignment.
+function capture(p,from){
+  check(C.banks.includes(from),'Choose a source PP.');
+  const values=C.bankKeys(from).map(k=>p.values[k]);
+  check(values.every((v,i)=>C.valid(C.pk(from,i),v)),'Complete PP'+from+' before copying.');
+  const errors=C.conflicts({...C.defaults,...p.values},[from]);
+  check(!errors.length,errors.join(' · '));
+  return {family:p.family,name:p.name,from,values};
+}
+function paste(p,clip,to){
+  check(C.banks.includes(to)&&clip?.values.length===C.parameters.length,'Copy a PP first.');
+  const keys=C.bankKeys(to);
+  check(keys.every((k,i)=>C.valid(k,clip.values[i])),'Invalid copied parameters.');
+  keys.forEach((k,i)=>p.values[k]=clip.values[i]);
+}
 function copyBank(p,source,from,to,indices){
   check(C.banks.includes(from)&&C.banks.includes(to)&&indices.length,'Choose banks and parameters');
   const values=copy(source.values);
@@ -52,4 +67,4 @@ function excluded(s){
   for(const k of ['pp',...bankKeys])result[k]=null;
   return result;
 }
-module.exports={factory,bankKeys,isPP,values,build,valid,save,copyBank,apply,base,excluded};
+module.exports={factory,bankKeys,isPP,values,build,valid,save,capture,paste,copyBank,apply,base,excluded};

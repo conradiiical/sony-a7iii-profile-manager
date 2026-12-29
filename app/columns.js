@@ -23,6 +23,28 @@ function tabs(w){
   }
   return list;
 }
+function packageNames(w){
+  return new Set([...tabs(w).map(t=>t.p),...packages(w)].map(p=>p.name.trim().toLowerCase()));
+}
+function copyName(w,p){
+  const used=packageNames(w);
+  const base=p.name.trim().replace(/\s+\(\d+\)$/,'')||'New package';
+  for(let i=2;;i++){
+    const suffix=' ('+i+')',name=base.slice(0,500-suffix.length).trimEnd()+suffix;
+    if(!used.has(name.toLowerCase()))return name;
+  }
+}
+function duplicatePackage(w,source,name){
+  name=name.trim();
+  check(name,'Name the copy.');
+  check(!packageNames(w).has(name.toLowerCase()),'That name is already in use. Choose another.');
+  const original=tabs(w).find(t=>t.family===source.family);
+  check(original,'Choose a source tab.');
+  // Activate a new family so the source, including an unsaved draft, stays in its own tab.
+  const saved=P.save(w,{...source,name},true);
+  activate(w,saved,original.color);
+  return saved;
+}
 function activate(w,selected,tint){
   const list=tabs(w);
   const active=list.find(t=>t.family===selected.family);
@@ -94,4 +116,4 @@ function transfer(w,n){
     return {differences:C.keys.filter(k=>last.actual[k]!==s[k])};
   return null;
 }
-module.exports={sameSettings,transfer,profiles,packages,tabs,activate,color,setColor,assigned,modified,fresh,read,save,selectPackage,sameBank};
+module.exports={copyName,duplicatePackage,sameSettings,transfer,profiles,packages,tabs,activate,color,setColor,assigned,modified,fresh,read,save,selectPackage,sameBank};

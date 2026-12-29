@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Duplicate a full Picture Profiles tab under a suggested or custom name. Keep draft changes, look names, tab color and independent saves.
+- Copy a PP column’s 25 values across tabs, keep destination names and undo each paste independently. Physical writing remains disabled.
+
 - Expand focus mode names, distinguish manual-only fields from camera readings, and label missing values by cause.
 - Combine named styles and Boxes 1–6 in the manager. Highlight the active adjustments and verify both copies of the selected base on edits.
 - Allow independent opt-in editing of inactive settings in six expanded sections. Keep physical SD writes disabled.

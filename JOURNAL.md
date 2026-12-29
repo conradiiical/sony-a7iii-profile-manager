@@ -187,3 +187,9 @@ The manager now shows the stored choices even when they are inactive. Returning 
 A photographer choosing Vivid and a photographer choosing Box 1 based on Vivid can be aiming for two different pictures. Both choices can carry the same style number. The box number tells us which adjustments matter. Checking the archived examples showed why changing a box base has to update both the active style and the box’s own base.
 
 Basic now presents a single choice and its adjustments. Expanding the section shows what else the camera remembers. Each section with stored alternatives has a checkbox for editing them. The change also exposed a problem with the word “Unspecified.” A manual preference, a missing draft setting and an unknown file value have different meanings. The editor now explains those differences.
+
+## 2026-12-29 · Copying a package or a look
+
+A photographer preparing an indoor alternative to an everyday setup might want a complete starting point. A photographer moving a favorite monochrome look between two existing setups needs only one column. Both actions used to start with the same parameter dialog.
+
+The tab now has its own Create a copy action. The column buttons capture the 25 values at the time of copying. A later edit to the source leaves the copied values intact. Each paste keeps the destination name so the photographer can keep a familiar label for that PP number across shooting scenarios.

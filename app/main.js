@@ -2,7 +2,7 @@
 const W=require('./workflow'),buildID='__BUILD_ID__';
 const M=require('./media'),C=require('./settings'),L=require('./library'),S=require('./storage'),B=require('./compiler'),T=require('./transaction');
 const Source=require('./source');
-let source=null;
+let source=null,ppClip=null;
 const A=require('./columns'),extended='__EXTENDED__'==='true';
 const {icon}=require('./art'),{slots,check}=M,{copy,find,effective,same}=L;
 const app=document.querySelector('#app'),modal=document.querySelector('#modal'),notice=document.querySelector('#notice');
@@ -73,7 +73,7 @@ async function change(label,mutate){
   w=next;close();await persist();
 }
 async function start(isDemo){
-  editInactive.clear();
+  editInactive.clear();ppClip=null;
   if(db)db.close();
   source=null;
   demo=isDemo;localStorage.setItem('workspace',demo?'demo':'personal');live=false;page='home';slot=bank=1;filter='My profiles';search='';tab='Shooting';comparing=false;trialColumn=0;
@@ -504,7 +504,7 @@ function tabBar(p,errors){
     '<section class="lookPanel" id="lookPanel" role="tabpanel" aria-labelledby="tab-'+p.family+'">'+
     '<div class="bar packbar"><div class="tools"><input type="color" id="packageColor" value="'+(active?.color||'#ed9759')+'" title="Package color · local only" aria-label="Package color">'+
     label('Name ',input('packName',p.name,'placeholder="Package name"'))+'</div><div class="tools">'+
-    btn('copyBank','Copy parameters')+btn('savePackage','Save','primary',!!errors.length||!p.name.trim()||!active?.dirty)+'</div></div>';
+    btn('copyPackage','Create a copy','',!!errors.length)+btn('savePackage','Save','primary',!!errors.length||!p.name.trim()||!active?.dirty)+'</div></div>';
 }
 async function openTab(family){
   const tabs=A.tabs(w),item=tabs.find(t=>t.family===family);
@@ -520,6 +520,30 @@ async function openTab(family){
   if(item)$('#tab-'+family)?.focus({preventScroll:true});
   else $('#packName')?.select();
 }
+function copyPackage(){
+  const p=bench();
+  dialog('Create a copy',label('Package name',input('copyName',A.copyName(w,p),'autofocus'))+
+    '<p>Copy all ten looks, their names, the tab color and your current edits into a new tab.</p>','Save',async()=>{
+      const name=value('copyName');
+      let saved;
+      await change(null,x=>{saved=A.duplicatePackage(x,p,name)});
+      await verifyStored(saved,'packages');
+      $('#tab-'+saved.family)?.focus({preventScroll:true});
+      toast(saved.name+' saved · Checksums verified');
+    });
+  $('#copyName').select();
+}
+function ppActions(p){
+  const source=ppClip?.family===p.family?ppClip.from:null;
+  return '<tr class="ppActions"><th scope="row">'+(ppClip?btn('clearPP','Clear copy','quiet'):'Parameters')+'</th>'+
+    each(C.banks,b=>{
+      const isSource=b===source;
+      const text=isSource?'✓ Copied':ppClip?'Paste parameters':'Copy parameters';
+      const action=isSource?'clearPP':(ppClip?'pastePP:':'copyPP:')+b;
+      const hint=isSource?'Clear copied PP'+b:ppClip?'Paste parameters into PP'+b:'Copy parameters from PP'+b;
+      return '<td>'+btn(action,text,isSource?'copied':ppClip?'paste':'',false,hint)+'</td>';
+    })+'</tr>';
+}
 function packages(){
   const p=bench(),s={...C.defaults,...p.values},errors=C.conflicts(s);
   const exists=w.packages.some(x=>x.family===p.family);
@@ -531,7 +555,8 @@ function packages(){
   });
   if(!extended){
     return tabBar(p,errors)+warn(errors.join(' · '))+'<div class="tools banknav">'+each(C.banks,b=>btn('jump:'+b,'PP'+b,'quiet'))+
-      '<small>↶ resets one look to factory settings</small></div>'+table(header,body,'matrix packageGrid')+'</section>';
+      (ppClip?'<small class="clipSource" role="status">Copied from '+esc(ppClip.name.trim()||'Untitled package')+' · PP'+ppClip.from+'</small>':
+        '<small>↶ resets one look to factory settings</small>')+'</div>'+table(header,body+ppActions(p),'matrix packageGrid')+'</section>';
   }
   return heading('Picture Profiles','Build ten named looks together. White balance and exposure stay with the shooting profile.',
     (packageOrigin?btn('returnPackage','Return to '+originLabel())+btn('localPackage','Apply only to '+originLabel(),'',!!errors.length):'')+
@@ -835,7 +860,7 @@ function help(){
   if(!extended)return heading('Help','Profile Manager · Build '+buildID)+
     panel('Create a profile','<p>Choose a saved shooting profile or select New profile in any column. Set the camera options, then use Save profile at the bottom. New profiles start in aperture priority with JPEG and the factory looks switched off. A color swatch identifies your profile across columns. Colors are saved locally and travel with your workspace export.</p>'+
       '<p>The app keeps your working changes locally as you edit. Save profile updates the library. Saving checks the Sony file structure in memory and verifies the saved record against local storage. The final slot is checked again at write time. These checks do not test camera recall. Other columns keep their own settings until you select the saved profile again. Undo can recover a replaced draft.</p>')+
-    panel('Choose a look','<p>Each Picture Profiles tab has its own color and ten looks. Use + to add a package with factory values. Drafts stay with each tab. Choose Save, then pick it in Memory Manager and choose an active look, or Off. Package changes preserve the active number, exposure and white balance. Existing profiles keep their saved looks until you select a package again.</p>')+
+    panel('Choose a look','<p>Each Picture Profiles tab has its own color and ten looks. Use + for factory values or Create a copy for an independent tab. Copy parameters under a PP, then paste into one or more columns on any tab. Names stay in place. Clear copy ends paste mode. Drafts stay with each tab. Choose Save, then pick it in Memory Manager and choose an active look, or Off. Package changes preserve the active number, exposure and white balance. Existing profiles keep their saved looks until you select a package again.</p>')+
     panel('Select a source','<p>Choose Select PRIVATE and open the PRIVATE folder on your card. Only CAMPRO01–04.DAT under SONY/SETTING/7M3N are read. Use Read in a column to load it into this local workspace. The folder stays connected across pages until you disconnect, switch workspace or reload. Physical writes are disabled.</p>')+
     panel('Rehearse with a simulated card','<p>Read loads one simulated memory. A single exact match across all modeled settings restores a saved name. Otherwise, save the loaded settings under a new name. Missing values are left alone.</p>'+
       '<p>Loaded means the column was read from that simulated memory. Current means every modeled setting matches. Review lists differences after a partial write. Editing a setting brings the actions back.</p><p>Write reviews one column against the simulation. Only verified changes are included. Check manual steps and the active bank before confirming. Backups retains the four original simulated files. No physical card, camera or photo is accessed.</p>')+
@@ -1222,7 +1247,7 @@ async function previewImport(bundle){
         each(slots,n=>'<p>M'+n+' · '+esc(out.drafts[n]?L.baseRevision(out,out.drafts[n]).name:'Unassigned')+'</p>'),
         replace?'Back up and replace':'Merge locally',async()=>{
           if(replace)out.safety.push(await S.safeguard(db,w));
-          await db.commit(out);w=out;live=false;page='home';close();draw();toast('Local import complete');
+          await db.commit(out);w=out;ppClip=null;live=false;page='home';close();draw();toast('Local import complete');
         });
     });
 }
@@ -1417,6 +1442,18 @@ function handleClick(action){
     case 'pickSource':return pickSource();
     case 'dropSource':source=null;live=false;break;
     case 'packageTab':return openTab(arg);
+    case 'copyPackage':return copyPackage();
+    case 'copyPP':
+      ppClip=P.capture(bench(),n);
+      draw();toast('PP'+n+' copied · Paste into any other look or tab.');return;
+    case 'clearPP':ppClip=null;draw();return;
+    case 'pastePP':{
+      check(ppClip,'Copy parameters first.');
+      const p=bench();
+      if(C.bankKeys(n).every((k,i)=>p.values[k]===ppClip.values[i]))return toast('PP'+n+' already matches.');
+      return editPackage('Paste into PP'+n,next=>P.paste(next,ppClip,n))
+        .then(()=>toast('Pasted into PP'+n+' · Name kept · Undo available'));
+    }
     case 'returnPackage':return returnPackage();
     case 'localPackage':return applyPackage(packageOrigin,null,copy(bench()));
     case 'newColumn':return replaceColumn(n,'New profile',A.fresh);
@@ -1621,6 +1658,9 @@ app.addEventListener('change',e=>{
   });
 });
 document.addEventListener('keydown',e=>{
+  if(e.key==='Enter'&&modal.open&&e.target.id==='copyName'){
+    e.preventDefault();return enqueue(()=>handleClick('confirm'));
+  }
   if(e.target.matches('.packageTabs [role=tab]')&&['ArrowLeft','ArrowRight','Home','End'].includes(e.key)){
     e.preventDefault();
     const list=A.tabs(w),i=list.findIndex(t=>t.family===bench().family);

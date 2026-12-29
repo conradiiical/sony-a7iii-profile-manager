@@ -3,6 +3,36 @@ const assert=require('node:assert/strict'),L=require('../app/library'),P=require
 const A=require('../app/columns'),S=require('../app/storage'),C=require('../app/settings'),M=require('../app/media');
 (async()=>{
   const w=L.workspace(true),other=L.copy(w.drafts),v1=w.packages[0],draft=L.copy(v1);
+  const localTabs=L.workspace(true),source=localTabs.packages[0];
+  A.activate(localTabs,source,'#abcdef');
+  localTabs.workbench.names[0]='New PP1';
+  localTabs.workbench.values.p1_10=-8;
+  const snapshot=L.copy(localTabs.workbench),memories=L.copy(localTabs.drafts);
+  const suggested=A.copyName(localTabs,snapshot);
+  assert.equal(suggested,'Everyday Film (2)');
+  assert.throws(()=>A.duplicatePackage(localTabs,snapshot,' '),/Name/);
+  assert.throws(()=>A.duplicatePackage(localTabs,snapshot,' INDOOR FILM '),/already/);
+  const duplicate=A.duplicatePackage(localTabs,snapshot,suggested);
+  assert.notEqual(duplicate.id,snapshot.id);assert.notEqual(duplicate.family,snapshot.family);
+  assert.equal(duplicate.number,1);
+  assert.deepEqual(duplicate.names,snapshot.names);assert.deepEqual(duplicate.values,snapshot.values);
+  assert.equal(A.copyName(localTabs,duplicate),'Everyday Film (3)');
+  assert.equal(A.tabs(localTabs).find(t=>t.family===duplicate.family).color,'#abcdef');
+  assert.deepEqual(A.tabs(localTabs).find(t=>t.family===source.family).p,snapshot);
+  const clip=P.capture(duplicate,1);
+  localTabs.workbench.values.p1_10=10;
+  for(const b of C.banks){
+    const dest=L.copy(source),unrelated=L.copy(dest.values);
+    P.paste(dest,clip,b);
+    for(const [i,k] of C.bankKeys(b).entries())unrelated[k]=snapshot.values[C.pk(1,i)];
+    assert.deepEqual(dest.values,unrelated);assert.deepEqual(dest.names,source.names);
+    C.verifySave(dest.values);
+  }
+  assert.throws(()=>P.capture(duplicate,11));
+  assert.throws(()=>P.paste(duplicate,{...clip,values:[]},1));
+  assert.deepEqual(localTabs.drafts,memories);
+  assert.deepEqual(duplicate.values,snapshot.values);
+  await S.openArchive(await S.archive(localTabs));
   assert.equal(P.bankKeys.length,250);assert.equal(new Set(P.bankKeys).size,250);
   for(const i of C.banks){
     const b=i%10+1;
