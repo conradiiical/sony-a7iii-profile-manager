@@ -1,5 +1,6 @@
 'use strict';
 const {check,validate,seal,fixture}=require('./media');
+const {readShift}=require('../editor/web/a7iii/campro');
 const factory=require('../docs/factory.json');
 const fields={},defaults={},banks=Array.from({length:10},(_,i)=>i+1);
 const list=(values,start=0)=>Object.fromEntries(values.map((v,i)=>[i+start,String(v)]));
@@ -44,9 +45,14 @@ const wbOptions={...list(['Auto','Daylight','Cloudy','Shade','Fluor. Cool White'
 field('wb',wb,'White balance',wbOptions,1,407);
 field('priority',wb,'AWB priority',list(['Standard','Ambience','White'],1),1,1486);
 field('kelvin',wb,'Temperature',Object.fromEntries(span(25,99).map(i=>[i,i*100+' K'])),55,469);
+// Sony specifies 29 Amber/Blue positions and 57 Green/Magenta positions including zero.
+const shifts=(units,positive,negative)=>Object.fromEntries(span(-7*units,7*units).map(t=>{
+  const v=t/units;
+  return [v,t?(t>0?positive:negative)+Math.abs(v):'0'];
+}));
 for(const [i,id] of [1,2,3,4,8,5,6,7,9,10,18,11,12,13,14].entries()){
-  field('ab'+id,wb,wbOptions[id]+' · Amber / Blue',signed(3,'A','B'),0,409+i*2,{wb:id});
-  field('gm'+id,wb,wbOptions[id]+' · Green / Magenta',signed(3,'M','G'),0,439+i*2,{wb:id});
+  field('ab'+id,wb,wbOptions[id]+' · Amber / Blue',shifts(2,'A','B'),0,409+i*2,{wb:id,width:2});
+  field('gm'+id,wb,wbOptions[id]+' · Green / Magenta',shifts(4,'M','G'),0,439+i*2,{wb:id,width:2});
 }
 const styleIDs=[1,2,3,7,8,9,4,5,10,11,12,6,14];
 const styles=Object.fromEntries(['Standard','Vivid','Neutral','Clear','Deep','Light','Portrait','Landscape','Sunset','Night Scene','Autumn Leaves','Black & White','Sepia'].map((v,i)=>[styleIDs[i],v]));
@@ -93,7 +99,7 @@ for(const bank of banks)parameters.forEach(([label,values],i)=>{
 });
 const keys=Object.keys(fields),groups=[...new Set(keys.map(k=>fields[k].group))];
 function format(k,v){return fields[k].options[v]??'Unknown'}
-function valid(k,v){return Object.hasOwn(fields,k)&&Number.isInteger(v)&&Object.hasOwn(fields[k].options,v)}
+function valid(k,v){return Object.hasOwn(fields,k)&&Number.isFinite(v)&&Object.hasOwn(fields[k].options,v)}
 function mp(s){
   return (s.crop||!s.manualCrop?[['24','10','6.0'],['20','8.7','5.1']]:[['10','6.0','2.6'],['8.7','5.1','2.2']])[s.aspect-1]?.[s.size]??'?';
 }
@@ -106,9 +112,7 @@ function locked(k,s){
   if(k==='meterFace'&&s.meter!==1)return 'Choose Multi metering';
   if(k==='raw'&&s.format===0)return 'Choose a RAW format';
   if(['quality','size','noise'].includes(k)&&s.format===1)return 'Choose a JPEG format';
-  if(f.wb&&s.wb!==f.wb)return 'Select '+format('wb',f.wb);
-  if(k==='priority'&&s.wb!==1)return 'Select AWB';
-  if(k==='kelvin'&&s.wb!==14)return 'Select Temperature';
+  // Each white balance preset holds its own shifts, even when another preset is active.
   if(f.group===effect){
     if(s.format!==0)return 'Requires JPEG only';
     if(s.pp)return 'Switch Picture Profile off';
@@ -164,6 +168,7 @@ function decoded(bytes,n){
   for(const k of keys){
     const f=fields[k],o=f.offset;
     let v=bytes[o];
+    if(f.wb){s[k]=readShift(bytes,o);continue}
     if(k==='shutter')v=bytes[332]===1&&!bytes[333]?bytes[334]+256*bytes[335]:null;
     if(k==='aperture')v=(bytes[o]+256*bytes[o+1])/10;
     if(k==='area'&&f.copies.some(j=>bytes[j]!==v))v=null;
@@ -181,6 +186,13 @@ function decoded(bytes,n){
 function put(b,k,s){
   const v=s[k],o=fields[k].offset;
   check(valid(k,v)&&o!==null,'Cannot encode '+k);
+  if(fields[k].wb){
+    // Preview only for fractional values. The verified-write compiler omits these.
+    const divisor=Number.isInteger(v)?1:Number.isInteger(v*2)?2:4;
+    b[o]=v*divisor;
+    if(b[o+1]||divisor!==1)b[o+1]=divisor;
+    return;
+  }
   if(k==='aperture'||k==='shutter'){
     const view=new DataView(b.buffer,b.byteOffset,b.length);
     if(k==='aperture')view.setUint16(o,v*10,true);
@@ -191,7 +203,10 @@ function put(b,k,s){
 }
 function synthetic(n){
   const b=fixture(n),s={...defaults,mode:n,drive:0,high:29,threshold:7,p3_9:6,p7_1:5,p7_9:3};
-  for(const k of keys)if(fields[k].offset!==null)put(b,k,s);
+  for(const k of keys)if(fields[k].offset!==null){
+    if(fields[k].wb)b[fields[k].offset+1]=1;
+    put(b,k,s);
+  }
   return seal(b);
 }
 // A private encoding check only. Never return the scratch file or use it as a write plan.
@@ -204,7 +219,7 @@ function verifySave(values,n=1){
   // The decoder independently verifies the timestamp, payload checksum and 256 trailer words.
   const result=decoded(seal(bytes),n).s;
   for(const k of Object.keys(values)){
-    if(fields[k].bank&&values[k]!==null)check(result[k]===values[k],'Cannot verify '+fields[k].label);
+    if((fields[k].bank||fields[k].wb)&&values[k]!==null)check(result[k]===values[k],'Cannot verify '+fields[k].label);
   }
 }
 module.exports={verifySave,fields,keys,groups,defaults,banks,parameters,pk,bankKeys,format,valid,mp,locked,conflicts,jpegNeeded,addresses,decoded,put,synthetic};

@@ -1,6 +1,7 @@
 'use strict';
 const card='M8.5 8H7l-4 4v9a1 1 0 0 0 1 1h16a1 1 0 0 0 1-1V9a1 1 0 0 0-1-1h-2.5M8 17v2m4-2v2m4-2v2';
 const paths={
+  sd:'M8 2h11v20H5V5z M9 6v4m3-4v4m3-4v4',
   readCard:card+' M13 13V1.5m-3.5 3.5 3.5-3.5 3.5 3.5',
   writeCard:card+' M13 1.5V13m-3.5-3.5 3.5 3.5 3.5-3.5',
   file:'M6 2h9l4 4v16H5V2h1m8 0v6h5',

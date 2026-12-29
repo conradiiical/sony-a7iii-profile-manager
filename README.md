@@ -19,11 +19,15 @@ The [local manager](docs/MANAGER.md) puts M1–M4 side by side. Choose a saved s
 
 **Picture Profiles** starts with two color-coded tabs. Each tab holds ten named looks and remembers its own edits. Use **+** for a new factory-based package and **Save** to make it available in Memory Manager. The shooting profile and package dropdowns show the matching color beside each saved name in desktop Chrome. The SD card icons show the direction of transfer for each simulated memory. **Read** points out of the card and **Write** points into it. The app backs up all four simulated memories before confirming a change to the selected slot. **Physical SD writing remains disabled.**
 
+The header starts on **Simulated SD card**. Use **Select PRIVATE** to read M1–M4 from a Sony folder in desktop Chrome. Check the relative path and **Read only** before loading a column. Write and Restore are disabled while connected. Reloading, disconnecting or switching workspaces returns to simulation.
+
+Expand **White balance** to edit the stored shifts for all 15 presets independently. Amber/Blue uses half steps and Green/Magenta quarter steps. Local saves retain exact fractions. Their camera-file encoding is [provisional](docs/FIELDS.md#white-balance-precision).
+
 Save checks the Sony checksums in a scratch file in memory, then verifies local storage by reading back the complete saved record. Unsaved edits can be saved or skipped before a transfer. **Loaded** and **Current** track simulated readback. **Review** lists settings that still differ. The standalone viewer remains read-only.
 
 ## Local manager development
 
-Use Node 22+ and desktop Chrome. Run `node tools/build-manager.cjs` and `node tools/preview.cjs`. Open http://127.0.0.1:47831/ in Chrome. The preview serves six static assets on loopback. Keep that address stable for local storage. Use `node tests/boundary.cjs` for the synthetic permission checks and `node tests/offline.cjs` with Playwright available. Physical access is disabled. Check the running build in Help or the sidebar.
+Use Node 22+ and desktop Chrome. Run `node tools/build-manager.cjs` and `node tools/preview.cjs`. Open http://127.0.0.1:47831/ in Chrome. The preview serves six static assets on loopback. Keep that address stable for local storage. Use `node tests/boundary.cjs` for the synthetic permission checks and `node tests/offline.cjs` with Playwright available. Folder access is read-only. Check the running build in Help or the sidebar.
 
 The [settings registry](app/settings.js) and [compiler](app/compiler.js) model drafts separately from tested mappings. The [library](app/library.js) includes untested starting points with independent look numbers. The [storage layer](app/storage.js) checks portable archives before merging. Run `npm test` and `npm run test:chrome` for the full test sequence. The browser suite tests interrupted cache updates, a cold offline restart, conflicts between windows and all 1,000 editable PP positions. The [walkthrough](docs/MANAGER.md) includes a simulated failure exercise.
 

@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Add a session-only PRIVATE folder selector across pages. Validate each memory before loading it. Keep physical writing disabled.
+- Edit inactive white balance presets and retain half-step Amber/Blue and quarter-step Green/Magenta values locally. Label provisional camera-file interpretations and keep unverified changes manual.
+
 - Verify the Sony checksums in memory on profile and package save, then compare the saved record read back from browser storage.
 - Offer Save and continue, continue without saving, or Cancel before replacing or writing an edited memory. Keep separate confirmation for simulated writes.
 - Track verified slot state across reloads. Show Loaded, Current or a review of differences. Restore transfer controls when the settings change.

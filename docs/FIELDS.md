@@ -8,6 +8,14 @@ Across 204 files there are **187 distinct comparison regions and 312 byte positi
 
 The Save check uses a scratch buffer with the Sony timestamp check, settings checksum and all 256 trailer checks. Unmapped and unknown values do not establish camera behavior. A separate digest comparison covers local record integrity. The scratch buffer is discarded. A write uses the target slot and verifies its checksums independently.
 
+## White balance precision
+
+[Sony’s ILCE-7M3 specifications](https://www.sony.com/electronics/support/e-mount-body-ilce-7-series/ilce-7m3/specifications) list 29 positions from A7 to B7 and 57 from G7 to M7. Counting the center gives 0.5 Amber/Blue steps and 0.25 Green/Magenta steps. In the editor positive values mean Amber or Magenta, negative values Blue or Green.
+
+Each of 15 presets stores two shifts. The Amber/Blue pairs start at `0x0199` and Green/Magenta at `0x01B7`, with a two-byte stride. In 204 original files all 6,120 pairs contain a signed whole value followed by 1. The viewer and local Save preview tentatively interpret a second byte of 2 or 4 as a divisor. Unknown or off-grid readings stay unspecified. Earlier synthetic fixtures used a zero second byte, accepted only with their training marker.
+
+No fractional capture has confirmed this layout. The simulation leaves unverified fractions and magnitudes above 3 for manual adjustment. The Save checksum verifies a temporary encoding, without establishing camera compatibility.
+
 ## Field reference
 
 **Tested** means the indicated examples were isolated or corroborated across rounds. **Pattern** means a match to a multi-setting test that still needs isolation. **Inferred** means an interpretation or extrapolation that needs a camera check. All readings assume the slots were saved as described. The table covers the tested choices only.
@@ -26,10 +34,10 @@ The Save check uses a scratch buffer with the Sony timestamp check, settings che
 | Drive | `0x018D` | 0 Single, 1 observed with Continuous Hi | Tested, Round 2. Other burst rates unresolved |
 | White balance mode | `0x0197` | 1 Auto, 2 Daylight, 3 Cloudy, 4 Shade, 5 Fluor. Cool White, 6 Fluor. Day White, 7 Fluor. Daylight, 8 Fluor. Warm White, 9 Incandescent, 10 Flash, 11 Custom 1, 12 Custom 2, 13 Custom 3, 14 C.Temp./Filter, 18 Underwater Auto | Tested, Rounds 2, 6, 11, 20, 21, 24 and 25 |
 | Priority Set in AWB | `0x05CE` | 1 Standard, 2 Ambience, 3 White | Round 26. Stored when another WB preset is selected. Camera recall outcome unreported |
-| Preset shifts | `0x0199–0x01D3` | See updated Round 22 table | Fourteen non-Kelvin presets tested, including Day White with partial isolation |
+| Preset shifts | `0x0199–0x01D4` | See updated Round 22 table | Fourteen non-Kelvin presets tested, including Day White with partial isolation |
 | Manual Kelvin | `0x01D5` | Byte × 100 K, selected when WB is 14 | Tested 3200, 4000, 4500, 5000, 5500, 6000, 7000 and 7500 K in Rounds 11 and 13. Other temperatures inferred |
-| Kelvin Amber–Blue | `0x01B5` | 0 centered, +1…+3 amber, −1…−3 blue | Tested in Kelvin mode, Rounds 11–13 |
-| Kelvin Green–Magenta | `0x01D3` | 0 centered, −1…−3 green, +1…+3 magenta | Tested in Kelvin mode, Rounds 11–13 |
+| Kelvin Amber–Blue | `0x01B5–0x01B6` | 0 centered, +1…+3 amber, −1…−3 blue | Tested in Kelvin mode, Rounds 11–13 |
+| Kelvin Green–Magenta | `0x01D3–0x01D4` | 0 centered, −1…−3 green, +1…+3 magenta | Tested in Kelvin mode, Rounds 11–13 |
 | Other temperature readings | `0x0709`, `0x070F`, `0x0715` | Three little-endian 16-bit readings of 3800 or 3200 K | Original values confirmed by user. Role of each copy unknown |
 | Metering | `0x01D9` | 1 Multi, 3 Center | Pattern, Round 1 |
 | Still file format | `0x0200` | 0 JPEG, 1 RAW, 2 RAW+JPEG | Tested in Rounds 28–29 |

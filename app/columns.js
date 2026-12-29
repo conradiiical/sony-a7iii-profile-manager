@@ -94,4 +94,4 @@ function transfer(w,n){
     return {differences:C.keys.filter(k=>last.actual[k]!==s[k])};
   return null;
 }
-module.exports={transfer,profiles,packages,tabs,activate,color,setColor,assigned,modified,fresh,read,save,selectPackage,sameBank};
+module.exports={sameSettings,transfer,profiles,packages,tabs,activate,color,setColor,assigned,modified,fresh,read,save,selectPackage,sameBank};

@@ -1,0 +1,79 @@
+'use strict';
+const {chromium}=require('playwright'),assert=require('node:assert/strict'),preview=require('../tools/preview.cjs');
+const C=require('../app/settings'),M=require('../app/media');
+(async()=>{
+  const server=await preview(),url='http://127.0.0.1:'+server.address().port+'/',browser=await chromium.launch({channel:'chrome'});
+  const ctx=await browser.newContext({viewport:{width:1440,height:960}}),p=await ctx.newPage(),errors=[];
+  p.setDefaultTimeout(5000);
+  p.on('pageerror',e=>errors.push(e.message));
+  p.on('console',msg=>{if(['warning','error'].includes(msg.type()))errors.push(msg.text())});
+  ctx.on('request',r=>{if(!r.url().startsWith(url))errors.push(r.url())});
+  const wait=async()=>{await p.waitForTimeout(130);await p.waitForFunction(()=>document.querySelector('#status')?.textContent.includes('Saved locally'))};
+  const btn=a=>p.locator('[data-a="'+a+'"]').first();
+  const act=async a=>{await btn(a).click();await wait()};
+  const pick=async(id,v)=>{await p.selectOption('#'+id,String(v));await wait()};
+  const capture=async name=>{if(process.env.MANAGER_CAPTURE)await p.screenshot({path:process.env.MANAGER_CAPTURE+name+'.png'})};
+  try{
+    await p.addInitScript(files=>{
+      window.attempts=[];window.selection='ok';
+      window.showDirectoryPicker=async opts=>{
+        attempts.push(opts);
+        if(selection==='cancel')throw new DOMException('Cancel','AbortError');
+        const handles=files.map((bytes,i)=>({kind:'file',name:'CAMPRO0'+(i+1)+'.DAT',isSameEntry(other){return other===this},
+          getFile(){
+            if(selection==='removed')throw new DOMException('File unavailable','NotFoundError');
+            return {name:this.name,size:bytes.length,arrayBuffer:()=>Uint8Array.from(bytes).buffer};
+          }
+        }));
+        const dirs=[selection==='wrong'?'DCIM':'PRIVATE','SONY','SETTING','7M3N'].map((name,i)=>({kind:'directory',name,
+          getDirectoryHandle:()=>dirs[i+1],
+          getFileHandle:key=>{
+            if(key==='CAMPRO02.DAT'&&selection==='partial')throw new DOMException('Missing','NotFoundError');
+            return handles.find(f=>f.name===key);
+          }
+        }));
+        return dirs[0];
+      };
+    },M.slots.map(n=>{const b=C.synthetic(n);b[413]=2;b[443]=1;return [...M.seal(b)]}));
+    await p.goto(url);await p.waitForSelector('#assign1');await p.waitForFunction(()=>navigator.serviceWorker.controller);
+    await ctx.setOffline(true);
+    await act('advancedAll');
+    assert.equal(await p.locator('#cell1-ab3 option').count(),29);
+    assert.equal(await p.locator('#cell1-gm3 option').count(),57);
+    assert.equal(await p.locator('[data-ctx=cell1][data-field^=ab]').count(),15);
+    assert.equal(await p.inputValue('#cell1-wb'),'1');
+    await pick('cell1-ab3',2.5);await pick('cell1-gm3',-1.75);
+    assert.equal(await p.inputValue('#cell1-wb'),'1');
+    await p.locator('#cell1-ab3').evaluate(el=>el.scrollIntoView({block:'center'}));await capture('advanced');
+    await act('storeColumn:1');assert.match(await p.innerText('#notice'),/Checksums verified/);
+    await p.reload();await p.waitForSelector('#cell1-wb');
+    await pick('cell1-wb',3);
+    assert.equal(await p.inputValue('#cell1-ab3'),'2.5');assert.equal(await p.inputValue('#cell1-gm3'),'-1.75');
+    await pick('cell1-wb',1);
+    const mode=v=>p.evaluate(v=>window.selection=v,v);
+    await mode('wrong');await act('pickSource');assert.match(await p.innerText('dialog'),/PRIVATE/);await act('close');
+    await mode('partial');await act('pickSource');assert.match(await p.innerText('dialog'),/M2 · Missing/);await act('close');
+    assert.ok(await btn('readColumn:2').isDisabled());
+    await mode('ok');await act('pickSource');await mode('cancel');await act('pickSource');
+    for(const page of ['packages','backups','settings','help','home']){
+      await act('page:'+page);
+      assert.equal(await p.innerText('.location'),'PRIVATE/SONY/SETTING/7M3N');
+      assert.match(await p.innerText('.readOnly'),/Read only/);
+    }
+    assert.ok((await p.evaluate(()=>attempts)).every(o=>o.mode==='read'));
+    for(const n of M.slots)assert.ok(await btn('writeColumn:'+n).isDisabled());
+    await act('readColumn:4');assert.equal(await btn('readColumn:4').innerText(),'Loaded');
+    await act('expand:3');assert.equal(await p.inputValue('#cell4-ab3'),'2');
+    assert.equal(await p.inputValue('#cell4-gm3'),'1');
+    await p.locator('.sheet').evaluate(el=>el.scrollTop=el.scrollHeight);assert.ok(await p.evaluate(()=>document.querySelector('#notice').getBoundingClientRect().top>document.querySelector('header').getBoundingClientRect().bottom));
+    await capture('source');
+    await mode('removed');await act('readColumn:3');assert.match(await p.innerText('dialog'),/unavailable/);await act('close');
+    await act('dropSource');assert.match(await p.innerText('.sourceBar'),/Simulated/);
+    await mode('ok');await act('pickSource');await p.reload();await p.waitForSelector('#assign4');
+    assert.equal(await p.locator('.location').count(),0);
+    assert.match(await p.innerText('.sourceBar'),/Simulated/);
+    assert.equal(await p.inputValue('#cell4-wb'),'1');
+    assert.deepEqual(errors,[]);
+    console.log('Folder picker, partial scan, cancellation, read-only controls, removal, offline WB and source isolation passed');
+  }finally{await browser.close();server.close()}
+})().catch(e=>{console.error(e);process.exitCode=1});

@@ -94,14 +94,16 @@
     "group": "Color & metering",
     "name": "Kelvin Amber–Blue",
     "offsets": [
-      437
+      437,
+      438
     ]
   },
   {
     "group": "Color & metering",
     "name": "Kelvin Green–Magenta",
     "offsets": [
-      467
+      467,
+      468
     ]
   },
   {
@@ -597,196 +599,224 @@
     "group": "White balance · Auto",
     "name": "Amber–Blue",
     "offsets": [
-      409
+      409,
+      410
     ]
   },
   {
     "group": "White balance · Auto",
     "name": "Green–Magenta",
     "offsets": [
-      439
+      439,
+      440
     ]
   },
   {
     "group": "White balance · Daylight",
     "name": "Amber–Blue",
     "offsets": [
-      411
+      411,
+      412
     ]
   },
   {
     "group": "White balance · Daylight",
     "name": "Green–Magenta",
     "offsets": [
-      441
+      441,
+      442
     ]
   },
   {
     "group": "White balance · Cloudy",
     "name": "Amber–Blue",
     "offsets": [
-      413
+      413,
+      414
     ]
   },
   {
     "group": "White balance · Cloudy",
     "name": "Green–Magenta",
     "offsets": [
-      443
+      443,
+      444
     ]
   },
   {
     "group": "White balance · Shade",
     "name": "Amber–Blue",
     "offsets": [
-      415
+      415,
+      416
     ]
   },
   {
     "group": "White balance · Shade",
     "name": "Green–Magenta",
     "offsets": [
-      445
+      445,
+      446
     ]
   },
   {
     "group": "White balance · Fluor.: Cool White",
     "name": "Amber–Blue",
     "offsets": [
-      419
+      419,
+      420
     ]
   },
   {
     "group": "White balance · Fluor.: Cool White",
     "name": "Green–Magenta",
     "offsets": [
-      449
+      449,
+      450
     ]
   },
   {
     "group": "White balance · Fluor.: Day White",
     "name": "Amber–Blue",
     "offsets": [
-      421
+      421,
+      422
     ]
   },
   {
     "group": "White balance · Fluor.: Day White",
     "name": "Green–Magenta",
     "offsets": [
-      451
+      451,
+      452
     ]
   },
   {
     "group": "White balance · Fluor.: Daylight",
     "name": "Amber–Blue",
     "offsets": [
-      423
+      423,
+      424
     ]
   },
   {
     "group": "White balance · Fluor.: Daylight",
     "name": "Green–Magenta",
     "offsets": [
-      453
+      453,
+      454
     ]
   },
   {
     "group": "White balance · Fluor.: Warm White",
     "name": "Amber–Blue",
     "offsets": [
-      417
+      417,
+      418
     ]
   },
   {
     "group": "White balance · Fluor.: Warm White",
     "name": "Green–Magenta",
     "offsets": [
-      447
+      447,
+      448
     ]
   },
   {
     "group": "White balance · Incandescent",
     "name": "Amber–Blue",
     "offsets": [
-      425
+      425,
+      426
     ]
   },
   {
     "group": "White balance · Incandescent",
     "name": "Green–Magenta",
     "offsets": [
-      455
+      455,
+      456
     ]
   },
   {
     "group": "White balance · Flash",
     "name": "Amber–Blue",
     "offsets": [
-      427
+      427,
+      428
     ]
   },
   {
     "group": "White balance · Flash",
     "name": "Green–Magenta",
     "offsets": [
-      457
+      457,
+      458
     ]
   },
   {
     "group": "White balance · Underwater Auto",
     "name": "Amber–Blue",
     "offsets": [
-      429
+      429,
+      430
     ]
   },
   {
     "group": "White balance · Underwater Auto",
     "name": "Green–Magenta",
     "offsets": [
-      459
+      459,
+      460
     ]
   },
   {
     "group": "White balance · Custom 1",
     "name": "Amber–Blue",
     "offsets": [
-      431
+      431,
+      432
     ]
   },
   {
     "group": "White balance · Custom 1",
     "name": "Green–Magenta",
     "offsets": [
-      461
+      461,
+      462
     ]
   },
   {
     "group": "White balance · Custom 2",
     "name": "Amber–Blue",
     "offsets": [
-      433
+      433,
+      434
     ]
   },
   {
     "group": "White balance · Custom 2",
     "name": "Green–Magenta",
     "offsets": [
-      463
+      463,
+      464
     ]
   },
   {
     "group": "White balance · Custom 3",
     "name": "Amber–Blue",
     "offsets": [
-      435
+      435,
+      436
     ]
   },
   {
     "group": "White balance · Custom 3",
     "name": "Green–Magenta",
     "offsets": [
-      465
+      465,
+      466
     ]
   },
   {

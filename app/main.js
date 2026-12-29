@@ -1,6 +1,8 @@
 'use strict';
 const W=require('./workflow'),buildID='__BUILD_ID__';
 const M=require('./media'),C=require('./settings'),L=require('./library'),S=require('./storage'),B=require('./compiler'),T=require('./transaction');
+const Source=require('./source');
+let source=null;
 const A=require('./columns'),extended='__EXTENDED__'==='true';
 const {icon}=require('./art'),{slots,check}=M,{copy,find,effective,same}=L;
 const app=document.querySelector('#app'),modal=document.querySelector('#modal'),notice=document.querySelector('#notice');
@@ -71,6 +73,7 @@ async function change(label,mutate){
 }
 async function start(isDemo){
   if(db)db.close();
+  source=null;
   demo=isDemo;localStorage.setItem('workspace',demo?'demo':'personal');live=false;page='home';slot=bank=1;filter='My profiles';search='';tab='Shooting';comparing=false;trialColumn=0;
   db=await S.openStore(demo?'demo':'personal');
   w=await db.read();
@@ -83,14 +86,39 @@ async function start(isDemo){
 function heading(title,sub,actions=''){
   return `<div class="heading"><div><h1>${title}</h1><p>${sub}</p></div><div class="tools">${actions}</div></div>`;
 }
+function sourceBar(){
+  const path=M.path.join('/'),count=source?4-Object.keys(source.errors).length:0;
+  return '<div class="sourceBar">'+btn('pickSource',icon('sd')+'Select PRIVATE','pickSource',!!w.recovery,'Select PRIVATE folder')+
+    (source?'<span class="location" title="'+path+'">'+path+'</span><span class="readOnly">Read only'+(count<4?' · '+count+'/4':'')+'</span>'+
+      btn('dropSource','×','quiet',false,'Disconnect folder and return to simulation'):'<span class="simStatus">Simulated SD card</span>')+'</div>';
+}
+async function pickSource(){
+  check(!w.recovery,'Review the interrupted simulation first.');
+  if(!window.showDirectoryPicker)return dialog('Folder access unavailable','Open this local app in desktop Chrome and choose the PRIVATE folder on the SD card.');
+  try{
+    const dir=await window.showDirectoryPicker({mode:'read',id:'sony-private'});
+    const selected=await Source.connect(dir);
+    source=selected;live=false;draw();
+    const failed=Object.entries(source.errors);
+    if(failed.length)return dialog('Read-only folder · '+(4-failed.length)+' of 4 available',
+      each(failed,([n,error])=>warn('M'+n+' · '+error))+
+      (failed.some(([,error])=>error==='Missing file')?'<p>Register missing slots using Camera Settings 1 → Memory on the camera.</p>':'')+
+      '<p>Select PRIVATE again after correcting the files. Other valid slots can still be read.</p>');
+    toast('Four memories verified · Read only');
+  }catch(e){
+    if(e.name==='AbortError')return;
+    dialog('Could not open folder',warn(e.name==='NotFoundError'?'Expected PRIVATE/SONY/SETTING/7M3N.':e.message)+
+      '<p>Select the PRIVATE folder itself. Your previous source is unchanged.</p>');
+  }
+}
 function draw(focus){
   if(!w)return;
   if(page==='studio'&&!w.studio)page='library';
   const old=document.activeElement,restore=focus||old?.id,oldA=old?.dataset?.a;
   const scroll=$('.matrix,.sheet'),pos=[scroll?.scrollLeft||0,scroll?.scrollTop||0],details=[...app.querySelectorAll('details[open]')].map(d=>d.firstElementChild.textContent);
   const screens={home,packages,library,sets,grid,trials,backups,settings,help,studio};
-  app.innerHTML=`<header><div class="brand">${btn('collapse',icon('menu'),'quiet',false,'Toggle navigation')}<strong>α7 <b>III</b></strong><span>Profile Manager</span></div>
-   <div class="tools"><span id="status"></span>${btn('workspace',demo?'Demo mode':'Local workspace','badge',false,'Switch workspace · '+(demo?'Demo mode':'Local workspace'))}${extended||page==='backups'?btn('connect',icon('camera')+(live?'Simulated card':'Connect demo'),'primary'):'<span class="simStatus">Simulation only</span>'}</div></header>
+  app.innerHTML=`<header><div class="brand">${btn('collapse',icon('menu'),'quiet',false,'Toggle navigation')}<strong>α7 <b>III</b></strong><span>Profile Manager</span></div>${extended?'':sourceBar()}
+   <div class="tools"><span id="status"></span>${btn('workspace',demo?'Demo mode':'Local workspace','badge',false,'Switch workspace · '+(demo?'Demo mode':'Local workspace'))}${extended?btn('connect',icon('camera')+(live?'Simulated card':'Connect demo'),'primary'):''}</div></header>
    <div class="layout ${extended?'':'simple'} ${w.prefs.collapsed?'mini':''}"><aside><nav>${each(Object.entries(nav),([k,[ic,title]])=>btn('page:'+k,icon(ic)+'<span>'+title+'</span>',page===k||k==='library'&&page==='studio'?'active':'',false,title))}</nav>
    <div class="lower"><div class="history">${each(['undo','redo'],k=>btn(k,icon(k), 'quiet',!w[k].length,k+' '+(w[k].at(-1)?.label||'')))}</div>
    <small><span id="cache">${offline?'● Offline ready':'Preparing offline cache'}</span><br>Build ${buildID}</small></div></aside>
@@ -177,7 +205,12 @@ function columnHead(n){
 function columnActions(){
   const rowFor=(name,body)=>'<tr class="slotActions"><th>'+name+'</th>'+each(slots,n=>'<td>'+body(n,w.drafts[n])+'</td>')+'</tr>';
   return rowFor('Local library',(n,d)=>btn('storeColumn:'+n,'Save profile','saveColumn',!d||!!C.conflicts(state(d)).length,'Save M'+n+' profile'))+
-    rowFor('Simulated SD card',(n,d)=>{
+    rowFor(source?'SD card · Read only':'Simulated SD card',(n,d)=>{
+      if(source){
+        const err=source.errors[n],loaded=d&&source.loaded[n]&&A.sameSettings(source.loaded[n],state(d));
+        return '<div class="cardActions">'+btn('readColumn:'+n,loaded?icon('check')+'Loaded':icon('readCard')+'Read M'+n,loaded?'synced':'',!!err||!!w.recovery,loaded?'Read M'+n+' again':'')+
+          btn('writeColumn:'+n,icon('writeCard')+'Write M'+n,'',true,'Physical writing disabled')+'</div>'+warn(err);
+      }
       const t=A.transfer(w,n),blocked=!d||!!w.recovery||!!C.conflicts(state(d)).length;
       const read=t?.loaded?btn('readColumn:'+n,icon('check')+'Loaded','synced',false,'Read M'+n+' again'):
         btn('readColumn:'+n,icon('readCard')+'Read M'+n,'',!!w.recovery);
@@ -279,14 +312,17 @@ function home(){
       if(k==='package')return '<td>'+packageSelect(n,packageOf(d))+'</td>';
       const key=rowKey(k,s),reason=C.fields[key]&&C.locked(key,s);
       const mp=k==='size'&&s.crop?C.mp({...s,crop:0,manualCrop:0})+' MP full · '+C.mp({...s,crop:0,manualCrop:1})+' MP APS-C':'';
-      return '<td class="'+(reason?'inactive':'')+'">'+(C.fields[key]?control(key,s,d,'cell'+n,true):'—')+
-        (extended&&k==='pp'?quickLooks(n,s,r,packageOf(d)):'')+(mp?'<small>'+mp+'</small>':'')+(k==='format'&&d.exception?'<small>Temporary · JPEG only</small>':'')+'</td>';
+      const preset=f?.wb||(k==='kelvin'?14:k==='priority'?1:null);
+      const activeWB=preset&&preset===s.wb;
+      return '<td class="'+(activeWB?'activeWB':reason?'inactive':'')+'">'+(C.fields[key]?control(key,s,d,'cell'+n,true):'—')+
+        (activeWB?'<small class="wbActive">Active</small>':'')+(extended&&k==='pp'?quickLooks(n,s,r,packageOf(d)):'')+(mp?'<small>'+mp+'</small>':'')+(k==='format'&&d.exception?'<small>Temporary · JPEG only</small>':'')+'</td>';
     })}</tr>`;
   }
   const rows=each(sections,([name,basic],i)=>{
     const fixed=!extended&&i===4;
     const open=!fixed&&(expanded.has(i)||!!query);
-    const keys=fixed?basic:[...basic,...sectionKeys(i).filter(k=>!basic.includes(k))];
+    const wbExpanded=i===3&&open;
+    const keys=wbExpanded?sectionKeys(i):fixed?basic:[...basic,...sectionKeys(i).filter(k=>!basic.includes(k))];
     const shown=k=>{
       const f=C.fields[k];
       if(!open&&!basic.includes(k))return false;
@@ -294,7 +330,7 @@ function home(){
         const s=states[n-1],key=rowKey(k,s);
         return !C.fields[key]||(!C.locked(key,s)&&(!f?.bank||s.pp===f.bank));
       }))return false;
-      if(f?.wb&&filled.every(n=>states[n-1].wb===f.wb)&&!query)return false;
+      if(f?.wb&&activeOnly&&!filled.some(n=>states[n-1].wb===f.wb))return false;
       const text=[name,labels[k],f&&keyName(k),k==='pp'?'active picture profile':k==='wb'?'awb':'',
         f?.bank&&'PP'+f.bank].join(' ').toLowerCase();
       return query.toLowerCase().trim().split(/\s+/).every(q=>text.includes(q));
@@ -310,6 +346,7 @@ function home(){
       return params||labelsDiffer?'<tr class="subbank"><th>PP'+b+'</th>'+each(slots,n=>'<td>'+(ds[n]?btn('rename:'+n+':'+b,esc(ppTitle(b,packageOf(ds[n]),states[n-1],true))+' ✎','link'):'—')+'</td>')+'</tr>'+params:'';
     });
     if(query&&!contents)return '';
+    if(wbExpanded&&!extended)contents='<tr class="wbNote"><th>Stored presets</th><td colspan="4">Edit any preset without changing the active white balance. Amber / Blue steps by 0.5 and Green / Magenta by 0.25. Fractional shifts are saved locally and require manual camera adjustment.</td></tr>'+contents;
     if(!extended)return `<tr id="band${i}" tabindex="-1" class="band"><th colspan="5"><div>${fixed?'<b>Picture Profile</b>':btn('expand:'+i,(open?'⌄':'›')+' &nbsp; '+name,'quiet')}</div></th></tr>${contents}`;
     const count=hidden.length?btn('reveal:'+i,hidden.length+' hidden difference'+(hidden.length===1?'':'s'),'link'):'';
     return `<tr id="band${i}" tabindex="-1" class="band"><th colspan="5"><div>${btn('expand:'+i,(open?'⌄':'›')+' &nbsp; '+name,'quiet')}${count}${i===4?btn('advanced','Compare banks','link',!active)+btn('openPackages','Package editor ↗','link'):''}${btn('copyPart:'+i,'Copy section','quiet',filled.length<2)}</div></th></tr>${contents}`;
@@ -703,7 +740,7 @@ function settings(){
   return heading('Settings','Workspace preferences stay on this computer.')+(extended?panel('Default Picture Profile names',
     '<p>Fallback labels for unpackaged profiles. Named packages and local copies retain their own labels.</p><div class="fields">'+each(C.banks,b=>label('PP'+b,input('name'+b,w.prefs.names[b-1],'data-name="'+b+'"')))+'</div>'):panel('Profile colors','<p>Select the circle beside a memory number or a package name in Picture Profiles. Package and shooting colors are independent. A saved profile keeps the same color everywhere you load it. Only the local workspace and its exports contain that color.</p>'))+
     panel('Workspace',btn('workspace',demo?'Open personal workspace':'Open demo workspace')+btn('export','Export workspace')+btn('import','Import archive')+
-      '<p>Chrome stores these spaces separately. Both use simulated files. Keep portable exports on your computer, away from camera media.</p>');
+      '<p>Chrome stores these spaces separately. Both start in simulation. Choose PRIVATE to read a card. Keep portable exports on your computer, away from camera media.</p>');
 }
 function registration(reason){
   return reason==='Missing file'?'<p>For a confirmed missing memory, safely eject, insert in the camera and choose Select Media. Set up stills, then MENU → Camera Settings 1 → Memory. Select only the missing M position, avoiding internal 1 and 2. Press the center wheel. Wait for saving to finish. Recheck all four memories before proceeding.</p>':'';
@@ -713,6 +750,7 @@ function help(){
     panel('Create a profile','<p>Choose a saved shooting profile or select New profile in any column. Set the camera options, then use Save profile at the bottom. New profiles start in aperture priority with JPEG and the factory looks switched off. A color swatch identifies your profile across columns. Colors are saved locally and travel with your workspace export.</p>'+
       '<p>The app keeps your working changes locally as you edit. Save profile updates the library. Saving checks the Sony file structure in memory and verifies the saved record against local storage. The final slot is checked again at write time. These checks do not test camera recall. Other columns keep their own settings until you select the saved profile again. Undo can recover a replaced draft.</p>')+
     panel('Choose a look','<p>Each Picture Profiles tab has its own color and ten looks. Use + to add a package with factory values. Drafts stay with each tab. Choose Save, then pick it in Memory Manager and choose an active look, or Off. Package changes preserve the active number, exposure and white balance. Existing profiles keep their saved looks until you select a package again.</p>')+
+    panel('Select a source','<p>Choose Select PRIVATE and open the PRIVATE folder on your card. Only CAMPRO01–04.DAT under SONY/SETTING/7M3N are read. Use Read in a column to load it into this local workspace. The folder stays connected across pages until you disconnect, switch workspace or reload. Physical writes are disabled.</p>')+
     panel('Rehearse with a simulated card','<p>Read loads one simulated memory. A single exact match across all modeled settings restores a saved name. Otherwise, save the loaded settings under a new name. Unspecified values are left alone.</p>'+
       '<p>Loaded means the column was read from that simulated memory. Current means every modeled setting matches. Review lists differences after a partial write. Editing a setting brings the actions back.</p><p>Write reviews one column against the simulation. Only verified changes are included. Check manual steps and the active bank before confirming. Backups retains the four original simulated files. No physical card, camera or photo is accessed.</p>')+
     panel('Offline workspaces','<p>Demo and Local save separately in this browser. Export each before clearing site data. To apply an update, wait for Saved locally, close every manager tab and window, then reopen at the same address.</p>'+btn('workspace',demo?'Use Local workspace':'Explore demo')+btn('export','Export workspace'));
@@ -1069,7 +1107,7 @@ function backups(){
       (each([...w.history].reverse(),historyEntry)||'No simulated installations yet.'))+
     panel('Memory snapshots · '+w.backups.length,'<p>Each snapshot contains four simulated memories. Keep exports on your computer, away from camera media.</p>'+
       each([...w.backups].reverse(),b=>`<div class="bar itemline"><div>${esc(b.label)}<small>${esc(w.recovery?.backup===b.id?'Interrupted · review recovery':w.history.find(h=>h.backup===b.id)?.summary||'Snapshot · no linked history')} · All four slots</small><small>${time(b.date)} · ${b.id.slice(0,8)} · 18 KiB of memory data</small></div>
-      <div class="tools">${btn('restore:'+b.id,'Restore slots')+btn('remove:'+b.id,T.protectedBackup(w,b.id)?'Protected':'Remove','',T.protectedBackup(w,b.id))}</div></div>`))+
+      <div class="tools">${btn('restore:'+b.id,'Restore slots','',!!source)+btn('remove:'+b.id,T.protectedBackup(w,b.id)?'Protected':'Remove','',T.protectedBackup(w,b.id))}</div></div>`))+
     panel('Pre-replacement workspaces',each(w.safety,b=>btn('safety:'+b.key,'Preview '+time(b.date)))||'No replacements yet.');
 }
 function download(bundle){
@@ -1142,6 +1180,7 @@ function report(plan,status){
   }));
 }
 async function prepare(ns,options={},fault=0){
+  check(!source,'Read-only folder selected. Disconnect to rehearse a simulated write.');
   const reader=T.virtual(w,db,fault);
   let plan;
   try{plan=await T.prepare(w,db,reader,ns,options)}
@@ -1212,17 +1251,29 @@ function storeColumn(n){
   return commit();
 }
 async function readColumn(n){
-  const bytes=await T.virtual(w,db).read(n),actual=C.decoded(bytes,n).s;
+  let bytes;
+  try{bytes=await (source||T.virtual(w,db)).read(n)}
+  catch(e){
+    if(!source)throw e;
+    delete source.loaded[n];source.errors[n]='Select PRIVATE again';close();draw();
+    return dialog('M'+n+' unavailable',warn(e.message)+'<p>The column is unchanged. Check the card and select PRIVATE again.</p>');
+  }
+  const actual=C.decoded(bytes,n).s;
+  if(source)source.loaded[n]=actual;
   const next=A.read(w,actual);
   slot=n;
   await change('Read memory · M'+n,x=>{
     x.working=null;x.drafts[n]=next;
-    (x.transfers??={})[n]={kind:'read',file:x.card[n],actual};
+    if(source){if(x.transfers)delete x.transfers[n]}
+    else (x.transfers??={})[n]={kind:'read',file:x.card[n],actual};
   });
+  const unverified=Object.values(C.fields).some(f=>f.wb&&bytes[f.offset+1]!==1);
+  if(source&&unverified)return dialog('M'+n+' · Check white balance','Fractional encodings are provisional. Verify the shifts on camera. Unknown values stay unspecified.');
   toast('M'+n+' · '+(next.local?'No unique match. Save profile to name it.':'Matched '+rev(next).name));
 }
 function transferColumn(n,write){
   check(!w.recovery,'Review the interrupted simulation first.');
+  check(!write||!source,'Physical card writing is disabled.');
   const proceed=()=>write?writeColumn(n):readColumn(n);
   const d=w.drafts[n],r=rev(d);
   if(!A.modified(w,d))return proceed();
@@ -1233,7 +1284,7 @@ function transferColumn(n,write){
       '<p>Save updates <strong>'+esc(r.name)+'</strong> in your local library.</p>')+
     (old?warn('This will replace a newer save with the settings in this column.'):'')+
     (write?'<p>Writing without saving keeps the draft. You’ll review the simulated write next. Cancelling that review won’t undo a local save.</p>':
-      '<p>Reading replaces this column with simulated M'+n+'. Read without saving to discard the current edits.</p>')+
+      '<p>Reading replaces this column with '+(source?'the selected folder’s M':'simulated M')+n+'. Read without saving to discard the current edits.</p>')+
     warn(errors.join(' · ')),'Save and '+op.toLowerCase(),async()=>{
       const name=d.local?value('columnName'):r.name;
       await saveColumn(n,name);
@@ -1248,6 +1299,7 @@ function transferDetails(n){
     table(['Setting','Requested','On simulated card'],each(t.differences,k=>row([esc(keyName(k)),esc(fmt(k,requested[k])),esc(fmt(k,actual[k]))]))));
 }
 async function writeColumn(n){
+  check(!source,'Physical card writing is disabled.');
   check(!w.recovery,'Review the interrupted simulation first.');
   const scan=await M.scan(T.virtual(w,db));
   const problems=Object.entries(scan.errors);
@@ -1270,6 +1322,8 @@ function handleClick(action){
   if(unsaved)throw Error('Retry or export unsaved edits before continuing.');
   if(modal.open)close();
   switch(a){
+    case 'pickSource':return pickSource();
+    case 'dropSource':source=null;live=false;break;
     case 'packageTab':return openTab(arg);
     case 'returnPackage':return returnPackage();
     case 'localPackage':return applyPackage(packageOrigin,null,copy(bench()));
@@ -1362,7 +1416,7 @@ function handleClick(action){
         const name=value('preferred');return change(null,x=>L.save(x,{name,bundle:find(w,trial().rid).bundle,source:'Variation · '+trial().name},v.settings));
       });
     }
-    case 'workspace':return dialog('Switch workspace','<p>Demo contains four example assignments. Personal starts empty. The two libraries are separate and both use simulated media.</p>',demo?'Open personal workspace':'Open demo workspace',async()=>{close();await start(!demo)});
+    case 'workspace':return dialog('Switch workspace','<p>Demo contains four example assignments. Personal starts empty. Switching disconnects any selected folder.</p>',demo?'Open personal workspace':'Open demo workspace',async()=>{close();await start(!demo)});
     case 'connect':if(!extended)return live?dialog('Simulated reader',btn('scan','Rescan')+btn('disconnect','Disconnect')):connect();
       return live?dialog('Simulated reader',btn('scan','Rescan')+btn('disconnect','Disconnect')+btn('review','Review installation','',!!w.recovery)):connect();
     case 'scan':return scanDemo();

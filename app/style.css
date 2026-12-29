@@ -345,3 +345,30 @@ html{scroll-padding-top:76px}
 .cardActions .synced:disabled{cursor:default}
 .cardActions .partial{color:#ffbd83;background:#36291e;border-color:#8a603e}
 .retained{color:#ffbd83;text-align:center;margin-top:4px}
+
+.sourceBar{display:flex;gap:10px;align-items:center;min-width:0;font-size:.84rem}
+.sourceBar .pickSource{flex:none;border-color:#515762;background:#24262d;font-size:.86rem;font-weight:550;padding:6px 11px}
+.location{color:#d0d3db;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:23vw;min-width:0}
+.sourceBar .readOnly{color:#93ddbf;white-space:nowrap}
+.sourceBar .quiet{min-height:26px;padding:0 6px;font-size:1.2rem}
+.sheet .wbNote td,.sheet .wbNote th{font-size:.8rem;background:#21242a;color:var(--muted);padding:8px 12px}
+.sheet .activeWB{position:relative;background:#242528}
+@media(min-width:881px){body:has(.sourceBar) #notice:not(:empty){top:76px}}
+.sheet .activeWB select{padding-right:54px}
+.sheet .activeWB:has(.changed) .wbActive{right:70px}
+.sheet .activeWB .wbActive{position:absolute;top:9px;right:39px;color:#ffc086;font-size:.74rem;pointer-events:none}
+@media(max-width:1150px){
+ .sourceBar{gap:6px}
+ .location{max-width:16vw}
+ header:has(.sourceBar) .brand span{display:none}
+}
+@media(max-width:880px){
+ .sourceBar{order:3;width:100%}
+ .location{max-width:none}
+ header:has(.sourceBar){flex-wrap:wrap;gap:6px}
+}
+@media(max-width:500px){
+ header:has(.sourceBar) #status{font-size:.75rem}
+ .sourceBar .pickSource{padding:4px 6px}
+ .sourceBar{font-size:.75rem}
+}

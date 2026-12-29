@@ -1,6 +1,13 @@
 # Use the desktop Profile Manager
 
-Run `node tools/build-manager.cjs` and `node tools/preview.cjs` from the repository root with Node 22 or later. Open http://127.0.0.1:47831/ in desktop Chrome. This preview uses simulated memories. It cannot access a physical SD card or camera.
+Run `node tools/build-manager.cjs` and `node tools/preview.cjs` from the repository root with Node 22 or later. Open http://127.0.0.1:47831/ in desktop Chrome. The manager starts with simulated memories. Physical writes and direct camera control are disabled.
+
+## Read a memory folder
+
+1. In the top bar, choose **Select PRIVATE**. Select the card’s **PRIVATE** folder itself. The bar shows the relative location `PRIVATE/SONY/SETTING/7M3N` and **Read only** across pages. It cannot distinguish drives by absolute path. A copied folder with the same layout also works.
+2. The manager opens only `CAMPRO01.DAT` through `CAMPRO04.DAT` at that location, without listing other contents. It checks each slot’s name, size, structure and checksums. A failed slot is unavailable. Successful slots can still be read. Cancelling or choosing the wrong folder leaves the prior source in place.
+3. In Memory Manager, use **Read M1** to load M1 into the working column. The app rechecks the file and its identity. If it changed, reconnect first. Only decoded settings enter the local draft. The app keeps file handles in memory for the session. The **Loaded** indicator reflects the last read, without watching for card changes.
+4. Write and Restore are disabled while a folder is connected. Choose **×** to disconnect. Reloading or switching workspaces also returns to simulation. Saved drafts remain local. Disconnecting does not eject media.
 
 ## Memory Manager
 
@@ -13,6 +20,12 @@ Each column is one memory, M1 through M4. The header stays in view as you scroll
 5. Scroll to **Save profile**. Enter a name for a new profile. For a named profile this updates the saved settings. A second column using the previous save keeps its own settings until you choose the updated profile there. If you save an older copy, the app asks before replacing newer work.
 
 **Saved locally** includes the current drafts. **Edited** means the column differs from the library. Use **Save profile** to make the changes available in the other dropdowns. Undo and Redo cover draft edits and replacements. They never replay a simulated installation. Profile saves retain previous revisions internally.
+
+### Stored white balance
+
+In Basic, adjust the selected preset. Expand **White balance** or choose **Advanced** to change the other presets without activating them. For example, keep Auto selected, set Cloudy to A2.5 and G1.75, then save. Switching to Cloudy later brings up those shifts. **Active** marks the settings in effect for each column.
+
+Both axes run from 0 to 7 in each direction. Amber/Blue changes by 0.5 and Green/Magenta by 0.25. A local save preserves exact values. Fractional shifts and magnitudes over 3 require manual adjustment in the simulation. Check [provisional file readings](FIELDS.md#white-balance-precision) on the camera.
 
 ### What Save verifies
 
@@ -30,7 +43,7 @@ Choose **Save** and return to Memory Manager. Select the saved package in each m
 
 ## Rehearse a single slot
 
-The arrow points out of the SD card for Read and into it for Write. Both actions use simulated files. The number on each button identifies the memory.
+The arrow points out of the SD card for Read and into it for Write. With no folder selected, both actions use simulated files. The number on each button identifies the memory.
 
 If the column has unsaved edits, choose **Save and read** or **Save and write** to save the local profile first. For an unnamed draft, supply a name. Alternatively, read without saving to replace the draft, or write without saving to keep working on it. Cancel leaves both untouched. The separate write review still requires confirmation. Cancelling the review keeps any prior local save.
 

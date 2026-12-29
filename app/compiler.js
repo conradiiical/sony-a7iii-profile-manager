@@ -16,6 +16,7 @@ function eligible(k,v){
   const f=fields[k];
   if(v==null||f.manual||f.offset===null)return false;
   if(k==='high'&&v===32||k==='threshold'&&[0,6].includes(v))return false;
+  if(f.wb&&(!Number.isInteger(v)||Math.abs(v)>3))return false;
   if(k==='aperture'&&v!==40)return false;
   return true;
 }
@@ -41,6 +42,9 @@ function review(encoded,n,s,extras=[]){
     if(!diff)continue;
     if(f.bank&&!included.has(f.bank)||reason){
       row.state='Retained';row.note=reason||'Bank outside selection';continue;
+    }
+    if(f.wb&&(!eligible(k,request)||bytes[f.offset+1]>1)){
+      row.state='Manual';row.note='WB shift encoding unverified. Set this preset on camera.';continue;
     }
     if(!eligible(k,request)||old==null){
       row.state='Manual';row.note=manual[k]||'Unknown or unverified value. Check '+f.label+' on camera.';continue;

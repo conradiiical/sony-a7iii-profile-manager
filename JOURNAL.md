@@ -131,3 +131,11 @@ A file can have valid checksums while retaining a different drive mode or shutte
 The Current indicator answers a different question. It compares the column with the verified simulated file. Even a successful write can leave differences. An amber Review button lists each one. Changing only a color leaves the status alone. Editing a camera setting brings back the transfer controls.
 
 These checks run in the browser. Whether a specific camera actually recalls a setting still requires a camera test.
+
+## 2026-12-28 · A separate memory for Cloudy
+
+A photographer wanted to prepare a cloudy-day correction while continuing to shoot with Auto white balance. The expanded editor now exposes all 15 stored presets and marks the active one in each column. Changing Cloudy leaves Auto selected.
+
+The camera’s menu has more precision than our test files. [Sony’s specifications](https://www.sony.com/electronics/support/e-mount-body-ilce-7-series/ilce-7m3/specifications) give us the number of positions. Every archived pair we checked had a whole value followed by 1. Local profiles can keep A2.5 and G1.75 exactly, but we still need a fractional camera sample to establish how those values are stored. The [field notes](docs/FIELDS.md#white-balance-precision) separate those findings.
+
+The new source selector takes the same cautious approach. Selecting PRIVATE checks four fixed filenames. Reading a column rechecks the file in case it changed. Browser tests used simulated folders, including missing and replaced files. The app has no physical writer.
