@@ -237,3 +237,9 @@ In an offline browser test the original kept f/4 while its copy reopened at f/5.
 Two slots can use the same shooting profile while keeping different apertures or even different saved versions. Rename now follows the shared profile identifier. Create a copy still gives one column its own independent profile. The dialog identifies the affected slots before the photographer confirms the name.
 
 In a simulated workspace, M1 kept an unsaved f/5 and M2 kept f/4 under the same new name after an offline restart. Desktop checks also caught a smaller font inherited from the selector’s inner button. The larger title now wraps to two lines above the four profile actions. The orange stripe used to follow the last column touched and cover the assigned color. Each action already names its target, so we removed the stripe and kept focus on the control itself. No camera files were involved.
+
+## 29 December 2026 · The controls that stay in view
+
+With every section expanded, adjusting a Creative Style near the end of the list used to mean scrolling again to reach Save. The three actions photographers need while editing now sit below each profile title. A menu beside the color holds the less frequent library operations and repeats the memory number and name.
+
+A desktop test caught a popup that opened at the edge of the window. Another caught a menu whose controls sat side by side outside the visible area. We now check the popup’s position and that all four actions fit without scrolling. The simulated card still shows Loaded, Current or Review. Physical folders remain read-only.

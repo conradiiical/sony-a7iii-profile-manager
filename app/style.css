@@ -281,9 +281,24 @@ html{scroll-padding-top:76px}
  linear-gradient(180deg,transparent,#202229 95%),
  linear-gradient(90deg,color-mix(in srgb,var(--tint) 14%,#202229),color-mix(in srgb,var(--end,var(--tint)) 14%,#202229))}
 .simple .sheet .memory.empty{--tint:#4c515d}
-.coltop,.cardActions{display:flex;align-items:center;justify-content:space-between;gap:5px}
+.coltop{display:flex;align-items:center;gap:3px;min-height:28px;white-space:nowrap}
+.coltop .slotId{margin-right:auto;min-width:0}
+.coltop .slotId span{overflow:hidden;text-overflow:ellipsis}
+.coltop .colorButton{width:24px;height:24px;min-height:24px}
+.coltop .profileTrigger{width:27px;min-height:27px;padding:3px;border:1px solid transparent;background:transparent;color:#d8dee8}
+.coltop .profileTrigger:hover,.coltop:has(:popover-open) .profileTrigger{background:#ffffff15;border-color:#ffffff40;color:white}
+.coltop>.newProfile{padding:2px 5px;min-height:27px;font-size:.8rem;white-space:nowrap}
+.profileActions{
+ position:fixed;inset:auto;margin:0;width:198px;max-height:calc(100dvh - var(--menu-top) - 8px);top:var(--menu-top);padding:5px;border:1px solid #505661;
+ background:#21242b;border-radius:10px;box-shadow:0 12px 32px #0008;color:#f3f5f9}
+.profileActions>div{padding:6px 10px 9px;color:#bfc7d3;white-space:nowrap;text-overflow:ellipsis;overflow:hidden;font-weight:500;font-size:.8rem}
+.profileActions button{display:flex;width:100%;justify-content:flex-start;min-height:34px;padding:6px 10px;border:none;background:transparent;font-size:.9rem;color:inherit}
+.profileActions button:last-child{margin-top:7px;position:relative}
+.profileActions button:last-child:before{content:"";position:absolute;left:5px;right:5px;top:-4px;border-top:1px solid #424852}
+.profileActions button:focus-visible{outline-offset:-2px;background:#353b46}
+
 .coltop{margin-bottom:8px;container-type:inline-size}
-@container (max-width:196px){
+@container (max-width:232px){
  .coltop:has(small) .slotId{font-size:.7rem;gap:4px}
  .coltop:has(small) .slotId b{font-size:.96rem}
  .coltop:has(small) small{font-size:.69rem}
@@ -319,28 +334,29 @@ html{scroll-padding-top:76px}
 .memory .colorSelect selectedcontent span{
  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;white-space:normal;text-align:left}
 .memory .colorSelect option{font-size:.95rem;letter-spacing:normal}
-.colmeta{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;margin-top:8px;container-type:inline-size}
-.colmeta button{font-size:.83rem;font-weight:500;color:#d7dbe4;padding:2px;min-height:28px;background:#16191e66;border:1px solid #ffffff20;border-radius:5px}
-.colmeta button:only-child{grid-column:1/-1}
-.colmeta button:hover:enabled{color:#ffbd77}
-@container (max-width:196px){.colmeta button.link{font-size:.76rem;padding-inline:0}}
-.coltop small{margin-left:auto;font-size:.76rem;color:#e0e4ec;font-weight:500}
-.simple .sheet .band th{padding:4px 10px}
+.coltop small{font-size:.76rem;color:#e0e4ec;font-weight:500}
+@container (max-width:201px){
+ .coltop:has(small) .slotId{gap:3px;letter-spacing:-.025em;word-spacing:-1px}
+ .coltop .profileTrigger{width:23px;padding:2px}
+ .coltop .colorButton{width:20px;height:20px;min-height:20px;padding:2px}
+ .coltop:has(>.newProfile):has(small) small{display:none}
+}
 .simple .sheet .band b{padding:2px 6px 2px 22px;font-size:.96rem;color:var(--white)}
 .simple .sheet .band button:first-child{margin-left:0;color:var(--white)}
-.simple .slotActions button{width:100%;padding:6px 4px;font-size:.86rem;white-space:nowrap}
-.simple .slotActions th,.simple .slotActions td{padding-top:10px;padding-bottom:10px;background:#202229}
-.simple .slotActions th{font-weight:580}
-.simple .slotActions td{vertical-align:top}
-.saveColumn{background:#363a43;color:#fff;border-color:#585d67}
-.saveColumn:hover:not(:disabled){background:#454953}
-.cardActions{flex-wrap:wrap}
-.cardActions button{gap:4px;flex:1 0 max-content}
-.cardActions button .icon{width:20px;height:20px;stroke-width:1.9}
+.cardActions{display:flex;align-items:stretch;gap:5px;margin-top:8px;container-type:inline-size}
+.cardActions button{flex:1 1 auto;gap:4px;min-height:33px;padding:4px;font-size:.86rem;white-space:nowrap;border-radius:6px;border-color:#474e5b}
+.cardActions .saveColumn{background:#363d49;color:#fff;border-color:#5b6574}
+.cardActions .saveColumn:hover:not(:disabled){background:#454f60}
+.cardActions button .icon{width:18px;height:18px;stroke-width:1.9}
+@container (max-width:205px){
+ .cardActions button{font-size:.8rem;gap:2px;padding-inline:2px}
+ .cardActions button .icon{width:16px;height:16px}
+ .cardActions .synced .icon{display:none}
+}
 .simple .sheet .field select{min-height:30px}
 .simple .packbar input{max-width:230px}
 @media(max-width:1150px){
- .simple .sheet .memory,.simple .sheet .slotActions td{padding-left:7px;padding-right:7px}
+ .simple .sheet .memory{padding-left:7px;padding-right:7px}
 }
 
 /* Slot identity belongs to the profile. Focus stays on the individual control. */

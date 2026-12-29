@@ -295,32 +295,33 @@ function columnHead(n){
     btn('archiveProfile:'+n,'Archive','link',false,'Archive M'+n+' shooting profile')):'';
   const rename=r?.profile?btn('renameProfile:'+n,'Rename','link',false,'Rename M'+n+' shooting profile'):'';
   const duplicate=r?.profile?btn('copyProfile:'+n,'Create a copy','link',!!C.saveConflicts(s).length,'Create a copy of M'+n+' shooting profile'):'';
+  const create=btn('newColumn:'+n,d&&!r?.profile?'+ New':'+ New profile','newProfile',false,'New profile in M'+n);
+  const actions=r?.profile?`<button type="button" id="profileMenu${n}" class="profileTrigger" popovertarget="profileActions${n}"
+      aria-label="M${n} profile actions" title="M${n} profile actions">${icon('menu')}</button>
+    <div id="profileActions${n}" class="profileActions" popover="auto" role="group" aria-label="M${n} profile actions">
+      <div>M${n} · ${esc(r.name)}</div>${create}${rename}${duplicate}${archive}
+    </div>`:create;
   const changed=A.modified(w,d);
   const summary=s?fmt('mode',s.mode).split(' · ')[0]+' / '+fmt('format',s.format):'Empty';
   return `<th class="memory m${n}${d?'':' empty'}" scope="col" ${d?'data-swatch="'+A.color(w,d,n)+'"':''}>
-    <div class="coltop"><div class="slotId"><b>M${n}</b>${esc(summary)}</div>
+    <div class="coltop"><div class="slotId"><b>M${n}</b><span title="${esc(summary)}">${esc(summary)}</span></div>
     ${changed?'<small>'+(d.local?'Draft':'Edited')+'</small>':''}
-    ${d?colorButton(n,A.color(w,d,n)):''}</div>
+    ${d?colorButton(n,A.color(w,d,n)):''}${actions}</div>
     ${colorSelect('assign'+n,options,archived?'':r?.id||'','data-assign="'+n+'" aria-label="M'+n+' shooting profile" '+(r?.profile?'title="'+esc(r.name)+(archived?' · Archived':'')+'" ':'')+(!profiles.length?'disabled':''))}
-    <div class="colmeta">${btn('newColumn:'+n,'+ New profile','link',false,'New profile in M'+n)}${rename}${duplicate}${archive}</div></th>`;
+    ${columnActions(n,d,s)}</th>`;
 }
-function columnActions(){
-  const rowFor=(name,body)=>'<tr class="slotActions"><th>'+name+'</th>'+each(slots,n=>'<td>'+body(n,w.drafts[n])+'</td>')+'</tr>';
-  return rowFor('Local library',(n,d)=>btn('storeColumn:'+n,'Save profile','saveColumn',!d||!!C.saveConflicts(state(d)).length,'Save M'+n+' profile'))+
-    rowFor(source?'SD card · Read only':'Simulated SD card',(n,d)=>{
-      if(source){
-        const err=source.errors[n],loaded=d&&source.loaded[n]&&A.sameSettings(source.loaded[n],state(d));
-        return '<div class="cardActions">'+btn('readColumn:'+n,loaded?icon('check')+'Loaded':icon('readCard')+'Read M'+n,loaded?'synced':'',!!err||!!w.recovery,loaded?'Read M'+n+' again':'')+
-          btn('writeColumn:'+n,icon('writeCard')+'Write M'+n,'',true,'Physical writing disabled')+'</div>'+warn(err);
-      }
-      const t=A.transfer(w,n),blocked=!d||!!w.recovery||!!C.conflicts(state(d)).length;
-      const read=t?.loaded?btn('readColumn:'+n,icon('check')+'Loaded','synced',false,'Read M'+n+' again'):
-        btn('readColumn:'+n,icon('readCard')+'Read M'+n,'',!!w.recovery);
-      const write=t?.current?btn('writeColumn:'+n,icon('check')+'Current','synced',true,'M'+n+' matches the simulated file'):
-        t?.differences?btn('checkColumn:'+n,'Review ('+t.differences.length+')','partial',false,'M'+n+' written with differences'):
-        btn('writeColumn:'+n,icon('writeCard')+'Write M'+n,'',blocked);
-      return '<div class="cardActions">'+read+write+'</div>'+(t?.differences?'<small class="retained">Written with differences</small>':'');
-    });
+function columnActions(n,d,s){
+  const err=source?.errors[n],t=source?null:A.transfer(w,n);
+  const loaded=source?d&&source.loaded[n]&&A.sameSettings(source.loaded[n],s):t?.loaded;
+  const save=btn('storeColumn:'+n,'Save','saveColumn',!d||!!C.saveConflicts(s).length,'Save M'+n+' profile');
+  const read=btn('readColumn:'+n,loaded?icon('check')+'Loaded':icon('readCard')+'Read',loaded?'synced':'',
+    !!err||!!w.recovery,'Read M'+n+(loaded?' again':''));
+  const write=t?.current?btn('writeColumn:'+n,icon('check')+'Current','synced',true,'M'+n+' matches the simulated file'):
+    t?.differences?btn('checkColumn:'+n,'Review ('+t.differences.length+')','partial',false,'M'+n+' written with differences'):
+    btn('writeColumn:'+n,icon('writeCard')+'Write','',!!source||!d||!!w.recovery||!!C.conflicts(s).length,
+      source?'Write M'+n+' · Physical writing disabled':'Write M'+n);
+  return '<div class="cardActions">'+save+read+write+'</div>'+warn(err)+
+    (t?.differences?'<small class="retained">Written with differences</small>':'');
 }
 function memoryHead(n){
   if(!extended)return columnHead(n);
@@ -587,7 +588,7 @@ function home(){
     '<div class="switch">'+btn('basic','All basic',!sections.some((_,i)=>i!==4&&expanded.has(i))?'on':'')+
     btn('advancedAll','All advanced',sections.every((_,i)=>i===4||expanded.has(i))?'on':'')+'</div>')+
     warnings+'<div class="sheet"><table><thead><tr><th class="corner">Shooting profile<small>'+filled.length+' of 4 assigned</small></th>'+each(slots,memoryHead)+
-    '</tr></thead><tbody>'+rows+columnActions()+'</tbody></table></div>';
+    '</tr></thead><tbody>'+rows+'</tbody></table></div>';
   return heading('Memory Manager',workingLine()+(w.scan?' · '+(live?'Simulated card · ':'Historical scan · ')+time(w.scan.date):''),
     btn('pair','A/S pair','',!canPair)+btn('load',icon('down')+'Load set','',!w.sets.length)+
     (W.current(w)?btn('replaceSet:'+w.working.id,'Update set','primary'):'')+btn('saveSet',icon('up')+(W.current(w)?'Save as':'Save set'),'',!filled.length))+
@@ -1037,9 +1038,9 @@ function registration(reason){
 }
 function help(){
   if(!extended)return heading('Help','Profile Manager · Build '+buildID)+
-    panel('Create a profile','<p>Choose a saved shooting profile or select New profile in any column. Set the camera options, then use Save profile at the bottom. New profiles start in aperture priority with JPEG and the factory looks switched off. Click the color circle on a profile or package to choose one of 12 colors or 12 gradients. A check marks your selection. Dots mark colors already in use. Colors are saved locally and travel with your workspace export.</p>'+
+    panel('Create a profile','<p>Choose a saved shooting profile or click New profile in an empty column. For a named profile, open the three-line menu next to the color to start a new profile, rename, copy, archive or restore. Save, Read and Write stay at the top of each column as you scroll. New profiles start in aperture priority with JPEG and the factory looks switched off. Click the color circle on a profile or package to choose one of 12 colors or 12 gradients. A check marks your selection. Dots mark colors already in use. Colors are saved locally and travel with your workspace export.</p>'+
       '<p>Basic shows only settings you can change in each memory. Blank cells keep the columns aligned. Choose Advanced in a section to see stored values. A blue + marks a setting that only appears in Advanced. A + in one memory applies to that column. Choose Edit inactive settings to adjust stored alternatives. All basic and All advanced switch all sections together.</p>'+
-      '<p>The app keeps your working changes locally as you edit. Save profile updates the library. Rename changes the name across all versions and slots without saving edits. Create a copy saves a named profile and its current edits under a new name in the same column. Archive hides a saved shooting profile from new assignments. Existing columns keep their settings. Choose Archived in Memory Manager to restore it. Saving checks the Sony file structure in memory and verifies the saved record against local storage. The final slot is checked again at write time. These checks do not test camera recall. Other columns keep their own settings until you select the saved profile again. Undo can recover a replaced draft.</p>')+
+      '<p>The app keeps your working changes locally as you edit. Save updates the local library. Rename changes the name across all versions and slots without saving edits. Create a copy saves a named profile and its current edits under a new name in the same column. Archive hides a saved shooting profile from new assignments. Existing columns keep their settings. Choose Archived in Memory Manager to restore it. Saving checks the Sony file structure in memory and verifies the saved record against local storage. The final slot is checked again at write time. These checks do not test camera recall. Other columns keep their own settings until you select the saved profile again. Undo can recover a replaced draft.</p>')+
     panel('Choose a look','<p>Each Picture Profiles tab has its own color and ten looks. Use + for factory values or Create a copy for an independent tab. Copy parameters under a PP, then paste into one or more columns on any tab. A check mark confirms each paste. Copy another look at any time or choose Clear copy. Archive hides a tab from the editor and new assignments. Open Archived to restore it, including draft edits. Drafts stay with each tab. Choose Save, then pick it in Memory Manager and choose an active look, or Off. Package changes preserve the active number, exposure and white balance. Existing profiles keep their saved looks until you select a package again.</p>')+
     panel('Select a source','<p>Choose Select PRIVATE and open the PRIVATE folder on your card. Only CAMPRO01–04.DAT under SONY/SETTING/7M3N are read. Use Read in a column to load it into this local workspace. The folder stays connected across pages until you disconnect, switch workspace or reload. Physical writes are disabled.</p>')+
     panel('Rehearse with a simulated card','<p>Read loads one simulated memory. A single exact match across all modeled settings restores a saved name. Otherwise, save the loaded settings under a new name. Missing values are left alone.</p>'+
@@ -1591,7 +1592,7 @@ async function readColumn(n){
   });
   const unverified=Object.values(C.fields).some(f=>f.wb&&!Number.isInteger(actual[f.key])&&!C.testedShift(f.offset,actual[f.key]));
   if(source&&unverified)return dialog('M'+n+' · Check white balance','Check inferred shifts on the camera. Check unknown values on camera.');
-  toast('M'+n+' · '+(next.local?'No unique match. Save profile to name it.':'Matched '+rev(next).name));
+  toast('M'+n+' · '+(next.local?'No unique match. Use Save to name it.':'Matched '+rev(next).name));
 }
 function transferColumn(n,write){
   check(!w.recovery,'Review the interrupted simulation first.');
@@ -1812,6 +1813,11 @@ app.addEventListener('mousedown',e=>{
 document.addEventListener('click',e=>{
   const button=e.target.closest('button[data-a]');
   if(button?.classList.contains('colorButton'))e.preventDefault();
+  const actions=button?.closest('.profileActions');
+  if(actions){
+    actions.hidePopover();
+    actions.previousElementSibling.focus({preventScroll:true});
+  }
   if(button&&editingName())document.activeElement.blur();
   if(button&&!button.disabled){const a=button.dataset.a;enqueue(()=>handleClick(a))}
 });
@@ -1875,7 +1881,32 @@ app.addEventListener('change',e=>{
     draw();
   });
 });
+function placeProfileMenu(menu){
+  const trigger=menu.previousElementSibling.getBoundingClientRect();
+  menu.style.right=Math.max(8,Math.min(innerWidth-trigger.right,innerWidth-206))+'px';
+  menu.style.setProperty('--menu-top',trigger.bottom+6+'px');
+}
+app.addEventListener('beforetoggle',e=>{
+  if(e.newState==='open'&&e.target.matches('.profileActions'))placeProfileMenu(e.target);
+},true);
+function followProfileMenu(){
+  const menu=$('.profileActions:popover-open');
+  if(menu)placeProfileMenu(menu);
+}
+window.addEventListener('resize',followProfileMenu);
+document.addEventListener('scroll',followProfileMenu,true);
+app.addEventListener('toggle',e=>{
+  if(e.newState==='open'&&e.target.matches('.profileActions:popover-open'))
+    e.target.querySelector('button').focus({preventScroll:true});
+},true);
 document.addEventListener('keydown',e=>{
+  const actions=e.target.closest('.profileActions');
+  if(actions&&['ArrowDown','ArrowUp','Home','End'].includes(e.key)){
+    e.preventDefault();
+    const items=[...actions.querySelectorAll('button:enabled')],i=items.indexOf(e.target);
+    const next=e.key==='Home'?0:e.key==='End'?items.length-1:(i+(e.key==='ArrowUp'?-1:1)+items.length)%items.length;
+    return items[next].focus();
+  }
   if(e.key==='Enter'&&modal.open&&['copyName','renameProfileName'].includes(e.target.id)){
     e.preventDefault();return enqueue(()=>handleClick('confirm'));
   }

@@ -8,7 +8,13 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),prev
   p.on('pageerror',e=>errors.push(e.message));
   ctx.on('request',r=>{if(!r.url().startsWith(url))errors.push(r.url())});
   const wait=async()=>{await p.waitForTimeout(80);await p.waitForFunction(()=>document.querySelector('#status')?.textContent.includes('Saved locally'))};
-  const act=async a=>{step=a;await p.locator('[data-a="'+a+'"]').first().click();await wait()};
+  const act=async a=>{
+    step=a;
+    const target=p.locator('[data-a="'+a+'"]').first();
+    if(!await target.isVisible()&&await target.evaluate(el=>!!el.closest('.profileActions')))
+      await p.locator('#profileMenu'+a.split(':')[1]).click();
+    await target.click();await wait();
+  };
   const pick=async(id,v)=>{step=id;await p.selectOption('#'+id,String(v));await wait()};
   const fill=async(id,v)=>{step=id;await p.fill('#'+id,v);await p.keyboard.press('Tab');await wait()};
   const db=()=>p.evaluate(()=>new Promise(resolve=>{
@@ -42,7 +48,25 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),prev
     assert.equal(await p.innerText('.memory.m2 .coltop small'),'Edited');
     assert.equal(await p.locator('#cell2-aperture').evaluate(el=>el===document.activeElement),true);
     await act('undo');assert.deepEqual(await headerThemes(),themes);
-    assert.equal(await p.locator('.memory svg,.art,[data-a^="menu:"],[data-a=saveSet],[data-a=pair],[data-a=advanced]').count(),0);
+    assert.equal(await p.locator('.memory svg:not(.profileTrigger svg,.cardActions svg),.art,[data-a^="menu:"],[data-a=saveSet],[data-a=pair],[data-a=advanced]').count(),0);
+    assert.equal(await p.locator('.memory .cardActions button').count(),12);
+    assert.equal(await p.locator('tbody .cardActions,.profileActions:visible').count(),0);
+    const toolbar=p.locator('.m4 .cardActions'),menu=p.locator('#profileActions4');
+    const beforeScroll=await toolbar.boundingBox();
+    await p.locator('.sheet').evaluate(el=>el.scrollTop=el.scrollHeight);
+    assert.ok(await p.locator('.sheet').evaluate(el=>el.scrollTop>100));
+    assert.deepEqual(await toolbar.boundingBox(),beforeScroll);
+    await p.click('#profileMenu4');
+    await menu.waitFor();
+    assert.ok(await menu.evaluate(el=>el.scrollWidth===el.clientWidth&&el.scrollHeight===el.clientHeight));
+    const trigger=await p.locator('#profileMenu4').boundingBox(),popup=await menu.boundingBox();
+    assert.ok(Math.abs(trigger.x+trigger.width-popup.x-popup.width)<2&&Math.abs(trigger.y+trigger.height+6-popup.y)<2);
+    assert.deepEqual(await menu.locator('button').allTextContents(),['+ New profile','Rename','Create a copy','Archive']);
+    await p.waitForSelector('#profileActions4 button:focus');
+    await p.keyboard.press('ArrowDown');assert.equal(await p.locator(':focus').getAttribute('data-a'),'renameProfile:4');
+    await p.keyboard.press('Escape');assert.ok(await menu.isHidden());
+    await p.click('#profileMenu4');await p.click('h1');assert.ok(await menu.isHidden());
+    await p.locator('.sheet').evaluate(el=>el.scrollTop=0);
     // The arrow describes data flow relative to the card. Keep labels available to screen readers.
     for(const width of [1100,1440]){
       await p.setViewportSize({width,height:980});
@@ -291,7 +315,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),prev
     await act('storeColumn:4');await p.fill('#columnName','Window');await ok();
     await act('readColumn:4');assert.equal(await selected('assign4'),'Window');
     await pick('cell4-ab1',3);
-    assert.equal(await status('readColumn',4),'Read M4');assert.equal(await status('writeColumn',4),'Write M4');
+    assert.equal(await status('readColumn',4),'Read');assert.equal(await status('writeColumn',4),'Write');
     await act('writeColumn:4');assert.match(await p.innerText('dialog'),/Save and write/);await act('close');
     assert.deepEqual((await db()).card,initial.card);
     await act('writeColumn:4');await act('skipSave:4:Write');assert.match(await p.innerText('dialog'),/Untouched · M1, M2, M3/);
@@ -300,7 +324,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),prev
     assert.equal(await status('writeColumn',4),'Current');
     await p.reload();await p.waitForSelector('#cell4-ab1');
     assert.equal(await status('writeColumn',4),'Current');
-    await pick('cell4-ab1',2);assert.equal(await status('writeColumn',4),'Write M4');
+    await pick('cell4-ab1',2);assert.equal(await status('writeColumn',4),'Write');
     await act('undo');assert.equal(await status('writeColumn',4),'Current');
     const changed=await db();assert.notEqual(changed.card[4],initial.card[4]);
     for(const n of [1,2,3])assert.equal(changed.card[n],initial.card[n]);
@@ -312,7 +336,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),prev
     await act('page:backups');assert.match(await p.innerText('main'),/Backup created · no install/);
     await act('restore:'+changed.backups[1].id);await p.check('dialog input[name=targets][value="4"]');await ok();await confirmWrite();
     assert.deepEqual((await db()).card,initial.card);await act('page:home');
-    assert.equal(await status('writeColumn',4),'Write M4');
+    assert.equal(await status('writeColumn',4),'Write');
     await act('readColumn:4');await p.fill('#columnName','Before restore');await ok();
     assert.equal((await db()).revisions.at(-1).name,'Before restore');assert.equal(await selected('assign4'),'Window');
     for(const n of [1,2,3]){

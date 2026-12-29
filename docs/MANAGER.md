@@ -6,32 +6,32 @@ Run `node tools/build-manager.cjs` and `node tools/preview.cjs` from the reposit
 
 1. In the top bar, choose **Select PRIVATE**. Select the card’s **PRIVATE** folder itself. The bar shows the relative location `PRIVATE/SONY/SETTING/7M3N` and **Read only** across pages. It cannot distinguish drives by absolute path. A copied folder with the same layout also works.
 2. The manager opens only `CAMPRO01.DAT` through `CAMPRO04.DAT` at that location, without listing other contents. It checks each slot’s name, size, structure and checksums. A failed slot is unavailable. Successful slots can still be read. Cancelling or choosing the wrong folder leaves the prior source in place.
-3. In Memory Manager, use **Read M1** to load M1 into the working column. The app rechecks the file and its identity. If it changed, reconnect first. Only decoded settings enter the local draft. The app keeps file handles in memory for the session. The **Loaded** indicator reflects the last read, without watching for card changes.
+3. In Memory Manager, use **Read** in M1 to load M1 into the working column. The app rechecks the file and its identity. If it changed, reconnect first. Only decoded settings enter the local draft. The app keeps file handles in memory for the session. The **Loaded** indicator reflects the last read, without watching for card changes.
 4. Write and Restore are disabled while a folder is connected. Choose **×** to disconnect. Reloading or switching workspaces also returns to simulation. Saved drafts remain local. Disconnecting does not eject media.
 
 ## Memory Manager
 
-Each column is one memory, M1 through M4. The header stays in view as you scroll. Demo and Local have separate browser storage. Switch using the workspace button at the top. Demo has example profiles. A new Local workspace starts with four empty memories and two example Picture Profile packages.
+Each column is one memory, M1 through M4. The header keeps **Save**, **Read** and **Write** in view as you scroll. Save updates the local library. Read and Write target the memory at the top of that column. A selected PRIVATE folder is read-only. Open the three-line menu next to a saved profile’s color to manage it. Press Escape or click outside to close it. Demo and Local have separate browser storage. Switch using the workspace button at the top. Demo has example profiles. A new Local workspace starts with four empty memories and two example Picture Profile packages.
 
-1. Choose **New profile** under M1. The starting settings include aperture priority, f/4, JPEG and PP Off. Or select a saved profile from the dropdown. The colored dot beside each name matches its profile color.
+1. Choose **New profile** in an empty M1 or open the M1 menu and choose **New profile**. The starting settings include aperture priority, f/4, JPEG and PP Off. Or select a saved profile from the dropdown. The colored dot beside each name matches its profile color.
 2. Click the circle beside M1 to open a box with 12 solid colors and 12 gradients. Click a swatch to apply it immediately. A check marks your selection. A dot means another profile or draft uses that color. You can still choose it. Use the arrow keys and Enter to select a swatch, or Escape to close the box. The other columns show the same color whenever they load that profile. Color changes on a named profile are saved immediately. On an unnamed draft the color stays with the draft until you name it.
 3. Change shooting settings directly in the column. Choose **Basic** or **Advanced** in the section header. In Advanced, a question mark explains a disabled field and takes you to its controlling setting. A conflict must be resolved before saving or simulating a write.
 4. Under **Picture Profile**, choose a package and an active look, or Off. Selecting a different package keeps the same active number, exposure and white balance. Look parameters are edited separately.
-5. Scroll to **Save profile**. Enter a name for a new profile. For a named profile this updates the saved settings. A second column using the previous save keeps its own settings until you choose the updated profile there. If you save an older copy, the app asks before replacing newer work.
+5. Click **Save** below the profile name. Enter a name for a new profile. For a named profile this updates the saved settings. A second column using the previous save keeps its own settings until you choose the updated profile there. If you save an older copy, the app asks before replacing newer work.
 
-**Saved locally** includes the current drafts. **Edited** means the column differs from the library. Use **Save profile** to make the changes available in the other dropdowns. Undo and Redo cover draft edits and replacements. They never replay a simulated installation. Profile saves retain previous revisions internally.
+**Saved locally** includes the current drafts. **Edited** means the column differs from the library. Use **Save** to make the changes available in the other dropdowns. Undo and Redo cover draft edits and replacements. They never replay a simulated installation. Profile saves retain previous revisions internally.
 
 Each header keeps the assigned color or gradient as you move between columns. Only the control in focus gets a keyboard outline. **Edited** marks a changed profile, and a reset arrow beside a setting restores the saved value.
 
 ### Rename a shooting profile
 
-Choose **Rename** below a saved profile in M1–M4. The dialog lists the affected slots. Type the new name and press Enter or choose **Rename**. Choose **Cancel** to leave it unchanged. Use a distinct name, including when another profile is archived.
+Choose **Rename** in the saved profile’s menu in M1–M4. The dialog lists the affected slots. Type the new name and press Enter or choose **Rename**. Choose **Cancel** to leave it unchanged. Use a distinct name, including when another profile is archived.
 
-All versions of the same shooting profile share the new name. Each slot keeps its version, edits and assigned looks. The color stays with the profile. Rename works on archived profiles still loaded in a column. Undo and Redo also work after a reload. Use **Save profile** first to name an unnamed draft.
+All versions of the same shooting profile share the new name. Each slot keeps its version, edits and assigned looks. The color stays with the profile. Rename works on archived profiles still loaded in a column. Undo and Redo also work after a reload. Use **Save** first to name an unnamed draft.
 
 ### Create a copy of a shooting profile
 
-Click **Create a copy** under a named shooting profile. Accept the proposed name, such as **Indoor Family (2)**, or enter a different one and press **Save**. Numbering skips existing and archived names. A copy of **Indoor Family (2)** starts at **Indoor Family (3)**. Cancel leaves the column alone. Save an unnamed draft first.
+Open a named shooting profile’s menu and choose **Create a copy**. Accept the proposed name, such as **Indoor Family (2)**, or enter a different one and press **Save**. Numbering skips existing and archived names. A copy of **Indoor Family (2)** starts at **Indoor Family (3)**. Cancel leaves the column alone. Save an unnamed draft first.
 
 The copy starts at version 1 and includes the loaded settings, current edits, color, active look and the assigned version of the Picture Profile package. It keeps all ten look names and settings. The package library stays unchanged. Only the selected column switches to the copy. A loaded earlier version or archived profile can be copied without updating or restoring the original.
 
@@ -39,9 +39,9 @@ Undo returns the previous assignment and edits to the column. The saved copy sta
 
 ### Archive or restore a shooting profile
 
-Select a saved profile in a column. Click **Archive** below the name and confirm. This hides all saved versions of that shooting profile from new assignments and automatic matches on Read. The name stays reserved. Every memory already using it keeps its own version, edits, look and color. You can keep editing a loaded profile. Saving it leaves it archived.
+Select a saved profile in a column. Choose **Archive** in its menu and confirm. This hides all saved versions of that shooting profile from new assignments and automatic matches on Read. The name stays reserved. Every memory already using it keeps its own version, edits, look and color. You can keep editing a loaded profile. Saving it leaves it archived.
 
-Click **Restore** under an assigned profile or open **Archived** at the upper right of Memory Manager. The list shows each profile once, with its color and latest version. Restore returns that version to the dropdowns. Existing assignments keep their settings. Both actions support Undo and Redo.
+Choose **Restore** in the assigned profile’s menu or open **Archived** at the upper right of Memory Manager. The list shows each profile once, with its color and latest version. Restore returns that version to the dropdowns. Existing assignments keep their settings. Both actions support Undo and Redo.
 
 The archive list is saved locally and included in full workspace exports. Shooting profiles and Picture Profile packages have separate archives. Neither action reads or writes the SD card.
 
@@ -87,7 +87,7 @@ Save checks the mode and stored options. A metering simulation changes only the 
 
 The camera can remember a different focus point in each slot. Position is excluded from the manager’s shooting profiles and matching. Two memories that differ only in point placement can match the same profile. Simulated changes keep the destination coordinates. Full-file backups still preserve every byte. The viewer shows raw X and Y for research only.
 
-A camera memory can contain an inactive look that fails the editor’s Gamma and Color Mode checks. Save profile keeps that look with a warning. Selecting the conflicting look blocks the save. Resolve conflicts before saving a package or simulating a transfer.
+A camera memory can contain an inactive look that fails the editor’s Gamma and Color Mode checks. Save keeps that look with a warning. Selecting the conflicting look blocks the save. Resolve conflicts before saving a package or simulating a transfer.
 
 If an earlier import missed an area, spot size or fractional shifts, read the file again to recover them. Old local drafts lack the original bytes. Save any edits you need before replacing a draft.
 
@@ -113,13 +113,13 @@ Choose **Save** and return to Memory Manager. Select the saved package in each m
 
 ## Rehearse a single slot
 
-The arrow points out of the SD card for Read and into it for Write. With no folder selected, both actions use simulated files. The number on each button identifies the memory.
+The arrow points out of the SD card for Read and into it for Write. With no folder selected, both actions use simulated files. The column label and the button tooltip identify the target memory.
 
 If the column has unsaved edits, choose **Save and read** or **Save and write** to save the local profile first. For an unnamed draft, supply a name. Alternatively, read without saving to replace the draft, or write without saving to keep working on it. Cancel leaves both untouched. The separate write review still requires confirmation. Cancelling the review keeps any prior local save.
 
 - **Loaded** means the column still matches a read from that slot. **Current** means every modeled value agrees with the verified simulated memory. **Review** opens the differences when a write retained some values. Editing a setting restores the action buttons. Color and name changes leave those settings intact. Transfer indicators are local to the simulated files and cannot be imported as evidence.
-- **Read M1** loads the simulated file into M1. The app asks before replacing unsaved profile edits. A unique match against the latest available saved profiles restores the name and color. Every modeled value must agree, including inactive banks and unknown values. Unmapped bytes, names and colors are outside the comparison. If no profile or multiple profiles match, use **Save profile** to name the draft.
-- **Write M1** checks all four simulated files and reviews only M1. Review the included bank, retained banks, manual steps and untouched slots. A pending change gets a verified backup of all four positions before confirmation. Cancelling retains the backup. A blocked or unchanged review cannot write.
+- **Read** in M1 loads the simulated file into M1. The app asks before replacing unsaved profile edits. A unique match against the latest available saved profiles restores the name and color. Every modeled value must agree, including inactive banks and unknown values. Unmapped bytes, names and colors are outside the comparison. If no profile or multiple profiles match, use **Save profile** to name the draft.
+- **Write** in M1 checks all four simulated files and reviews only M1. Review the included bank, retained banks, manual steps and untouched slots. A pending change gets a verified backup of all four positions before confirmation. Cancelling retains the backup. A blocked or unchanged review cannot write.
 - The library holds all ten banks. The simulation applies verified changes for the active bank and supported shooting settings. A successful readback can still require manual adjustments, including shutter speed. For that reason a later read may differ from the saved profile. Technical report shows the [mapping evidence](FORMAT.md), byte changes and hashes.
 - **Backups** keeps simulation history, export, import, recovery and same-slot restore. An interrupted simulation separates recorded progress from fresh observations. No automatic retry runs.
 
