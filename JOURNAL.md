@@ -207,3 +207,9 @@ The next review put metering mode, RAW file type, aspect ratio and white balance
 ## 2026-12-29 · One row, four different shooting modes
 
 An aperture-priority memory can sit right beside a shutter-priority memory. Basic now leaves a blank cell where the photographer cannot change that setting. When all four memories use Auto white balance, the entire Temperature row disappears. In a browser test we changed a single memory to Temperature / Filter, set Kelvin, switched away and came back. The value returned in the same column. Advanced still shows the stored values.
+
+## 2026-12-29 · A second copy and a crowded tab strip
+
+Copying one look turned every other Copy button into Paste. That made the first transfer easy and the second one harder. We put both actions side by side and marked each destination with a green check. The check follows the pasted name and 25 values, so changing a parameter or undoing a paste removes it.
+
+The tab strip also filled up as we tried variants. Archiving keeps the draft and saved versions together. In the browser test we archived a package after changing one of its looks. The assigned memory kept its earlier look and restoring the package brought back the unfinished edit. We also archived the last tab, reloaded and restored a draft that had never been saved as a package.

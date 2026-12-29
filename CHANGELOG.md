@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Keep Copy available beside Paste across all ten looks and show a check mark for each pasted destination.
+- Archive and restore package tabs with their edits, colors and saved versions. Preserve existing memory assignments. Workspace exports containing archived tabs use version 7.
+
 - Show metering mode, RAW file type, aspect ratio and white balance temperature in Basic. Hide unavailable settings and choices per memory in Basic. Keep stored values and mark the affected cells in Advanced.
 
 - Paste a numbered copy of the look name with all 25 parameters. Undo restores the prior name and values together.

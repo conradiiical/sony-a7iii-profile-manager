@@ -112,11 +112,45 @@ const A=require('../app/columns'),S=require('../app/storage'),C=require('../app/
     assert.equal(A.tabs(restored)[0].dirty,false);
     assert.deepEqual(A.tabs(restored)[2].p.values,P.values(C.defaults));
   }
+  const archived=L.copy(tabs),beforeArchive=L.copy(tabs.drafts);
+  A.setArchived(archived,indoor.family,true);
+  A.setArchived(archived,fresh.family,true);
+  assert.equal(archived.workbench.names[1],'Unfinished');
+  assert.equal(A.tabs(archived).length,1);
+  assert.equal(A.tabs(archived,true).length,3);
+  assert.throws(()=>A.activate(archived,indoor),/Restore/);
+  assert.throws(()=>A.duplicatePackage(archived,everyday,'Extra'),/already/);
+  A.setArchived(archived,everyday.family,true);
+  assert.equal(archived.workbench,null);
+  const hidden=await S.archive(archived);
+  assert.equal(hidden.payload.version,7);
+  for(const version of [6,8]){
+    const wrong=L.copy(hidden);wrong.payload.version=version;wrong.sha256=await M.digest(wrong.payload);
+    await assert.rejects(S.openArchive(wrong),/version|Unsupported/);
+  }
+  for(const replace of [true,false]){
+    const restored=(await S.merged(L.workspace(),hidden,{replace})).out;
+    assert.deepEqual(A.tabs(restored),[]);
+    assert.deepEqual(A.tabs(restored,true),A.tabs(archived,true));
+    A.setArchived(restored,everyday.family,false);
+    assert.equal(restored.workbench.names[1],'Unfinished');
+    assert.equal(A.tabs(restored)[0].color,'#0182bb');
+    A.setArchived(restored,fresh.family,false);
+    assert.equal(restored.workbench.name,'Extra');
+  }
+  assert.deepEqual(archived.drafts,beforeArchive);assert.deepEqual(archived.card,original);
+  const kept=(await S.merged(archived,tabBundle)).out;
+  assert.equal(A.tabs(kept).length,0);
+  assert.equal(A.tabs((await S.merged(tabs,hidden)).out).length,3);
+  const invalid=L.copy(archived);invalid.packageTabs[0].archived='yes';
+  assert.throws(()=>S.validateRecords(invalid),/archived/);
+  invalid.packageTabs[0].archived=true;invalid.workbench=everyday;
+  assert.throws(()=>S.validateRecords(invalid),/archived/);
   assert.deepEqual(tabs.card,original);
   assert.throws(()=>A.activate(tabs,indoor,'invalid'),/color/);
   const bad=L.copy(tabBundle);bad.payload.data.packageTabs[0].color='bad';bad.sha256=await M.digest(bad.payload);
   await assert.rejects(S.openArchive(bad),/color/);
   const v4=L.copy(bundle);v4.payload.version=4;delete v4.payload.data.packageTabs;v4.sha256=await M.digest(v4.payload);
   assert.deepEqual((await S.openArchive(v4)).workbench,w.workbench);
-  console.log('Package isolation, ten banks, colors, draft tabs, version 1 and 4 imports and v6 restore passed');
+  console.log('Package isolation, ten banks, colors, draft tabs, archived families, version 1 and 4 imports, v6 and v7 restore passed');
 })().catch(e=>{console.error(e.message.slice(0,450),e.stack.split('\n').slice(-3));process.exitCode=1});

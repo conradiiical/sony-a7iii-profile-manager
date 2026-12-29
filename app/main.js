@@ -176,10 +176,11 @@ function colorSelect(id,choices,current,attrs){
 }
 function packageSelect(ctx,p){
   if(!extended){
-    const list=A.packages(w),saved=list.find(x=>x.id===p?.id);
+    const tabs=A.tabs(w,true),colors=new Map(tabs.map(t=>[t.family,t.color]));
+    const hidden=new Set(tabs.filter(t=>t.archived).map(t=>t.family));
+    const list=A.packages(w).filter(x=>!hidden.has(x.family)),saved=list.find(x=>x.id===p?.id);
     const match=saved&&same(p,saved);
-    const label=p?(p.name+(saved&&!match?' · Edited':!saved&&list.some(x=>x.family===p.family)?' · Earlier save':'')):'Current looks';
-    const colors=new Map(A.tabs(w).map(t=>[t.family,t.color]));
+    const label=p?(p.name+(hidden.has(p.family)?' · Archived':saved&&!match?' · Edited':!saved&&list.some(x=>x.family===p.family)?' · Earlier save':'')):'Current looks';
     return colorSelect('package'+ctx,[...(!match?[['',label,colors.get(p?.family)]]:[]),...list.map(x=>[x.id,x.name,colors.get(x.family)]),
       ...(!p||p.name!=='Factory settings'||!A.sameBank(p,C.defaults)?[['factory','Factory settings']]:[])],
       match?p.id:'','data-package="'+ctx+'" aria-label="M'+ctx+' PP package"');
@@ -535,21 +536,48 @@ function copyRows(k,index){
   });
 }
 const factoryDraft=P.factory;
-function bench(){return w.workbench||w.packages.at(-1)||factoryDraft()}
+function bench(){return w.workbench||(extended?w.packages.at(-1):A.tabs(w).at(-1)?.p)||factoryDraft()}
 function tabBar(p,errors){
-  const list=A.tabs(w),active=list.find(t=>t.family===p.family);
+  const all=A.tabs(w,true),list=all.filter(t=>!t.archived),active=list.find(t=>t.family===p?.family);
+  const count=all.length-list.length;
   const tabs=each(list,({family,color,p:item,dirty})=>{
     const on=family===p.family,name=esc(item.name.trim()||'Untitled package');
     return `<button type="button" role="tab" id="tab-${family}" data-a="packageTab:${family}" aria-controls="lookPanel"
       aria-selected="${on}" tabindex="${on?0:-1}" data-swatch="${color}" title="${name}"><i aria-hidden="true"></i><span>${name}</span>${dirty?'<small>Draft</small>':''}</button>`;
   });
-  return heading('Picture Profiles','Each package holds ten looks. Choose the active look in Memory Manager.')+
+  const title=heading('Picture Profiles','Each package holds ten looks. Choose the active look in Memory Manager.',
+    count?btn('archivedPackages','Archived ('+count+')'):'');
+  if(!list.length)return title+panel('No open packages','<p>Create a package with factory settings or restore one from Archived.</p>'+btn('newPackage','+ New package','primary'));
+  return title+
     '<div class="tabStrip"><div class="packageTabs" role="tablist" aria-label="Picture Profile packages">'+tabs+'</div>'+
     btn('newPackage','+','addTab',false,'New package')+'</div>'+
     '<section class="lookPanel" id="lookPanel" role="tabpanel" aria-labelledby="tab-'+p.family+'">'+
     '<div class="bar packbar"><div class="tools"><input type="color" id="packageColor" value="'+(active?.color||'#ed9759')+'" title="Package color · local only" aria-label="Package color">'+
     label('Name ',input('packName',p.name,'placeholder="Package name"'))+'</div><div class="tools">'+
-    btn('copyPackage','Create a copy','',!!errors.length)+btn('savePackage','Save','primary',!!errors.length||!p.name.trim()||!active?.dirty)+'</div></div>';
+    btn('archivePackage','Archive','quiet')+btn('copyPackage','Create a copy','',!!errors.length)+btn('savePackage','Save','primary',!!errors.length||!p.name.trim()||!active?.dirty)+'</div></div>';
+}
+function archivePackage(){
+  const p=bench();
+  dialog('Archive package?', '<p class="archiveConfirm">Hide <strong>'+esc(p.name.trim()||'Untitled package')+'</strong> from the tabs and new assignments. Existing memories keep their looks. Restore the package and any draft edits from Archived.</p>',
+    'Archive',async()=>{
+      await change('Archive package',x=>A.setArchived(x,p.family,true));
+      toast('Package archived · Undo or restore from Archived');
+    });
+}
+function archivedPackages(){
+  const entries=A.tabs(w,true).filter(t=>t.archived);
+  dialog('Archived packages',each(entries,({p,dirty,color,family})=>{
+    const name=p.name.trim()||'Untitled package';
+    return '<div class="archiveItem"><i aria-hidden="true" data-swatch="'+color+'"></i>'+
+      '<span>'+esc(name)+(dirty?' <small>Draft</small>':'')+'</span>'+
+      btn('restorePackage:'+family,'Restore','',false,'Restore '+name)+'</div>';
+  }));
+  for(const dot of modal.querySelectorAll('[data-swatch]'))dot.style.setProperty('--tint',dot.dataset.swatch);
+}
+async function restorePackage(family){
+  await change('Restore package',x=>A.setArchived(x,family,false));
+  $('#tab-'+family)?.focus({preventScroll:true});
+  toast('Package restored');
 }
 async function openTab(family){
   const tabs=A.tabs(w),item=tabs.find(t=>t.family===family);
@@ -557,7 +585,7 @@ async function openTab(family){
   let next=item?.p;
   if(!next){
     next=factoryDraft();
-    const used=new Set([...tabs.map(t=>t.p),...A.packages(w)].map(p=>p.name.trim().toLowerCase()));
+    const used=A.packageNames(w);
     next.name='New package';
     for(let i=2;used.has(next.name.toLowerCase());i++)next.name='New package '+i;
   }
@@ -583,13 +611,16 @@ function ppActions(p){
   return '<tr class="ppActions"><th scope="row">'+(ppClip?btn('clearPP','Clear copy','quiet'):'Parameters')+'</th>'+
     each(C.banks,b=>{
       const isSource=b===source;
-      const text=isSource?'✓ Copied':ppClip?'Paste parameters':'Copy parameters';
-      const action=isSource?'clearPP':(ppClip?'pastePP:':'copyPP:')+b;
-      const hint=isSource?'Clear copied PP'+b:ppClip?'Paste parameters into PP'+b:'Copy parameters from PP'+b;
-      return '<td>'+btn(action,text,isSource?'copied':ppClip?'paste':'',false,hint)+'</td>';
+      const name=ppClip?.pasted.get(p.family+':'+b);
+      const pasted=name&&name===p.names[b-1]&&C.bankKeys(b).every((k,i)=>p.values[k]===ppClip.values[i]);
+      const copy=btn('copyPP:'+b,isSource?'✓ Copied':ppClip?'Copy':'Copy parameters',isSource?'copied':'',false,'Copy parameters from PP'+b);
+      const paste=ppClip&&!isSource?btn('pastePP:'+b,pasted?'✓ Pasted':'Paste',pasted?'pasted':'paste',false,
+        pasted?'Pasted into PP'+b+' · Paste again':'Paste parameters into PP'+b):'';
+      return '<td><div class="ppButtons">'+copy+paste+'</div></td>';
     })+'</tr>';
 }
 function packages(){
+  if(!extended&&!A.tabs(w).length)return tabBar(null,[]);
   const p=bench(),s={...C.defaults,...p.values},errors=C.conflicts(s);
   const exists=w.packages.some(x=>x.family===p.family);
   const choices=[['','Editing draft'],['factory','Factory reference'],...packagePairs()];
@@ -695,7 +726,8 @@ function packageAction(a,n,more){
         C.verifySave(p.values);
         return verifyStored(p,'packages').then(()=>toast('Already saved · Checksums verified'));
       }
-      if(!extended)check(!A.packages(w).some(x=>x.family!==p.family&&x.name.toLowerCase()===p.name.trim().toLowerCase()),'Choose a different package name.');
+      if(!extended)check(!A.packages(w).some(x=>x.family!==p.family&&x.name.toLowerCase()===p.name.trim().toLowerCase())&&
+        !A.tabs(w,true).some(t=>t.archived&&t.p.name.trim().toLowerCase()===p.name.trim().toLowerCase()),'Choose a different package name. Check Archived for hidden packages.');
       const commit=async()=>{
         await change(null,x=>{x.workbench=copy(P.save(x,p))});
         await verifyStored(w.workbench,'packages');
@@ -906,7 +938,7 @@ function help(){
     panel('Create a profile','<p>Choose a saved shooting profile or select New profile in any column. Set the camera options, then use Save profile at the bottom. New profiles start in aperture priority with JPEG and the factory looks switched off. A color swatch identifies your profile across columns. Colors are saved locally and travel with your workspace export.</p>'+
       '<p>Basic shows only settings you can change in each memory. Blank cells keep the columns aligned. Choose Advanced in a section to see stored values. A blue + marks a setting that only appears in Advanced. A + in one memory applies to that column. Choose Edit inactive settings to adjust stored alternatives. All basic and All advanced switch all sections together.</p>'+
       '<p>The app keeps your working changes locally as you edit. Save profile updates the library. Saving checks the Sony file structure in memory and verifies the saved record against local storage. The final slot is checked again at write time. These checks do not test camera recall. Other columns keep their own settings until you select the saved profile again. Undo can recover a replaced draft.</p>')+
-    panel('Choose a look','<p>Each Picture Profiles tab has its own color and ten looks. Use + for factory values or Create a copy for an independent tab. Copy parameters under a PP, then paste into one or more columns on any tab. The pasted name gets a copy number. Clear copy ends paste mode. Drafts stay with each tab. Choose Save, then pick it in Memory Manager and choose an active look, or Off. Package changes preserve the active number, exposure and white balance. Existing profiles keep their saved looks until you select a package again.</p>')+
+    panel('Choose a look','<p>Each Picture Profiles tab has its own color and ten looks. Use + for factory values or Create a copy for an independent tab. Copy parameters under a PP, then paste into one or more columns on any tab. A check mark confirms each paste. Copy another look at any time or choose Clear copy. Archive hides a tab from the editor and new assignments. Open Archived to restore it, including draft edits. Drafts stay with each tab. Choose Save, then pick it in Memory Manager and choose an active look, or Off. Package changes preserve the active number, exposure and white balance. Existing profiles keep their saved looks until you select a package again.</p>')+
     panel('Select a source','<p>Choose Select PRIVATE and open the PRIVATE folder on your card. Only CAMPRO01–04.DAT under SONY/SETTING/7M3N are read. Use Read in a column to load it into this local workspace. The folder stays connected across pages until you disconnect, switch workspace or reload. Physical writes are disabled.</p>')+
     panel('Rehearse with a simulated card','<p>Read loads one simulated memory. A single exact match across all modeled settings restores a saved name. Otherwise, save the loaded settings under a new name. Missing values are left alone.</p>'+
       '<p>Loaded means the column was read from that simulated memory. Current means every modeled setting matches. Review lists differences after a partial write. Editing a setting brings the actions back.</p><p>Write reviews one column against the simulation. Only verified changes are included. Check manual steps and the active bank before confirming. Backups retains the four original simulated files. No physical card, camera or photo is accessed.</p>')+
@@ -1488,18 +1520,22 @@ function handleClick(action){
     case 'pickSource':return pickSource();
     case 'dropSource':source=null;live=false;break;
     case 'packageTab':return openTab(arg);
+    case 'archivePackage':return archivePackage();
+    case 'archivedPackages':return archivedPackages();
+    case 'restorePackage':return restorePackage(arg);
     case 'copyPackage':return copyPackage();
     case 'copyPP':
-      ppClip=P.capture(bench(),n);
+      ppClip={...P.capture(bench(),n),pasted:new Map()};
       draw();toast('PP'+n+' copied · Paste into any other look or tab.');return;
     case 'clearPP':ppClip=null;draw();return;
     case 'pastePP':{
       check(ppClip,'Copy parameters first.');
       const p=bench(),next=copy(p);
       P.paste(next,ppClip,n);
-      if(same(next,p))return toast('PP'+n+' already matches.');
+      ppClip.pasted.set(p.family+':'+n,next.names[n-1]);
+      if(same(next,p)){draw();return toast('PP'+n+' already matches.')}
       return change('Paste into PP'+n,x=>x.workbench=next)
-        .then(()=>toast('PP'+n+' · '+next.names[n-1]+' · Undo available'));
+        .then(()=>toast('Pasted into PP'+n+' · '+next.names[n-1]+' · Undo available'));
     }
     case 'returnPackage':return returnPackage();
     case 'localPackage':return applyPackage(packageOrigin,null,copy(bench()));

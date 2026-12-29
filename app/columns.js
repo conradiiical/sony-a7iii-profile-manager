@@ -8,7 +8,7 @@ const packages=w=>w.packages.filter(p=>!w.packages.some(x=>p.family===x.family&&
 const sameBank=(p,s)=>P.bankKeys.every(k=>p.values[k]===s[k]);
 const sameSettings=(a,b)=>C.keys.every(k=>a[k]===b[k]);
 // One tab per package family. The active editor lives in workbench, with other drafts parked here.
-function tabs(w){
+function tabs(w,includeArchived=false){
   const latest=new Map();
   for(const p of w.packages)if(!latest.has(p.family)||latest.get(p.family).number<p.number)latest.set(p.family,p);
   const meta=new Map((w.packageTabs||[]).map(t=>[t.family,t]));
@@ -19,12 +19,12 @@ function tabs(w){
     const saved=latest.get(family),entry=meta.get(family);
     const p=w.workbench?.family===family?w.workbench:entry?.draft||saved;
     if(!p)continue;
-    list.push({family,color:entry?.color||palette[list.length%palette.length],p,dirty:!L.same(p,saved)});
+    list.push({family,color:entry?.color||palette[list.length%palette.length],p,dirty:!L.same(p,saved),archived:!!entry?.archived});
   }
-  return list;
+  return includeArchived?list:list.filter(t=>!t.archived);
 }
 function packageNames(w){
-  return new Set([...tabs(w).map(t=>t.p),...packages(w)].map(p=>p.name.trim().toLowerCase()));
+  return new Set([...tabs(w,true).map(t=>t.p),...packages(w)].map(p=>p.name.trim().toLowerCase()));
 }
 function copyName(w,p){
   return P.numberedName(p.name.trim()||'New package',packageNames(w));
@@ -40,17 +40,34 @@ function duplicatePackage(w,source,name){
   activate(w,saved,original.color);
   return saved;
 }
+function storeTabs(w,list,active){
+  w.packageTabs=list.map(({family,color,p,dirty,archived})=>({
+    family,color,...(archived?{archived:true}:{}),
+    ...(dirty&&family!==active?.family?{draft:copy(p)}:{})
+  }));
+  w.workbench=active?copy(active.p):null;
+}
 function activate(w,selected,tint){
-  const list=tabs(w);
-  const active=list.find(t=>t.family===selected.family);
-  if(!active)list.push({family:selected.family,p:selected,color:palette[list.length%palette.length]});
+  const list=tabs(w,true);
+  let active=list.find(t=>t.family===selected.family);
+  check(!active?.archived,'Restore this package before editing.');
+  if(!active){
+    active={family:selected.family,p:selected,color:palette[list.length%palette.length]};
+    list.push(active);
+  }
   if(tint!==undefined){
-    check(active&&/^#[0-9a-f]{6}$/i.test(tint),'Invalid package color');
+    check(/^#[0-9a-f]{6}$/i.test(tint),'Invalid package color');
     active.color=tint;
   }
-  w.packageTabs=list.map(({family,color,p,dirty})=>
-    dirty&&family!==selected.family?{family,color,draft:copy(p)}:{family,color});
-  w.workbench=copy(active?.p||selected);
+  storeTabs(w,list,active);
+}
+function setArchived(w,family,archived){
+  const list=tabs(w,true),tab=list.find(t=>t.family===family);
+  check(tab&&tab.archived!==archived,'Package is no longer available.');
+  tab.archived=archived;
+  const index=list.indexOf(tab);
+  const next=list.slice(index+1).find(t=>!t.archived)||list.slice(0,index).reverse().find(t=>!t.archived);
+  storeTabs(w,list,archived?next:tab);
 }
 function color(w,d,n){
   if(!d||d.local)return d?.color||palette[n-1];
@@ -111,4 +128,4 @@ function transfer(w,n){
     return {differences:C.keys.filter(k=>last.actual[k]!==s[k])};
   return null;
 }
-module.exports={copyName,duplicatePackage,sameSettings,transfer,profiles,packages,tabs,activate,color,setColor,assigned,modified,fresh,read,save,selectPackage,sameBank};
+module.exports={setArchived,packageNames,copyName,duplicatePackage,sameSettings,transfer,profiles,packages,tabs,activate,color,setColor,assigned,modified,fresh,read,save,selectPackage,sameBank};

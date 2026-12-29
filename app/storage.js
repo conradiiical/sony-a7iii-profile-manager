@@ -52,7 +52,8 @@ function validateRecords(w){
   list(tabs,record,'package tabs');
   unique(tabs.map(t=>t.family));
   for(const t of tabs){
-    shape(t,['family','color','draft']);
+    shape(t,['family','color','draft','archived']);
+    if('archived' in t)check(t.archived===true&&w.workbench?.family!==t.family,'Invalid archived tab');
     check(identity(t.family)&&validColor(t.color),'Invalid package tab color or identity');
     if('draft' in t){
       validatePackage(t.draft);
@@ -165,7 +166,8 @@ async function archive(w,kind='workspace',rid){
       if(w.prefs.colors?.[rev.profile])data.prefs.colors[rev.profile]=w.prefs.colors[rev.profile];
     }
   }
-  const payload={version:6,kind,model:'ILCE-7M3',data};
+  const version=data.packageTabs.some(t=>t.archived)?7:6;
+  const payload={version,kind,model:'ILCE-7M3',data};
   const bundle={payload,sha256:await digest(payload)};
   await openArchive(bundle);
   return bundle;
@@ -174,7 +176,7 @@ async function openArchive(bundle){
   shape(bundle,['payload','sha256']);
   const p=bundle.payload;
   shape(p,['version','kind','model','data']);
-  check([1,2,3,4,5,6].includes(p.version)&&p.model==='ILCE-7M3'&&['workspace','profile','backups'].includes(p.kind),'Unsupported archive');
+  check([1,2,3,4,5,6,7].includes(p.version)&&p.model==='ILCE-7M3'&&['workspace','profile','backups'].includes(p.kind),'Unsupported archive');
   check(await digest(p)===bundle.sha256,'Archive integrity mismatch');
   const data=copy(p.data);
   if(p.version<3)data.working=null;
@@ -184,6 +186,7 @@ async function openArchive(bundle){
   shape(data,portable);check(portable.every(k=>Object.hasOwn(data,k)));
   if(p.version<6)upgradeMetering(data);
   validateRecords(data);
+  check((p.version===7)===data.packageTabs.some(t=>t.archived),'Archive version does not match package visibility');
   for(const b of p.data.backups)await verifySnapshot(b);
   if(p.kind!=='workspace')check(!data.packages.length&&!data.packageTabs.length&&!data.workbench&&!p.data.sets.length&&!p.data.trials.length&&!p.data.history.length&&!p.data.studio&&
     !Object.keys(p.data.drafts).length&&(p.kind==='backups'?!p.data.revisions.length:p.data.revisions.length===1&&!p.data.backups.length));
@@ -213,6 +216,7 @@ async function merged(w,bundle,{replace=false,positions=[],preferences=false}={}
   for(const b of incoming.backups)backupIDs.set(b.id,await add(out.backups,b));
   for(const h of incoming.history)if(backupIDs.has(h.backup))h.backup=backupIDs.get(h.backup);
   if(!replace){
+    const localFamilies=new Set([...out.packages.map(p=>p.family),out.workbench?.family]);
     const packageIDs=new Map();
     for(const p of incoming.packages)packageIDs.set(p.id,await add(out.packages,p));
     const remapPackage=p=>{if(p&&packageIDs.has(p.id))p.id=packageIDs.get(p.id)};
@@ -221,12 +225,16 @@ async function merged(w,bundle,{replace=false,positions=[],preferences=false}={}
     for(const r of incoming.revisions)remapPackage(r.bundle);
     // Merge independent package drafts without replacing an open local edit.
     out.packageTabs??=[];
-    if(!out.workbench&&!out.packageTabs.some(t=>t.family===incoming.workbench?.family&&t.draft))out.workbench=incoming.workbench;
+    if(!out.workbench&&!out.packageTabs.some(t=>t.family===incoming.workbench?.family&&(t.draft||t.archived)))out.workbench=incoming.workbench;
     for(const tab of incoming.packageTabs){
       const local=out.packageTabs.find(t=>t.family===tab.family);
       if(local&&preferences)local.color=tab.color;
       const dest=local||{family:tab.family,color:tab.color};
-      if(!local)out.packageTabs.push(dest);
+      // Keep a local family's visibility on merge. Import the flag for new families.
+      if(!local){
+        if(tab.archived&&!localFamilies.has(tab.family))dest.archived=true;
+        out.packageTabs.push(dest);
+      }
       if(tab.draft)remapPackage(tab.draft);
       const draft=tab.draft||(incoming.workbench?.family===tab.family?incoming.workbench:null);
       if(draft&&!dest.draft&&out.workbench?.family!==tab.family&&!out.packages.some(p=>same(p,draft)))dest.draft=draft;
