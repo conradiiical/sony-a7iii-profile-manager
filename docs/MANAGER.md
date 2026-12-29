@@ -137,6 +137,8 @@ This file uses the full workspace export format. It includes profile revisions, 
 
 After clearing site data or changing computers, open the intended workspace and use **Backups → Import archive** to select the verified JSON. Choose **Replace workspace** for a full recovery into a fresh workspace, or **Merge** to combine libraries and select assignments. Review before confirming. Reconnect automatic backups after recovery. A new connection never reuses another file. Chrome may ask for folder access again when the app reopens.
 
+On macOS, Chrome first asked to view the folder and then to save changes. After the last tab closed, the next visit showed **Backup paused**. **Reconnect and retry** offered **Allow this time** and **Allow on every visit**. We tested the first option. The edit made while paused reached the file on reconnect. Check for **Folder verified** before relying on that copy.
+
 ## Offline and existing workspaces
 
 Wait for **Offline ready** before going offline. After starting an updated local server, reload once, wait for **Saved locally**, close all manager tabs and installed windows, then reopen in the same browser at the same address. Check the build in the sidebar or Help. Keep site data intact.

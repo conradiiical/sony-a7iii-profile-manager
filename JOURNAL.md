@@ -250,4 +250,10 @@ A simulated card backup and the profiles it protects used to live in the same br
 
 The browser commits the working copy first. A separate writer checks the destination and prior contents, updates just its own JSON and reads it back. An unexpected change pauses the folder copy. The camera reader still opens only the four fixed memory filenames in read mode.
 
-We tested a temporary disk directory and isolated Chrome file handles, including removal of the test site’s browser data and reimport of a profile, draft and memory snapshot. Native picker and operating system permission prompts remain a manual check. A web app cannot identify the physical medium behind every folder, so the setup explicitly calls for a dedicated folder away from SD cards.
+We tested a temporary disk directory and isolated Chrome file handles, including removal of the test site’s browser data and reimport of a profile, draft and memory snapshot. A web app cannot identify the physical medium behind every folder, so the setup explicitly calls for a dedicated folder away from SD cards.
+
+## 29 December 2026 · What happens after closing Chrome’s last manager tab?
+
+The native macOS folder chooser opened a dedicated test folder. Chrome asked separately to view the folder and save changes. Closing the last manager tab ended that access in this test. The next visit remembered the folder and showed a paused backup. Choosing **Allow this time** on reconnect caught up with a draft made during the pause.
+
+A separate reader verified six versions of one Demo JSON file. Disconnect stopped updates and preserved the last copy. Loading that file into a fresh workspace in memory recovered the saved profile, a different draft, both picture profile packages and a simulated four-slot snapshot. We left persistent access untested. No camera media was involved.
