@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add optional automatic folder backups under Backups and Settings. Maintain a verified workspace JSON file, report permission and integrity failures, and support recovery through Import archive. Keep camera access read-only.
+
 - Keep Save, Read and Write in each memory header while scrolling. Group New profile, Rename, Create a copy and Archive or Restore in a small menu beside the color. Empty columns offer New profile directly.
 
 - Rename a shooting profile across assigned memories and saved versions in one step. Undo and Redo preserve slot edits. Larger two-line selectors and two rows of controls make room for longer names and profile actions. Keep profile colors visible during editing and remove the orange highlight on the last column touched.

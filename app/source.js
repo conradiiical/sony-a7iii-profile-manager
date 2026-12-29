@@ -29,7 +29,10 @@ async function connect(root){
       errors[n]=e.name==='NotFoundError'?'Missing file':e.name==='NotAllowedError'?'Read permission denied':e.message||'Unreadable file';
     }
   }
-  return {errors,loaded:{},async read(n){
+  return {errors,loaded:{},async overlaps(dir){
+    // Never grant backup access inside or above the connected PRIVATE tree.
+    return await root.resolve(dir)!==null||await dir.resolve(root)!==null;
+  },async read(n){
     check(entries[n]&&!errors[n],'Select PRIVATE again to check this slot.');
     const {handle,bytes,hash}=await load(n);
     check(await handle.isSameEntry(entries[n].handle)&&hash===entries[n].hash,'File changed. Select PRIVATE again.');

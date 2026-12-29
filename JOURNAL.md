@@ -243,3 +243,11 @@ In a simulated workspace, M1 kept an unsaved f/5 and M2 kept f/4 under the same 
 With every section expanded, adjusting a Creative Style near the end of the list used to mean scrolling again to reach Save. The three actions photographers need while editing now sit below each profile title. A menu beside the color holds the less frequent library operations and repeats the memory number and name.
 
 A desktop test caught a popup that opened at the edge of the window. Another caught a menu whose controls sat side by side outside the visible area. We now check the popup’s position and that all four actions fit without scrolling. The simulated card still shows Loaded, Current or Review. Physical folders remain read-only.
+
+## 29 December 2026 · A backup outside the browser
+
+A simulated card backup and the profiles it protects used to live in the same browser database. Clearing site data removed both. A dedicated computer folder now holds an optional portable copy. The same import workflow checks either a downloaded export or an automatic backup.
+
+The browser commits the working copy first. A separate writer checks the destination and prior contents, updates just its own JSON and reads it back. An unexpected change pauses the folder copy. The camera reader still opens only the four fixed memory filenames in read mode.
+
+We tested a temporary disk directory and isolated Chrome file handles, including removal of the test site’s browser data and reimport of a profile, draft and memory snapshot. Native picker and operating system permission prompts remain a manual check. A web app cannot identify the physical medium behind every folder, so the setup explicitly calls for a dedicated folder away from SD cards.

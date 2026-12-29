@@ -2,7 +2,8 @@
 const W=require('./workflow'),buildID='__BUILD_ID__';
 const M=require('./media'),C=require('./settings'),L=require('./library'),S=require('./storage'),B=require('./compiler'),T=require('./transaction');
 const Source=require('./source'),Palette=require('./palette');
-let source=null,ppClip=null;
+const Folder=require('./folder');
+let source=null,ppClip=null,folder=null;
 const A=require('./columns'),extended='__EXTENDED__'==='true';
 const {icon}=require('./art'),{slots,check}=M,{copy,find,effective,same}=L;
 const app=document.querySelector('#app'),modal=document.querySelector('#modal'),notice=document.querySelector('#notice');
@@ -58,7 +59,12 @@ function enqueue(fn){
 }
 function status(){
   const el=$('#status');
-  if(el)el.innerHTML=unsaved?'Not saved':busy?'Saving…':icon('check')+' Saved locally';
+  if(!el)return;
+  const backup=folder?.state;
+  const extra=backup?.error?'Backup paused':backup?.saving?'Backing up…':backup?.link?'Folder verified':'';
+  el.innerHTML=unsaved?'Not saved':busy?'Saving…':icon('check')+' Saved locally';
+  if(extra)el.innerHTML+=btn('page:backups',extra,'folderState'+(backup.error?' paused':''),false,
+    backup.error||'Automatic backup · '+backup.link.dir.name);
 }
 async function persist(){
   busy=true;status();
@@ -83,7 +89,20 @@ async function start(isDemo){
   if(first)w=L.workspace(demo);
   w.working??=null;w.packages??=demo?L.starterPackages():[];w.workbench??=null;w.packageTabs??=[];expanded.clear();differences=activeOnly=false;query='';packageOrigin=null;
   if(!extended&&!w.packages.length)w.packages=L.starterPackages();
-  S.validateRecords(w);if(first)await db.commit(w);draw();
+  S.validateRecords(w);if(first)await db.commit(w);
+  folder=null;
+  if(!extended&&navigator.locks){
+    const store=db;
+    // An empty, newly initialized workspace must never replace an older folder copy.
+    if(first&&await store.read('folder'))await store.setFolder(null);
+    folder=Folder.manager(store,demo?'Demo':'Local',status,()=>source);
+    db={...store,async commit(data,key){
+      await store.commit(data,key);
+      if(key===undefined)await folder.sync(data);
+    }};
+    await folder.sync(w);
+  }
+  draw();
 }
 function heading(title,sub,actions=''){
   return `<div class="heading"><div><h1>${title}</h1><p>${sub}</p></div><div class="tools">${actions}</div></div>`;
@@ -1027,10 +1046,41 @@ function trials(){
       warn(C.conflicts(v.settings).join(' · '))+editGroups(v.settings,null,'trial',['White balance','Picture Profile'])+
       '<div class="fields">'+each(C.bankKeys(bank),k=>control(k,v.settings,null,'trial'))+'</div>'+detail('Shooting and other color settings',editGroups(v.settings,null,'trial',C.groups.filter(g=>!['White balance','Picture Profile'].includes(g)))));
 }
+function folderPanel(){
+  if(extended)return '';
+  const {link,error}=folder?.state||{},space=demo?'Demo':'Local';
+  const supported=folder&&typeof window.showDirectoryPicker==='function';
+  const actions=link?btn('folderSync',error?'Reconnect and retry':'Back up now',error?'primary':'')+btn('folderOff','Disconnect'):
+    supported?btn('folderPick','Choose folder','primary'):'';
+  return '<section class="panel folderPanel"><div class="bar"><h2>Automatic folder backup</h2><div class="tools">'+actions+'</div></div>'+
+    (link?'<div class="folderFile">'+icon('file')+'<div><strong>'+esc(link.dir.name)+'</strong> / '+esc(link.name)+
+      '<small>Last verified '+esc(time(link.date))+' · '+space+' workspace</small></div></div>':
+      '<p>Save a copy of your '+space+' workspace outside the browser. Choose a dedicated folder on your computer, away from SD cards.</p>')+
+    (error?warn('Backup paused · '+error+' Your edits are still saved in this browser.'):
+      !supported?warn('Use desktop Chrome for automatic backups. Export workspace is still available.'):'')+
+    '<p>One unencrypted JSON file updates after changes to profiles, looks, drafts, preferences and memory snapshots. Demo and Local connect separately.</p>'+
+    '<small>To recover after clearing browser data, open the same workspace and choose Import archive. Select the JSON file and review the import before reconnecting.</small></section>';
+}
+async function selectFolder(){
+  let picked;
+  try{picked=await Folder.choose(source)}
+  catch(e){if(e.name==='AbortError')return;throw Error(Folder.message(e))}
+  const {dir,count}=picked;
+  dialog('Enable automatic backup?', '<p>Save the '+(demo?'Demo':'Local')+' workspace in <strong>'+esc(dir.name)+'</strong> after each change. Chrome may ask for permission to edit this folder.</p>'+
+    '<p>Only use a dedicated folder on your computer. Chrome cannot identify every removable drive. Never choose a folder on an SD card.</p>'+
+    (count?warn('This folder contains '+count+' existing backup'+(count===1?'':'s')+'. A new file will be created. To restore a previous workspace first, cancel and choose Import archive.'):'')+
+    '<p>The file is unencrypted. A synced folder may upload it through your storage provider.</p>',
+    count?'Start new backup':'Enable backup',async()=>{
+      busy=true;status();
+      try{await folder.enable(dir,w);close();toast('Folder backup verified')}
+      catch(e){throw Error(Folder.message(e))}
+      finally{busy=false;draw()}
+    });
+}
 function settings(){
   return heading('Settings','Workspace preferences stay on this computer.')+(extended?panel('Default Picture Profile names',
     '<p>Fallback labels for unpackaged profiles. Named packages and local copies retain their own labels.</p><div class="fields">'+each(C.banks,b=>label('PP'+b,input('name'+b,w.prefs.names[b-1],'data-name="'+b+'"')))+'</div>'):panel('Profile colors','<p>Select the circle beside a memory number or a package name in Picture Profiles. Package and shooting colors are independent. A saved profile keeps the same color everywhere you load it. Only the local workspace and its exports contain that color.</p>'))+
-    panel('Workspace',btn('workspace',demo?'Open personal workspace':'Open demo workspace')+btn('export','Export workspace')+btn('import','Import archive')+
+    folderPanel()+panel('Workspace',btn('workspace',demo?'Open personal workspace':'Open demo workspace')+btn('export','Export workspace')+btn('import','Import archive')+
       '<p>Chrome stores these spaces separately. Both start in simulation. Choose PRIVATE to read a card. Keep portable exports on your computer, away from camera media.</p>');
 }
 function registration(reason){
@@ -1045,7 +1095,7 @@ function help(){
     panel('Select a source','<p>Choose Select PRIVATE and open the PRIVATE folder on your card. Only CAMPRO01–04.DAT under SONY/SETTING/7M3N are read. Use Read in a column to load it into this local workspace. The folder stays connected across pages until you disconnect, switch workspace or reload. Physical writes are disabled.</p>')+
     panel('Rehearse with a simulated card','<p>Read loads one simulated memory. A single exact match across all modeled settings restores a saved name. Otherwise, save the loaded settings under a new name. Missing values are left alone.</p>'+
       '<p>Loaded means the column was read from that simulated memory. Current means every modeled setting matches. Review lists differences after a partial write. Editing a setting brings the actions back.</p><p>Write reviews one column against the simulation. Only verified changes are included. Check manual steps and the active bank before confirming. Backups retains the four original simulated files. No physical card, camera or photo is accessed.</p>')+
-    panel('Offline workspaces','<p>Demo and Local save separately in this browser. Export each before clearing site data. To apply an update, wait for Saved locally, close every manager tab and window, then reopen at the same address.</p>'+btn('workspace',demo?'Use Local workspace':'Explore demo')+btn('export','Export workspace'));
+    panel('Offline workspaces','<p>Demo and Local save separately in this browser. Under Backups choose a dedicated computer folder for each workspace or export each manually before clearing site data. Restore a folder copy with Import archive. To apply an update, wait for Saved locally, close every manager tab and window, then reopen at the same address.</p>'+btn('workspace',demo?'Use Local workspace':'Explore demo')+btn('export','Export workspace'));
   return heading('Help','The simulated reader only changes training data in this browser.')+
     panel('Your first set · Build '+buildID,'<p>Demo has examples. Local starts empty. Each saves separately on this computer. In Local, choose Start from scenario under M1, select Indoor Family, JPEG and a look. Save and assign to M1. Use A/S pair for M2, then save both as a set. Omitted slots stay untouched on load.</p>'+btn('workspace',demo?'Build my first set':'Explore examples')+btn('page:home','Memory Manager')+btn('export','Export workspace'))+
     panel('Quick start','<ol><li>Edit M1–M4 in the same row. Expand one section or choose Advanced for all controls. Orange values are local edits.</li><li>In Picture Profiles, name the ten banks and save a package. Pick that package and the active look separately in any column. Use the slot menu to save a modified copy.</li><li>Save or assign a shooting profile with its looks included by default. Uncheck the package option to keep the destination looks on assignment.</li><li>Save a set or make a new library version. Assignments stay pinned until you update them.</li><li>Connect demo, scan the imitation files and compare the differences. Review a simulated installation and its manual steps.</li><li>Use Backups to rehearse recovery. Export a workspace to keep a portable copy.</li></ol>')+
@@ -1399,9 +1449,9 @@ function historyEntry(h){
     detail('Technical report','<p>Backup '+esc(h.backup)+'</p><pre>'+esc(h.report)+'</pre>')+'</article>';
 }
 function backups(){
-  return heading('Backups','Stored locally in this Chrome profile. Clearing browser data removes this history.',
+  return heading('Backups','Manage workspace copies and simulated memory snapshots.',
     btn('export','Export workspace','primary')+btn('exportAll','Export all snapshots')+btn('import','Import archive'))+
-    panel('Simulation history',(w.recovery?'<h3>Interrupted · recorded progress</h3>'+checklist(w.recovery.plans,w.recovery.status):'')+
+    folderPanel()+panel('Simulation history',(w.recovery?'<h3>Interrupted · recorded progress</h3>'+checklist(w.recovery.plans,w.recovery.status):'')+
       (each([...w.history].reverse(),historyEntry)||'No simulated installations yet.'))+
     panel('Memory snapshots · '+w.backups.length,'<p>Each snapshot contains four simulated memories. Keep exports on your computer, away from camera media.</p>'+
       each([...w.backups].reverse(),b=>`<div class="bar itemline"><div>${esc(b.label)}<small>${esc(w.recovery?.backup===b.id?'Interrupted · review recovery':w.history.find(h=>h.backup===b.id)?.summary||'Snapshot · no linked history')} · All four slots</small><small>${time(b.date)} · ${b.id.slice(0,8)} · 18 KiB of memory data</small></div>
@@ -1647,6 +1697,12 @@ function handleClick(action){
   switch(a){
     case 'palette':return openPalette(arg);
     case 'tint':return chooseColor(arg,more);
+    case 'folderPick':return selectFolder();
+    case 'folderSync':
+      return folder.sync(w,true).then(()=>{draw();if(!folder.state.error&&folder.state.link)toast('Folder backup verified')});
+    case 'folderOff':
+      return dialog('Disconnect backup folder?', '<p>Automatic copies will stop. The existing file will stay on your computer and edits will still save in this browser.</p>',
+        'Disconnect',async()=>{await folder.disconnect();close();draw()});
     case 'pickSource':return pickSource();
     case 'dropSource':source=null;live=false;break;
     case 'packageTab':return openTab(arg);
@@ -1768,7 +1824,7 @@ function handleClick(action){
         const name=value('preferred');return change(null,x=>L.save(x,{name,bundle:find(w,trial().rid).bundle,source:'Variation · '+trial().name},v.settings));
       });
     }
-    case 'workspace':return dialog('Switch workspace','<p>Demo contains four example assignments. Personal starts empty. Switching disconnects any selected folder.</p>',demo?'Open personal workspace':'Open demo workspace',async()=>{close();await start(!demo)});
+    case 'workspace':return dialog('Switch workspace','<p>Demo contains four example assignments. Local starts empty. Switching disconnects the SD card source. Each workspace remembers its own backup folder.</p>',demo?'Open personal workspace':'Open demo workspace',async()=>{close();await start(!demo)});
     case 'connect':if(!extended)return live?dialog('Simulated reader',btn('scan','Rescan')+btn('disconnect','Disconnect')):connect();
       return live?dialog('Simulated reader',btn('scan','Rescan')+btn('disconnect','Disconnect')+btn('review','Review installation','',!!w.recovery)):connect();
     case 'scan':return scanDemo();
@@ -1920,7 +1976,7 @@ document.addEventListener('keydown',e=>{
     e.preventDefault();const dir=e.shiftKey?'redo':'undo';if(w[dir].length)enqueue(()=>handleClick(dir));
   }
 });
-window.addEventListener('beforeunload',e=>{if(unsaved||busy){e.preventDefault();e.returnValue=true}});
+window.addEventListener('beforeunload',e=>{if(unsaved||busy||folder?.state.saving){e.preventDefault();e.returnValue=true}});
 (async()=>{
   try{
     const preference=localStorage.getItem('workspace');

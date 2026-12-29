@@ -1,6 +1,6 @@
 # Use the desktop Profile Manager
 
-Run `node tools/build-manager.cjs` and `node tools/preview.cjs` from the repository root with Node 22 or later. Open http://127.0.0.1:47831/ in desktop Chrome. The manager starts with simulated memories. Physical writes and direct camera control are disabled.
+Run `node tools/build-manager.cjs` and `node tools/preview.cjs` from the repository root with Node 22 or later. Open http://127.0.0.1:47831/ in desktop Chrome. The manager starts with simulated memories. SD card writes and direct camera control are disabled.
 
 ## Read a memory folder
 
@@ -123,6 +123,20 @@ If the column has unsaved edits, choose **Save and read** or **Save and write** 
 - The library holds all ten banks. The simulation applies verified changes for the active bank and supported shooting settings. A successful readback can still require manual adjustments, including shutter speed. For that reason a later read may differ from the saved profile. Technical report shows the [mapping evidence](FORMAT.md), byte changes and hashes.
 - **Backups** keeps simulation history, export, import, recovery and same-slot restore. An interrupted simulation separates recorded progress from fresh observations. No automatic retry runs.
 
+## Automatic folder backup
+
+1. In desktop Chrome, select **Local workspace** for your own profiles. Demo has a separate connection. Open **Backups** or **Settings** and select **Choose folder**.
+2. Choose an empty, dedicated folder on your computer. Use a folder outside camera media. Chrome does not reliably identify the underlying drive. The app rejects known camera folders, folders overlapping a connected PRIVATE tree and folders containing anything except manager backup files and macOS .DS_Store metadata.
+3. Check the folder and workspace in the confirmation, then choose **Enable backup** and allow Chrome to edit the folder. If it already contains earlier copies, **Start new backup** creates a separate file. To recover old work first, cancel and use **Import archive**.
+4. Wait for **Folder verified**. The app keeps its browser database and maintains one unencrypted `A7III-Local-…json` or `A7III-Demo-…json` file per connection. A folder monitored by a sync service may be copied by that service. Check the filename and verification time under **Backups**. **Back up now** rechecks it.
+5. **Backup paused** means the folder copy may be out of date. Continue working in the browser, then use **Reconnect and retry** to catch up after a permission or storage problem. If the file was deleted, replaced or edited elsewhere, protect your current work with **Export workspace** before reviewing the other copy. **Disconnect** forgets the link and leaves the file in place.
+
+This file uses the full workspace export format. It includes profile revisions, saved packages and drafts, working memory settings, preferences, colors, sets, comparisons, simulated memory snapshots and their history. It excludes browser permissions, undo stacks, previous replacement safety copies, the live simulated card and in-progress transfer state. Changes update the same file, including manual snapshot removals. Use **Export workspace** for a separate point-in-time copy.
+
+### Recover a workspace
+
+After clearing site data or changing computers, open the intended workspace and use **Backups → Import archive** to select the verified JSON. Choose **Replace workspace** for a full recovery into a fresh workspace, or **Merge** to combine libraries and select assignments. Review before confirming. Reconnect automatic backups after recovery. A new connection never reuses another file. Chrome may ask for folder access again when the app reopens.
+
 ## Offline and existing workspaces
 
 Wait for **Offline ready** before going offline. After starting an updated local server, reload once, wait for **Saved locally**, close all manager tabs and installed windows, then reopen in the same browser at the same address. Check the build in the sidebar or Help. Keep site data intact.
@@ -133,4 +147,4 @@ Existing sets, comparisons, profile revisions and extended tools are retained be
 
 ## Tests
 
-Run `npm test` for the Node suites. With Playwright resolvable by Node and desktop Chrome installed, run `npm run test:chrome`. That command builds the default app and tests the viewer, offline behavior, resilience and the new column workflow. It then runs `npm run test:retained` against a separate in-memory preview of the hidden workflows. The second preview leaves the six default assets intact. No private camera data is needed.
+Run `npm test` for the Node suites. With Playwright resolvable by Node and desktop Chrome installed, run `npm run test:chrome`. That command builds the default app and tests the viewer, offline behavior, resilience and the new column workflow. It then runs `npm run test:retained` against a separate in-memory preview of the hidden workflows. The second preview leaves the six default assets intact. No private camera data is needed. The folder tests use a temporary disk directory with a test adapter and isolated Chrome file handles with a substituted picker. They exercise workspace recovery after clearing only the test origin. For a native dialog check, use a disposable computer folder and confirm that a change updates the file and Disconnect leaves it intact.

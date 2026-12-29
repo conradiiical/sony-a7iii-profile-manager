@@ -3,9 +3,19 @@ const assert=require('node:assert/strict'),M=require('../app/media'),C=require('
 const {connect}=require('../app/source');
 const {assets}=require('../tools/build-manager.cjs')();
 const js=assets['app.js'];
-assert.equal(js.match(/showDirectoryPicker\(/g)?.length,1);
-assert.ok(js.includes("showDirectoryPicker({mode:'read',id:'sony-private'})"));
-assert.doesNotMatch(js,/createWritable|requestPermission|removeEntry|showSaveFilePicker|showOpenFilePicker|navigator\.usb|\.move\(|create:\s*true/);
+// The compiled app has one isolated JSON backup writer. Keep every other writer out.
+const folder=require('node:fs').readFileSync(__dirname+'/../app/folder.js','utf8');
+assert.ok(js.includes(folder));
+const outside=js.replace(folder,'');
+assert.equal(outside.match(/showDirectoryPicker\(/g)?.length,1);
+assert.ok(outside.includes("showDirectoryPicker({mode:'read',id:'sony-private'})"));
+assert.doesNotMatch(outside,/createWritable|requestPermission|create:\s*true/);
+assert.doesNotMatch(js,/removeEntry|showSaveFilePicker|showOpenFilePicker|navigator\.usb|\.move\(|\.remove\(\{recursive/);
+for(const call of ['showDirectoryPicker','createWritable','requestPermission','create:true'])assert.equal(folder.split(call).length,2);
+assert.ok(folder.includes("showDirectoryPicker({mode:'read',id:'a7iii-backups',startIn:'documents'})"));
+assert.ok(folder.includes("file.createWritable({mode:'exclusive'})"));
+assert.ok(folder.includes("dir.getFileHandle(name,{create:true})"));
+assert.doesNotMatch(folder,/getDirectoryHandle|\.DAT|\.write\((?!text\))/i);
 function card(){
   const seen=[];
   const files=M.slots.map(n=>({name:M.filename(n),kind:'file',bytes:C.synthetic(n),
@@ -45,5 +55,5 @@ function card(){
     assert.deepEqual(Object.keys(selected.errors),['2']);
     await assert.rejects(selected.read(2));assert.deepEqual(await selected.read(4),C.synthetic(4));
   }
-  console.log('PRIVATE folder allowlist, four guarded reads, stale handles, corruption and no physical writer passed');
+  console.log('PRIVATE folder allowlist, four guarded reads, stale handles, corruption and isolated workspace JSON writer passed');
 })().catch(e=>{console.error(e);process.exitCode=1});

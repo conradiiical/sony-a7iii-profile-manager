@@ -1,0 +1,123 @@
+'use strict';
+// The only writable destination is a dedicated, separately selected workspace folder.
+// No caller supplies a filename, stream, bytes, card handle or arbitrary path.
+const {check,digest}=require('./media'),S=require('./storage');
+const pattern=/^A7III-(Local|Demo)-[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\.json$/;
+const camera=/^(PRIVATE|DCIM|MP_ROOT|MISC|AVCHD|BDMV|M4ROOT|SONY|SETTING|7M3N|AVF_INFO|[0-9]{3}[A-Z0-9_]{5}|CAMPRO.*)$/i;
+const access={mode:'readwrite'};
+const permission='Allow folder access to resume backups.';
+const conflict='The backup changed outside the app. Disconnect and import it or start a new backup.';
+async function inspect(dir){
+  check(dir?.kind==='directory'&&dir.name&&!camera.test(dir.name.trim()),'Choose a dedicated folder on your computer, away from camera media.');
+  let count=0;
+  for await(const [name,entry] of dir.entries()){
+    if(name==='.DS_Store'&&entry.kind==='file')continue;
+    check(entry.kind==='file'&&pattern.test(name),'Use an empty folder or one containing only Profile Manager backups.');
+    count++;
+  }
+  return count;
+}
+async function separate(dir,source){
+  check(!source||!await source.overlaps(dir),'Choose a folder outside the connected camera tree.');
+}
+async function choose(source){
+  const dir=await window.showDirectoryPicker({mode:'read',id:'a7iii-backups',startIn:'documents'});
+  const count=await inspect(dir);
+  await separate(dir,source);
+  return {dir,count};
+}
+async function grant(dir){
+  check(await dir.requestPermission(access)==='granted',permission);
+}
+function message(e){
+  if(e.name==='NotAllowedError'||e.name==='SecurityError')return permission;
+  if(e.name==='NotFoundError')return 'The folder or file is missing. Reconnect the drive or choose a new folder.';
+  if(e.name==='QuotaExceededError')return 'The drive is full. Free space and retry.';
+  return e.message||'Folder unavailable. Check access and retry.';
+}
+async function contents(file,name){
+  const data=await file.getFile();
+  check(data.name===name&&data.size<100000000,conflict);
+  return data.text();
+}
+async function update(link,space,w,fresh=false){
+  const {dir,name}=link;
+  check(pattern.exec(name)?.[1]===space,'Invalid backup destination.');
+  check(await dir.queryPermission(access)==='granted',permission);
+  await inspect(dir);
+  const archive=await S.archive(w),text=JSON.stringify(archive);
+  check(new Blob([text]).size<100000000,'Workspace exceeds the import size limit.');
+  let file;
+  if(fresh){
+    try{await dir.getFileHandle(name,{create:false});throw Error('File already exists. Choose the folder again.')}
+    catch(e){if(e.name!=='NotFoundError')throw e}
+    file=await dir.getFileHandle(name,{create:true});
+    check(file.kind==='file'&&file.name===name&&await contents(file,name)==='',conflict);
+  }else{
+    file=await dir.getFileHandle(name,{create:false});
+    check(file.kind==='file'&&file.name===name&&await file.isSameEntry(link.file),conflict);
+    const old=await contents(file,name);
+    if(old===text)return {...link,hash:await digest(old),date:new Date().toISOString()};
+    check(await digest(old)===link.hash,conflict);
+  }
+  const stream=await file.createWritable({mode:'exclusive'});
+  try{
+    await stream.write(text);
+    await stream.close();
+  }catch(e){try{await stream.abort()}catch{}throw e}
+  const saved=await contents(file,name);
+  check(saved===text,'Backup verification failed. Keep your browser data and try a new folder.');
+  await S.openArchive(JSON.parse(saved));
+  return {dir,name,file,hash:await digest(saved),date:new Date().toISOString()};
+}
+// Serialize folder updates across tabs. The browser commit always completes first.
+function manager(db,space,notify,source=()=>null){
+  const locked=fn=>navigator.locks.request('a7iii-folder-'+space,fn);
+  const state={link:null,error:'',saving:false};
+  async function current(w){
+    check((await db.read())?.version===w.version,'Workspace changed in another tab. Reload before continuing.');
+  }
+  async function enable(dir,w){
+    await inspect(dir);
+    await separate(dir,source());
+    await grant(dir);
+    await locked(async()=>{
+      await current(w);
+      check(!await db.read('folder'),'A folder is already linked. Reload to check it.');
+      const name='A7III-'+space+'-'+crypto.randomUUID()+'.json';
+      const link=await update({dir,name},space,w,true);
+      await db.setFolder(link);
+      state.link=link;state.error='';
+    });
+  }
+  async function sync(w,retry=false){
+    try{
+      if(retry){
+        await separate(state.link.dir,source());
+        await grant(state.link.dir);
+      }
+      await locked(async()=>{
+        state.link=await db.read('folder');
+        state.error='';
+        if(!state.link)return;
+        state.saving=true;notify();
+        await current(w);
+        await separate(state.link.dir,source());
+        const next=await update(state.link,space,w);
+        await db.setFolder(next);
+        state.link=next;
+      });
+    }catch(e){state.error=message(e)}
+    finally{state.saving=false;notify()}
+  }
+  async function disconnect(){
+    await locked(async()=>{
+      const saved=await db.read('folder');
+      check(!saved||saved.name===state.link?.name,'Folder changed in another tab. Reload before continuing.');
+      await db.setFolder(null);
+      state.link=null;state.error='';
+    });
+  }
+  return {state,enable,sync,disconnect};
+}
+module.exports={choose,manager,message};

@@ -471,3 +471,14 @@ dialog:has(.archiveItem),dialog:has(.archiveConfirm){max-width:min(94vw,500px)}
 .sheet td:has(>.advancedMark){position:relative;padding-left:25px}
 .sheet td>.advancedMark{position:absolute;left:7px;top:50%;transform:translateY(-50%)}
 .sheet tbody th:has(>div>.advancedMark){background:#1c222c}
+
+/* Browser state and the optional portable copy have independent status. */
+#status:has(.folderState){display:grid;grid-template-columns:auto auto;gap:0 5px}
+.folderState{grid-column:1/-1;min-height:18px;padding:0;border:0;background:none;color:#99dfbe;font-size:.75rem}
+.folderState.paused{color:#ffc17d}
+.folderPanel .bar{flex-wrap:wrap}
+.folderPanel p{max-width:96ch}
+.folderFile{display:flex;align-items:center;gap:12px;margin:16px 0;padding:12px 14px;background:#121419;border-radius:7px;color:#d9dee7}
+.folderFile .icon{color:#9fbbdb;flex:none;width:23px;height:23px}
+.folderFile small{margin-top:3px}
+.folderPanel .warn{color:#ffbd83}

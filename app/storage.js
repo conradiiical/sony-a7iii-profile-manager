@@ -316,7 +316,15 @@ async function openStore(name){
       tx.objectStore('local').delete(key);
     }
   }
-  return {read,commit,stage,close:()=>db.close()};
+  // Keep the private directory capability outside workspace exports and undo history.
+  function setFolder(link){
+    return new Promise((resolve,reject)=>{
+      const tx=db.transaction('local','readwrite',{durability:'strict'});
+      tx.oncomplete=resolve;tx.onabort=()=>reject(tx.error||Error('Could not remember the backup folder.'));
+      tx.objectStore('local').put(link,'folder');
+    });
+  }
+  return {read,commit,stage,setFolder,close:()=>db.close()};
 }
 async function safeguard(store,w){
   const backup=await archive(w),key='safety-'+id();
