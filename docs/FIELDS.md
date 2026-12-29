@@ -6,6 +6,8 @@ The optional automatic backup is a portable workspace JSON file stored separatel
 
 Bank checks apply to the active PP and any additional banks selected for review. Unselected PP values remain byte-identical at the destination. Package validation still covers all ten banks. Across 229 local files, 195 dormant PP9 warnings no longer block unrelated reviews. Four files retain independent review blockers. No new byte mappings or camera qualifications are implied.
 
+The read-only picker accepts `PRIVATE` or the observed `private` root. The nested path, DAT names and embedded filenames retain exact case checks. This affects folder recognition only.
+
 All offsets are zero-based hexadecimal from the beginning of the file. Values are decimal unless marked otherwise. We compare the region `0x0036–0x0FFF` inclusive to separate changes in shooting settings from changes elsewhere. This is a working comparison boundary. The first 54 bytes include the model, camera time, a `1.0` label, file name and varying bytes. The final 512 bytes at `0x1000–0x11FF` are reproducible additive checksums (see the [layout guide](FORMAT.md)). Preserve the complete file. The label alone does not establish firmware version.
 
 Across 228 archived files there are **210 distinct comparison regions and 345 byte positions that vary**. The field map covers 333 of these positions. A setting can use multiple positions, and a changing byte can be an automatically calculated value. Equal comparison regions do not imply identical whole files.

@@ -4,7 +4,9 @@ const {path,slots,filename,check,validate,original,digest}=require('./media');
 
 async function connect(root){
   let dir=root;
-  check(dir?.kind==='directory'&&dir.name===path[0],'Select the PRIVATE folder on the card.');
+  // Chrome on macOS returned lowercase for the selected root on an ExFAT card.
+  // Only the read-only picker accepts this alias. Keep all descendant checks exact.
+  check(dir?.kind==='directory'&&(dir.name===path[0]||dir.name==='private'),'Select the PRIVATE folder on the card.');
   for(const name of path.slice(1)){
     dir=await dir.getDirectoryHandle(name,{create:false});
     check(dir.kind==='directory'&&dir.name===name,'Expected '+path.join('/'));

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Recognize the lowercase `private` root returned by Chrome on macOS for read-only card selection. Keep exact child names, checksums and slot checks.
+
 - Start with the personal workspace and no selected card. Isolate the simulator in a test-only build. Keep physical installation and rollback disabled.
 - Add read-only slot and same-slot restore previews, verified four-file backups, original-file export and an explicit recheck. Restrict Gamma and Color Mode validation to selected banks during transfer review.
 - Exercise a separately excluded file writer with per-file authorization, backup proof, one-use confirmation, interrupted recovery and independent disposable fixture checks.

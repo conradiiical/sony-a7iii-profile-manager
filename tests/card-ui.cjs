@@ -35,7 +35,7 @@ const preview=require('../tools/preview.cjs');
             if(mode==='gone')throw new DOMException('Missing','NotFoundError');
             return {name:this.name,size:bytes.length,arrayBuffer:()=>Uint8Array.from(bytes).buffer};
           }}));
-        const dirs=['PRIVATE','SONY','SETTING','7M3N'].map((name,i)=>({kind:'directory',name,
+        const dirs=[mode==='normal'?'private':'PRIVATE','SONY','SETTING','7M3N'].map((name,i)=>({kind:'directory',name,
           requestPermission:deny,entries:deny,removeEntry:deny,resolve:async()=>null,
           getDirectoryHandle(k,o){if(o.create!==false||k!==dirs[i+1].name)return deny();return dirs[i+1]},
           getFileHandle(k,o){

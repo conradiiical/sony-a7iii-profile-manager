@@ -49,7 +49,17 @@ function card(){
   files[0].bytes[409]=1;M.seal(files[0].bytes);
   await assert.rejects(source.read(1),/changed/);
   files[1]=card().files[1];await assert.rejects(source.read(2),/changed/);
-  for(const name of ['DCIM','private','7M3N','root']){
+  const lower=card();lower.dirs[0].name='private';
+  const observed=await connect(lower.dirs[0]);
+  assert.deepEqual(observed.errors,{});
+  assert.deepEqual(lower.seen,[...M.path.slice(1),...M.slots.map(M.filename)]);
+  for(const n of M.slots)assert.deepEqual(await observed.read(n),C.synthetic(n));
+  for(const i of [1,2,3]){
+    const t=card();t.dirs[0].name='private';t.dirs[i].name=M.path[i].toLowerCase();
+    await assert.rejects(connect(t.dirs[0]),/Expected/);
+    assert.deepEqual(t.seen,M.path.slice(1,i+1));
+  }
+  for(const name of ['DCIM','Private','private/','private ','private-copy','prıvate','7M3N','root']){
     const t=card();t.dirs[0].name=name;await assert.rejects(connect(t.dirs[0]));assert.deepEqual(t.seen,[]);
   }
   for(const corrupt of [

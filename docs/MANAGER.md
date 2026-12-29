@@ -4,7 +4,7 @@ Run `node tools/build-manager.cjs` and `node tools/preview.cjs` from the reposit
 
 ## Read a memory folder
 
-1. In the top bar, choose **Select PRIVATE**. Select the card’s **PRIVATE** folder itself. The bar shows the relative location `PRIVATE/SONY/SETTING/7M3N` and **Read only** across pages. It cannot distinguish drives by absolute path. A copied folder with the same layout also works.
+1. In the top bar, choose **Select PRIVATE**. Select the card’s **PRIVATE** folder itself. On macOS, Chrome may display **private**. Check that it is on the intended card and allow viewing only. The manager accepts these two spellings only for the folder you select. It still checks every child name exactly. The bar shows the relative location `PRIVATE/SONY/SETTING/7M3N` and **Read only** across pages. It cannot distinguish drives by absolute path. A copied folder with the same layout also works.
 2. The manager opens only `CAMPRO01.DAT` through `CAMPRO04.DAT` at that location, without listing other contents. It checks each slot’s name, size, structure and checksums. A failed slot is unavailable. Successful slots can still be read. Cancelling or choosing the wrong folder leaves the prior source in place.
 3. In Memory Manager, use **Read** in M1 to load M1 into the working column. The app rechecks the file and its identity. If it changed, reconnect first. Only decoded settings enter the local draft. The app keeps file handles in memory for the session. The **Loaded** indicator reflects the last read, without watching for card changes.
 4. Disconnect with **×** or reload. This ends the session. Use Finder separately to eject the card. Physical writes and restores are unavailable.

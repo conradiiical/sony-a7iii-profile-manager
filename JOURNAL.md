@@ -265,3 +265,9 @@ An unrelated white balance preview hit a Gamma and Color Mode warning in an unus
 We compared 229 archived files with their own decoded settings and got identical bytes every time. All 57 complete sets also survived snapshot and archive verification. The release now starts disconnected. A photographer can compare a draft with a selected original, recheck all four files and export the originals.
 
 The separate test harness wrote one generated M4 in a temporary computer folder, checked neighboring files and restored the original bytes after a second backup. That exercise used a local test adapter. Chrome on a removable card may behave differently. Both the simulator and the candidate writer stay outside the release.
+
+## 29 December 2026 · A card that Chrome called private
+
+On the first disposable card, the reader saw `PRIVATE` and the browser returned `private`. The selection failed before any slot was read. A diagnostic build recorded the native handles and verified that every child directory and DAT name retained its expected spelling. Both exported snapshots matched the independent copies. The M4 preview changed one white balance value and its checksums. The before and after inventories matched.
+
+The manager now accepts the two observed root spellings on the read path only. We kept exact child and file checks and added browser coverage for lowercase selection. Physical writes remain disabled.
