@@ -11,9 +11,12 @@ page.on('request',r=>{if(r.url()!==url)errors.push(r.url())});
 await page.goto(url);
 await page.screenshot({path:path.join(__dirname,'../../../private/check.png')});
 const get=fn=>page.evaluate(fn);
-assert.equal(await get(()=>profiles.length),216);
-assert.deepEqual(await get(()=>profiles.slice(212).map(p=>[p.fields[8].value,p.fields[8].grade,p.fields[10].value])),[
- ['Flexible Spot: S','Supported','Auto'],['Flexible Spot: L','Tested','Shade'],
+assert.equal(await get(()=>profiles.length),220);
+assert.deepEqual(await get(()=>profiles.slice(216).map(p=>[p.fields[8].value,p.fields[8].grade,p.fields[10].value,p.fields[55].value])),[
+ ['Flexible Spot: S','Tested','Cloudy','3200, 2400'],['Flexible Spot: S','Tested','Cloudy','4700, 2400'],
+ ['Flexible Spot: S','Tested','Cloudy','4700, 1727'],['Flexible Spot: M','Tested','Cloudy','3200, 2400']]);
+assert.deepEqual(await get(()=>profiles.slice(212,216).map(p=>[p.fields[8].value,p.fields[8].grade,p.fields[10].value])),[
+ ['Flexible Spot: S','Tested','Auto'],['Flexible Spot: L','Tested','Shade'],
  ['Expand Flexible Spot','Tested','Custom 1'],['Zone','Tested','C.Temp./Filter']]);
 assert.deepEqual(await get(()=>[85,86,89,90,105,106].map(i=>profiles[215].fields[i].value)),['A3','M1','B1','M2','B2','G3']);
 assert.deepEqual(await get(()=>profiles.slice(208,212).map((p,i)=>{
@@ -33,11 +36,11 @@ assert.equal(await page.locator('tbody tr[id]').count(),4);
 await page.click('[data-set="Round 50"]');
 const info=await get(()=>profiles.map(p=>p.fields.map(f=>f.value)));
 assert.deepEqual(info.slice(16,20).map(a=>a[2]),['1/125 s','30 s','1/125 s','1/2 s']);
-assert.deepEqual(info.slice(4).map(a=>a[0][0]).join(''),'MMMMMMMMAAAAMASP'+'M'.repeat(196));
+assert.deepEqual(info.slice(4).map(a=>a[0][0]).join(''),'MMMMMMMMAAAAMASP'+'M'.repeat(200));
 assert.deepEqual(info.slice(12,16).map(a=>a.slice(4,7)),[['100','6400','1/125 s'],['400','6400','1/125 s'],['100','25600','1/125 s'],['100','6400','1/1000 s']]);
 assert.deepEqual(info.slice(4,8).map(a=>a[3]),['100','400','1600','6400']);
 assert.deepEqual(info.slice(16,20).map(a=>a[1]),['ƒ/4','ƒ/4','ƒ/2.8','ƒ/2.8']);
-assert.deepEqual(info.slice(0,4).map(a=>a[55]),[3800,3200,3800,3800].map(v=>[v,v,v].join(' / ')));
+assert.deepEqual(info.slice(0,4).map(a=>a[55]),[3800,3200,3800,3800].map(v=>v+', 2400'));
 assert.equal(await get(()=>profiles.slice(0,44).every(p=>p.fields[11].value==='5600 K' && p.fields[11].note.includes('inactive') && p.fields[11].grade==='Inferred')),true);
 assert.deepEqual(info.slice(200,204).map((a,i)=>[a[129],a[208+25*i],a[209+25*i]]),[
  ['PP4','ITU709(800%)','Black & White'],['PP5','HLG','709'],['PP6','HLG1','BT.2020'],['PP7','HLG3','709']]);
@@ -412,8 +415,8 @@ assert.deepEqual(info.slice(100,104).map(a=>a[10]),['Custom 1','Custom 2','Custo
 assert.deepEqual(info[103].slice(105,111),['B2','G3','A3','M2','B1','G2']);
 assert.equal(await get(()=>profiles.slice(100,104).every((p,i)=>{
  const [start,offset,a,g]=[[105,0x1af,'B2','G3'],[107,0x1b1,'A3','M2'],[109,0x1b3,'B1','G2'],[85,0x19b,'A3','M1']][i];
- return p.fields[10].grade==='Tested' && p.fields[55].grade==='Unknown' &&
- p.fields[55].value==='3200 / 3200 / 3200' && p.fields[11].note.includes('inactive') &&
+ return p.fields[10].grade==='Tested' && p.fields[55].grade==='Tested' &&
+ p.fields[55].value==='3200, 2400' && p.fields[11].note.includes('inactive') &&
  [a,g].every((v,k)=>{const f=p.fields[start+k];return f.value===v&&f.grade==='Tested'&&!f.note&&f.offsets[0]===offset+30*k}) &&
  p.bytes.slice(54,4096).every((v,j)=>(v!==profiles[i?99+i:98].bytes[54+j])===[0x197,offset,offset+30].includes(j+54));
 })),true);
@@ -606,7 +609,7 @@ await page.click('[data-set="Round 11"]');
 const temperatures=['3200 K','4500 K','5500 K','7500 K'];
 assert.deepEqual(info.slice(44,48).map(a=>a[11]),temperatures);
 assert.equal(await get(()=>profiles.slice(44,48).every(p=>p.fields[10].value==='C.Temp./Filter' &&
-  p.fields[11].grade==='Tested' && !p.fields[11].note && p.fields[55].value==='3200 / 3200 / 3200' &&
+  p.fields[11].grade==='Tested' && !p.fields[11].note && p.fields[55].value==='3200, 2400' &&
   p.bytes.slice(54,4096).every((v,i)=>(v!==profiles[40].bytes[i+54])===[0x197,0x1d5].includes(i+54)))),true);
 await page.selectOption('#filter','diff');
 assert.deepEqual(await page.locator('tbody td').allTextContents(),temperatures);
@@ -671,7 +674,7 @@ await page.selectOption('#filter','diff');
 assert.equal(await page.locator('tbody tr[id]').count(),1);
 assert.deepEqual(await page.locator('tbody td').allTextContents(),['AF-S','AF-A','AF-C','DMF']);
 assert.equal(await get(()=>profiles.slice(20,24).every(p=>p.bytes.slice(54,4096).every((v,i)=>i+54===0x2d2||profiles[20].bytes[i+54]===v))),true);
-for(const group of ['Originals','Round 1','Round 2','Round 3','Round 5','Round 6','Round 7','Round 8','Round 9','Round 10','Round 11','Round 12','Round 13','Round 14','Round 15','Round 16','Round 17','Round 18','Round 19','Round 20','Round 21','Round 22','Round 23','Round 24','Round 25','Round 26','Round 27','Round 28','Round 29','Round 30','Round 31','Round 32','Round 33','Round 34','Round 35','Round 36','Round 37','Round 38','Round 39','Round 40','Round 41','Round 42','Round 43','Round 44','Round 45','Round 46','Round 47','Round 48','Round 49','Round 50','Round 52','Round 53','Round 54','Round 4']){
+for(const group of ['Originals','Round 1','Round 2','Round 3','Round 5','Round 6','Round 7','Round 8','Round 9','Round 10','Round 11','Round 12','Round 13','Round 14','Round 15','Round 16','Round 17','Round 18','Round 19','Round 20','Round 21','Round 22','Round 23','Round 24','Round 25','Round 26','Round 27','Round 28','Round 29','Round 30','Round 31','Round 32','Round 33','Round 34','Round 35','Round 36','Round 37','Round 38','Round 39','Round 40','Round 41','Round 42','Round 43','Round 44','Round 45','Round 46','Round 47','Round 48','Round 49','Round 50','Round 52','Round 53','Round 54','Round 55','Round 4']){
  await page.click('[data-set="'+group+'"]');
  assert.equal(await page.locator('tbody tr[id]').count(),380);
  console.log(group,await page.innerText('#count'),await page.innerText('#summary'));
@@ -686,10 +689,10 @@ await page.selectOption('[aria-label="Profile 2"]','1');
 await page.click('#summary');assert(await page.locator('#bytes .delta').count()>0);
 await page.setInputFiles('#input',__filename);assert(await page.innerText('#msg'));
 await page.setInputFiles('#input',path.resolve(__dirname,'../../../../Sony A7 III - Round 3/PRIVATE/SONY/SETTING/7M3N/CAMPRO04.DAT'));
-await page.waitForFunction(()=>profiles.length===217);
-assert.equal(await page.locator('th select').last().inputValue(),'216');
-assert.equal(await get(()=>{const all=profiles.map(p=>p.bytes.slice(54,4096));return new Set(all.map(x=>x.join())).size}),199);
-assert.equal(await get(()=>Array.from({length:4096-54},(_,i)=>i+54).filter(i=>profiles.some(p=>p.bytes[i]!==profiles[0].bytes[i])).length),336);
+await page.waitForFunction(()=>profiles.length===221);
+assert.equal(await page.locator('th select').last().inputValue(),'220');
+assert.equal(await get(()=>{const all=profiles.map(p=>p.bytes.slice(54,4096));return new Set(all.map(x=>x.join())).size}),203);
+assert.equal(await get(()=>Array.from({length:4096-54},(_,i)=>i+54).filter(i=>profiles.some(p=>p.bytes[i]!==profiles[0].bytes[i])).length),342);
 assert.equal(await get(()=>profiles.every(p=>!p.issues.length)),true);
 await page.click('#compareEdit');
 assert.equal(await page.locator('th select').count(),2);

@@ -163,3 +163,9 @@ For two rounds, four bytes always agreed when the camera showed Flexible Spot M.
 The Small sample had 208 differences from its previous slot. The file resembled a much earlier setup, with Auto white balance and AF-S. We can read a likely Small and preserve it in the library. The next test needs a common baseline before we can trust that size for simulation.
 
 Testing that same sample exposed a second issue. A dormant PP9 combination prevented a local save even with Picture Profile Off. The manager now keeps it with a warning. Package and transfer checks still apply. Three isolated files matched offline reconstructions exactly, and the photographer confirmed the previously uncertain white balance readings on the camera.
+
+## 2026-12-29 · A temperature reading followed the joystick
+
+Three numbers in the early files looked like plausible white balance temperatures. When the photographer changed Kelvin, those numbers stayed put. Five joystick taps to the right finally changed all three from 3200 to 4700. Three taps up changed three neighboring values from 2400 to 1727. They were the coordinates of the focusing frame.
+
+The camera remembered the point through a power cycle. The photographer wanted to reuse a shooting profile without moving that point. The manager now treats three otherwise identical memories as one profile even when their focus points differ. The viewer keeps the raw evidence. The same experiment confirmed Small by comparing the two centered memories.

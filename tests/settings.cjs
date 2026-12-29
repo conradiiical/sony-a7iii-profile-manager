@@ -32,25 +32,43 @@ for(const [key,label] of [[11,'Zone'],[12,'Expand Flexible Spot'],[42,'Flexible 
   const s={...decoded.s,area:key},plan=B.review(large.output,1,s);
   C.verifySave(s);
   assert.deepEqual(plan.errors,[]);
-  assert.equal(plan.rows.area.state,key===40?'Manual':key===42?'Matched':'Change');
+  assert.equal(plan.rows.area.state,key===42?'Matched':'Change');
   const b=M.unpack(plan.output);
   assert.equal(b[477],1);
-  assert.deepEqual(sizes.map(i=>b[i]),Array(3).fill(key===4?1:2));
+  assert.deepEqual(sizes.map(i=>b[i]),Array(3).fill(key===40?0:key===4?1:2));
   if(key===40){
-    assert.equal(plan.output,large.output);
-    C.put(b,'area',s);M.seal(b);
-    assert.equal(B.review(M.pack(b),1,decoded.s).rows.area.state,'Manual');
+    assert.equal(B.review(plan.output,1,decoded.s).output,focusPlan.output);
   }
   const {file,s:read}=C.decoded(b,1);
   assert.equal(read.area,key);
   assert.equal(file.fields[8].value,label);
-  assert.equal(file.fields[8].grade,key===40?'Supported':'Tested');
+  assert.equal(file.fields[8].grade,'Tested');
 }
 const legacy=focused.slice();
 for(const at of [...sizes,3915])legacy[at]=0;
 assert.equal(C.decoded(M.seal(legacy),1).s.area,4);
+const upgrade=B.review(M.pack(legacy),1,{...decoded.s,area:40});
+assert.deepEqual(upgrade.errors,[]);
+assert.equal(C.decoded(M.unpack(upgrade.output),1).s.area,40);
 legacy[3900]=0;
 assert.equal(C.decoded(M.seal(legacy),1).s.area,40);
+// Coordinates must never become settings, affect matching or follow a size change.
+const moved=Buffer.from(focused);
+moved[3900]=moved[3915]=0;
+for(const i of [0x709,0x70f,0x715]){
+  moved.writeUInt16LE(4700,i);
+  moved.writeUInt16LE(1727,i+3);
+}
+const atPoint=C.decoded(M.seal(moved),1);
+assert.deepEqual(atPoint.s,decoded.s);
+assert.equal(atPoint.file.fields[55].value,'4700, 1727');
+assert.equal(atPoint.file.fields[55].grade,'Tested');
+const changed=B.review(M.pack(moved),1,{...decoded.s,area:40});
+assert.deepEqual(changed.errors,[]);
+assert.deepEqual(changed.changes.filter(([i])=>i>=54&&i<4096).map(([i])=>i),sizes);
+for(const i of atPoint.file.fields[55].offsets)assert.ok(!C.keys.some(k=>C.addresses(k).includes(i)));
+moved.writeUInt16LE(3200,0x709);
+assert.equal(C.decoded(M.seal(moved),1).file.fields[55].grade,'Unknown');
 for(const codes of [[0,1,0],[3,3,3]]){
   const b=focused.slice();
   sizes.forEach((i,k)=>b[i]=codes[k]);

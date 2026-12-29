@@ -156,7 +156,7 @@ function hexLine(row, a, b, mark, f = L.f) {
 
 'use strict';
 // Offsets apply only to the ILCE-7M3 layout in the tested research files.
-const ranges = {area:[0x1df,0x68f,0x697], size:[0x1f3,0x6a5,0x6a7], kelvin:[0x709,0x70f,0x715]};
+const ranges = {area:[0x1df,0x68f,0x697], size:[0x1f3,0x6a5,0x6a7], point:[0x709,0x70f,0x715]};
 const hex = n=>'0x'+n.toString(16).toUpperCase().padStart(4,'0');
 // Empirical checks for the 4,608-byte A7 III files. A match does not prove recall.
 function checkProfile(bytes){
@@ -216,14 +216,14 @@ function focusReading(bytes){
   const common=offsets=>offsets.every(i=>bytes[i]===bytes[offsets[0]])?bytes[offsets[0]]:null;
   const area=common(ranges.area),raw=common(ranges.size);
   // Older training cards left unused size bytes zeroed. Their only spot choice was M.
-  const legacy=raw===0&&bytes[3915]===0&&String.fromCharCode(...bytes.subarray(3900,3913))==='TRAINING ONLY';
-  const size=legacy?1:raw;
+  const legacyTraining=bytes[3915]===0&&String.fromCharCode(...bytes.subarray(3900,3913))==='TRAINING ONLY';
+  const size=legacyTraining&&raw===0?1:raw;
   const key=area===4?(spotKeys[size]??null):[1,2,11,12].includes(area)?area:null;
   const value=focusNames[key]??(area===null?'Mixed codes':area===4?'Unknown spot size':'Code '+area);
-  const grade=key===null?'Unknown':bytes[379]===1?'Inferred':key===40?'Supported':'Tested';
+  const grade=key===null?'Unknown':bytes[379]===1?'Inferred':'Tested';
   const note='Stored Flexible Spot size · '+(['S','M','L'][size]??'unknown')+
-    ' · 0x01DD is separate and unresolved ('+bytes[477]+')'+(key===40?' · Small awaits an isolated test':'');
-  return {key,value,grade,note,size};
+    ' · 0x01DD is separate and unresolved ('+bytes[477]+')';
+  return {key,value,grade,note,size,legacyTraining};
 }
 function parseProfile(bytes, expectedSlot) {
   const text = (pos,length)=>String.fromCharCode(...bytes.subarray(pos,pos+length));
@@ -312,10 +312,13 @@ function parseProfile(bytes, expectedSlot) {
         box===255 && bytes[0x256]===id?styleLock:'Stored · inactive');
     }
   }
-  // These three readings stayed constant when manual Kelvin changed in Round 11.
-  const temps=ranges.kelvin.map(u16);
-  field('Other stored data','Other temperature readings',ranges.kelvin.flatMap(i=>[i,i+1]),
-    temps.join(' / '),'Unknown','Role unverified');
+  // Round 55 identified three X/Y pairs. They are diagnostics only, outside manager settings.
+  const points=ranges.point.map(i=>u16(i)+', '+u16(i+3));
+  const samePoint=new Set(points).size===1;
+  const observed=['3200, 2400','4700, 2400','4700, 1727'].includes(points[0]);
+  field('Other stored data','Stored focus point (X, Y)',ranges.point.flatMap(i=>[i,i+1,i+3,i+4]),
+    samePoint?points[0]:'Mixed positions',!samePoint?'Unknown':observed?'Tested':'Inferred',
+    'Read only · raw coordinates may be inactive. Shooting profiles ignore position.');
   // Round 37: active HDR takes precedence over the DRO code.
   const levels={1:'Auto',2:'Lv1',3:'Lv2',4:'Lv3',5:'Lv4',6:'Lv5'};
   const hdrLevels={1:'Auto',3:'1.0 EV',5:'2.0 EV',7:'3.0 EV',9:'4.0 EV',11:'5.0 EV',13:'6.0 EV'};

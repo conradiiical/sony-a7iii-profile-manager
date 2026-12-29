@@ -23,7 +23,7 @@ The header starts on **Simulated SD card**. Use **Select PRIVATE** to read M1–
 
 Expand **White balance** to edit the stored shifts for all 15 presets independently. Amber/Blue uses half steps and Green/Magenta quarter steps. Local saves retain exact fractions. Rounds 52 and 53 confirmed [fractional values on six presets](docs/FIELDS.md#white-balance-precision). The nine other locations are inferred. The manager also recognizes Auto ISO maximum 16000 and all three Flexible Spot sizes. Re-read previously imported files to recover fractions missing from older drafts.
 
-Under **Focus & drive**, choose Wide, Zone, Center, Flexible Spot S/M/L or Expand Flexible Spot. Round 54 separated the active area from the stored size. Small can be saved locally and needs manual verification. The [field map](docs/FIELDS.md) explains which bytes are preserved. Rebuild with `npm run build` and reload the preview to see the new choices.
+Under **Focus & drive**, choose Wide, Zone, Center, Flexible Spot S/M/L or Expand Flexible Spot. Round 55 confirmed Small. All three sizes work in simulation. Shooting profiles ignore focus point position, and simulated transfers leave the destination coordinates untouched. The [field map](docs/FIELDS.md) explains which bytes are preserved. Rebuild with `npm run build` and reload the preview to see the new choices.
 
 Save checks the Sony checksums in a scratch file in memory, then verifies local storage by reading back the complete saved record. Unsaved edits can be saved or skipped before a transfer. **Loaded** and **Current** track simulated readback. **Review** lists settings that still differ. The standalone viewer remains read-only.
 
@@ -58,7 +58,7 @@ The parser throws on an unexpected layout. Always inspect `issues` for integrity
 - Run `node tests/decoder.cjs` with Node 22+ for the synthetic decoder suite.
 - With Playwright available to Node and desktop Chrome installed, run `node tests/viewer.cjs` to exercise the viewer offline.
 
-The historical [build.py](editor/web/a7iii/build.py) and [test.cjs](editor/web/a7iii/test.cjs) preserve the research workflow. They require the private 216-file archive, manifest and exact reference exports. The fixed-template Lamplight experiment depends on a specific M4 file. Its download function is excluded from the public viewer. Never install generated test data or publish an archive build. The original research files, photographs, machine paths and development credentials are excluded.
+The historical [build.py](editor/web/a7iii/build.py) and [test.cjs](editor/web/a7iii/test.cjs) preserve the research workflow. They require the private 220-file archive, manifest and exact reference exports. The fixed-template Lamplight experiment depends on a specific M4 file. Its download function is excluded from the public viewer. Never install generated test data or publish an archive build. The original research files, photographs, machine paths and development credentials are excluded.
 
 ## Contributing
 

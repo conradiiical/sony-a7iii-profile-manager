@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Confirm Flexible Spot S with an isolated size comparison. Allow all three sizes in simulation and preserve legacy training data.
+- Correct the former temperature label to stored focus coordinates in the viewer. Keep position out of profile settings and matching. Preserve destination coordinates in simulation.
+- Verify the private viewer against 220 backups. Physical writing remains disabled.
+
 - Separate the three active focus area bytes from the three Flexible Spot size bytes. Preserve `0x01DD`. Add Zone, Expand Flexible Spot and Large, with Small available locally pending verification.
 - Preserve inactive PP combinations during local shooting-profile saves with a warning. Keep active-look, package and transfer validation.
 - Extend private regression coverage to 216 backups. Confirm retained white balance adjustments on the camera. Physical writing stays disabled.

@@ -4,7 +4,7 @@ Shooting profile names, package and look names, and user-selected shooting profi
 
 All offsets are zero-based hexadecimal from the beginning of the file. Values are decimal unless marked otherwise. We compare the region `0x0036–0x0FFF` inclusive to separate changes in shooting settings from changes elsewhere. This is a working comparison boundary. The first 54 bytes include the model, camera time, a `1.0` label, file name and varying bytes. The final 512 bytes at `0x1000–0x11FF` are reproducible additive checksums (see the [layout guide](FORMAT.md)). Preserve the complete file. The label alone does not establish firmware version.
 
-Across 216 archived files there are **199 distinct comparison regions and 336 byte positions that vary**. A setting can use multiple positions, and a changing byte can be an automatically calculated value. Equal comparison regions do not imply identical whole files.
+Across 220 archived files there are **203 distinct comparison regions and 342 byte positions that vary**. A setting can use multiple positions, and a changing byte can be an automatically calculated value. Equal comparison regions do not imply identical whole files.
 
 The Save check uses a scratch buffer with the Sony timestamp check, settings checksum and all 256 trailer checks. Unmapped and unknown values do not establish camera behavior. A separate digest comparison covers local record integrity. The scratch buffer is discarded. A write uses the target slot and verifies its checksums independently.
 
@@ -51,7 +51,7 @@ Round 52 verified Auto A0.5, B1.5, G0.25 and M0.75 plus inactive Cloudy A2.5 and
 | ISO AUTO Min. SS | `0x049B` | 7 for 1/125 s, 10 for 1/1000 s. Code 6 likely 1/60 s | Tested except 6, Round 3 |
 | Focus mode | `0x02D2` | 2 AF-S, 4 AF-A, 3 AF-C, 6 DMF | Tested, Round 5 |
 | Active focus area | `0x01DF`, `0x068F`, `0x0697` | 1 Wide, 2 Center, 4 Flexible Spot, 11 Zone, 12 Expand Flexible Spot | Require three equal values. Round 54 isolates 11 and 12 for stills. Original M2 code 12 is an inference for a possible movie memory |
-| Flexible Spot size | `0x01F3`, `0x06A5`, `0x06A7` | 0 S (provisional), 1 M, 2 L | Require three equal values for area 4. Preserve size under other areas. Only M and L are eligible for simulated size changes |
+| Flexible Spot size | `0x01F3`, `0x06A5`, `0x06A7` | 0 S, 1 M, 2 L | Require three equal values for area 4. Preserve size under other areas. Round 55 M1 vs M4 isolates Small vs Medium. All three sizes qualify for simulation |
 | Separate value | `0x01DD` | 1, 4, 4, 4 in Round 54 | Raw reference only. Purpose unresolved. Preserve unchanged |
 | Drive | `0x018D` | 0 Single, 1 observed with Continuous Hi | Tested, Round 2. Other burst rates unresolved |
 | White balance mode | `0x0197` | 1 Auto, 2 Daylight, 3 Cloudy, 4 Shade, 5 Fluor. Cool White, 6 Fluor. Day White, 7 Fluor. Daylight, 8 Fluor. Warm White, 9 Incandescent, 10 Flash, 11 Custom 1, 12 Custom 2, 13 Custom 3, 14 C.Temp./Filter, 18 Underwater Auto | Tested, Rounds 2, 6, 11, 20, 21, 24 and 25 |
@@ -60,7 +60,8 @@ Round 52 verified Auto A0.5, B1.5, G0.25 and M0.75 plus inactive Cloudy A2.5 and
 | Manual Kelvin | `0x01D5` | Byte × 100 K, selected when WB is 14 | Tested 3200, 4000, 4500, 5000, 5500, 6000, 7000 and 7500 K in Rounds 11 and 13. Other temperatures inferred |
 | Kelvin Amber–Blue | `0x01B5` | 0 centered, +1…+3 amber, −1…−3 blue | Tested in Kelvin mode, Rounds 11–13 |
 | Kelvin Green–Magenta | `0x01D3` | 0 centered, −1…−3 green, +1…+3 magenta | Tested in Kelvin mode, Rounds 11–13 |
-| Other temperature readings | `0x0709`, `0x070F`, `0x0715` | Three little-endian 16-bit readings of 3800 or 3200 K | Original values confirmed by user. Role of each copy unknown |
+| Stored focus X | `0x0709`, `0x070F`, `0x0715` | 3200 at center, 4700 after five taps right | Three unsigned little-endian 16-bit readings. Round 55 corrects the former temperature label |
+| Stored focus Y | `0x070C`, `0x0712`, `0x0718` | 2400 at center, 1727 after three taps up | Same encoding. Raw coordinates are viewer diagnostics only. No position control, profile matching or transfer |
 | Metering | `0x01D9` | 1 Multi, 3 Center | Pattern, Round 1 |
 | Still file format | `0x0200` | 0 JPEG, 1 RAW, 2 RAW+JPEG | Tested in Rounds 28–29 |
 | RAW file type | `0x0685` | 0 Compressed, 1 Uncompressed | Round 29, recall verified in all four slots. Stored when JPEG only |
