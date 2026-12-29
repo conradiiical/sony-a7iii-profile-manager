@@ -305,6 +305,18 @@ function storedReason(k,s){
   if(k==='manualCrop'&&s.crop)return 'Stored manual crop';
   return C.locked(k,s);
 }
+function unavailableChoice(k,v,s){
+  return k==='dr'&&v===2&&(s.format!==0||!!s.pp||s.drive!==0)||
+    k==='effect'&&v===10&&s.drive!==0||k==='drive'&&v>0&&(s.dr===2||s.effect===10);
+}
+// Basic follows the active camera settings even when Advanced editing is unlocked.
+function basicAvailable(k,s){
+  const key=k==='package'?'pp':rowKey(k,s);
+  const field=C.fields[key];
+  if(!field||storedReason(key,s))return false;
+  return Object.keys(field.options).some(v=>+v!==s[key]&&!unavailableChoice(key,+v,s));
+}
+const unavailable='<td class="vacant" aria-label="Unavailable"></td>';
 function editorLock(k,s,ctx){
   if(extended||!ctx.startsWith('cell'))return C.locked(k,s);
   const i=storedSection(k);
@@ -338,7 +350,10 @@ function inactiveToggle(i){
 function styleSelector(n,s,d,open){
   const selected=C.styleChoice(s),base=P.base(rev(d),d),changed=selected!==C.styleChoice(base);
   const options=C.fields.style.order.map(id=>['style'+id,fmt('style',id)]);
-  for(let i=0;i<6;i++)options.push(['box'+i,'Box '+(i+1)+' · '+fmt('style',s['base'+i]),s['base'+i]==null]);
+  for(let i=0;i<6;i++){
+    const base=s['base'+i];
+    if(open||base!=null||selected==='box'+i)options.push(['box'+i,'Box '+(i+1)+' · '+fmt('style',base),base==null]);
+  }
   if(!selected)options.unshift(['','Unknown · check camera',true]);
   const reason=C.locked('box',s);
   const target=s.effect?'effect':'pp';
@@ -350,14 +365,18 @@ function styleSelector(n,s,d,open){
 }
 function styleRows(open,states,ds){
   const row=(title,cell,marker='')=>'<tr><th scope="row"><div><span>'+esc(title)+'</span>'+marker+'</div></th>'+each(slots,n=>ds[n]?cell(n,states[n-1],ds[n]):'<td class="vacant">—</td>')+'</tr>';
-  let html=row('Creative Style',(n,s,d)=>'<td>'+styleSelector(n,s,d,open)+'</td>');
+  const canSelect=s=>basicAvailable('box',s);
+  if(!open&&!states.some(s=>s&&canSelect(s)))return '';
+  const selector=visibility(open,states,canSelect);
+  let html=row('Creative Style',(n,s,d)=>!open&&!canSelect(s)?unavailable:
+    '<td>'+selector.cell(n)+styleSelector(n,s,d,open)+'</td>',selector.header);
   function settingsRow(title,key){
     const ks=states.map(s=>s&&key(s));
     if(!ks.some(k=>C.fields[k]))return '';
     const level=visibility(open,states,s=>!storedReason(key(s),s));
     return row(title,(n,s,d)=>{
       const k=ks[n-1];
-      if(!C.fields[k])return '<td class="vacant">—</td>';
+      if(!C.fields[k])return unavailable;
       const active=open&&!storedReason(k,s);
       return '<td class="'+(active?'activeStyle':editorLock(k,s,'cell'+n)?'inactive':'')+'">'+
         level.cell(n)+control(k,s,d,'cell'+n,true)+(active?'<small>Active</small>':'')+'</td>';
@@ -369,7 +388,7 @@ function styleRows(open,states,ds){
       html+=settingsRow(C.fields[k].label,()=>k);
     }
   }else{
-    const current=s=>s.pp||s.effect?'':C.styleChoice(s);
+    const current=s=>canSelect(s)?C.styleChoice(s):'';
     html+=settingsRow('Base style',s=>current(s).startsWith('box')?'base'+s.box:null);
     for(const [i,title] of ['Contrast','Saturation','Sharpness'].entries()){
       html+=settingsRow(title,s=>{
@@ -395,7 +414,7 @@ function home(){
     });
     return new Set(values).size>1;
   }
-  function line(k,level){
+  function line(k,level,basicOnly=false){
     const varies=different(k);
     if(differences&&!varies&&k!=='assign')return '';
     const f=C.fields[k],title=labels[k]||(f.bank?C.parameters[f.i][0]:f.label);
@@ -404,6 +423,7 @@ function home(){
       const s=states[n-1],d=ds[n],r=rev(d);
       if(k==='assign')return '<td>'+(s?select('assign'+n,[[r.id,revLabel(r)],...currentProfiles().filter(x=>x.id!==r.id).map(x=>[x.id,revLabel(x)]),['choose','All revisions…']],r.id,'data-assign="'+n+'" aria-label="M'+n+' shooting profile"'):emptySlot(n))+'</td>';
       if(!s)return '<td class="vacant">—</td>';
+      if(basicOnly&&!basicAvailable(k,s))return unavailable;
       if(k==='package')return '<td>'+packageSelect(n,packageOf(d))+'</td>';
       const key=rowKey(k,s),reason=C.fields[key]&&editorLock(key,s,'cell'+n);
       const mp=k==='size'&&s.crop?C.mp({...s,crop:0,manualCrop:0})+' MP full · '+C.mp({...s,crop:0,manualCrop:1})+' MP APS-C':'';
@@ -411,7 +431,7 @@ function home(){
       const activeWB=preset&&preset===s.wb;
       const i=C.fields[key]&&storedSection(key);
       const activeOption=!extended&&i!=null&&editInactive.has(i)&&!storedReason(key,s);
-      return '<td class="'+(activeWB?'activeWB':activeOption?'activeOption':reason?'inactive':'')+'">'+(level?.cell?.(n)||'')+(C.fields[key]?control(key,s,d,'cell'+n,true):'—')+
+      return '<td class="'+(activeWB?'activeWB':activeOption?'activeOption':reason?'inactive':'')+'">'+(level?.cell?.(n)||'')+(C.fields[key]?control(key,s,d,'cell'+n,true,basicOnly):'—')+
         (activeWB?'<small class="wbActive">Active</small>':'')+(extended&&k==='pp'?quickLooks(n,s,r,packageOf(d)):'')+(mp?'<small>'+mp+'</small>':'')+(k==='format'&&d.exception?'<small>Temporary · JPEG only</small>':'')+'</td>';
     })}</tr>`;
   }
@@ -420,11 +440,13 @@ function home(){
     const open=!fixed&&(expanded.has(i)||!!query);
     const band=extended?'':sectionBand(i,open);
     if(!extended&&i===5)return band+styleRows(open,states,ds);
+    const basicOnly=!extended&&!open;
     const wbExpanded=i===3&&open;
     const keys=wbExpanded?sectionKeys(i):fixed?basic:[...basic,...sectionKeys(i).filter(k=>!basic.includes(k))];
     const shown=k=>{
       const f=C.fields[k];
       if(!open&&!basic.includes(k))return false;
+      if(basicOnly&&!filled.some(n=>basicAvailable(k,states[n-1])))return false;
       if(activeOnly&&!filled.some(n=>{
         const s=states[n-1],key=rowKey(k,s);
         return !C.fields[key]||(!C.locked(key,s)&&(!f?.bank||s.pp===f.bank));
@@ -436,8 +458,10 @@ function home(){
     };
     const visible=keys.filter(shown),changed=keys.filter(different);
     const hidden=changed.filter(k=>!visible.includes(k)&&!(C.fields[k]?.wb&&visible.includes(k.slice(0,2))&&filled.every(n=>states[n-1].wb===C.fields[k].wb)));
-    let contents=each(visible.filter(k=>!C.fields[k]?.bank),k=>
-      line(k,visibility(open,states,C.fields[k]?.wb?s=>s.wb===C.fields[k].wb:basic.includes(k))));
+    let contents=each(visible.filter(k=>!C.fields[k]?.bank),k=>{
+      const inBasic=filled.length?s=>basic.some(b=>rowKey(b,s)===k)&&basicAvailable(k,s):basic.includes(k);
+      return line(k,visibility(open,states,inBasic),basicOnly);
+    });
     if(i===4&&open)contents+=each(C.banks,b=>{
       const ks=visible.filter(k=>C.fields[k]?.bank===b);
       if(!ks.length)return '';
@@ -445,7 +469,7 @@ function home(){
       const labelsDiffer=new Set(filled.map(n=>ppTitle(b,packageOf(ds[n]),states[n-1],true))).size>1;
       return params||labelsDiffer?'<tr class="subbank"><th>PP'+b+'</th>'+each(slots,n=>'<td>'+(ds[n]?btn('rename:'+n+':'+b,esc(ppTitle(b,packageOf(ds[n]),states[n-1],true))+' ✎','link'):'—')+'</td>')+'</tr>'+params:'';
     });
-    if(query&&!contents)return '';
+    if((query||fixed)&&!contents)return '';
     if(wbExpanded&&!extended)contents='<tr class="wbNote"><th>Stored presets</th><td colspan="4">Check Edit inactive settings to adjust other presets without changing white balance. Amber / Blue steps by 0.5 and Green / Magenta by 0.25. All shifts save locally. Simulated writes use camera-tested values only.</td></tr>'+contents;
     if(!extended)return band+contents;
     const count=hidden.length?btn('reveal:'+i,hidden.length+' hidden difference'+(hidden.length===1?'':'s'),'link'):'';
@@ -708,13 +732,13 @@ function packageAction(a,n,more){
     }
   }
 }
-function control(k,s,d,ctx,compact=false){
+function control(k,s,d,ctx,compact=false,basicOnly=false){
   const f=C.fields[k],reason=editorLock(k,s,ctx),over=d&&Object.hasOwn(d.over,k),base=d&&P.base(rev(d),d)[k];
   const owner=d?packageOf(d):ctx==='studio'?w.studio.bundle:ctx==='package'?bench():ctx==='trial'?find(w,trial().rid)?.bundle:null;
   const id=ctx+'-'+k,caption=esc(keyName(k)),manual=!B.eligible(k,s[k])||f.bank;
   const sizes=v=>C.mp({...s,size:v,crop:0,manualCrop:0})+' MP full frame · '+C.mp({...s,size:v,crop:0,manualCrop:1})+' MP APS-C';
   const pairs=(f.order||Object.keys(f.options).map(Number).sort((a,b)=>a-b)).map(v=>[v,k==='pp'?ppTitle(v,owner,s,extended||!ctx.startsWith('cell')):k==='size'?fmt(k,v)+' · '+(s.crop?'Auto':C.mp({...s,size:v})+' MP'):fmt(k,v),
-    k==='dr'&&v===2&&(s.format!==0||!!s.pp||s.drive!==0)||k==='effect'&&v===10&&s.drive!==0||k==='drive'&&v>0&&(s.dr===2||s.effect===10)]);
+    unavailableChoice(k,v,s)]).filter(([v,,disabled])=>!basicOnly||!disabled||s[k]===v);
   if(s[k]==null)pairs.unshift(['',missing(k),true]);
   const stored=!extended&&ctx.startsWith('cell')&&expanded.has(storedSection(k))&&storedReason(k,s);
   const why=stored&&C.monochrome(k,s)?'Saturation unavailable for monochrome styles':
@@ -880,7 +904,7 @@ function registration(reason){
 function help(){
   if(!extended)return heading('Help','Profile Manager · Build '+buildID)+
     panel('Create a profile','<p>Choose a saved shooting profile or select New profile in any column. Set the camera options, then use Save profile at the bottom. New profiles start in aperture priority with JPEG and the factory looks switched off. A color swatch identifies your profile across columns. Colors are saved locally and travel with your workspace export.</p>'+
-      '<p>Choose Basic or Advanced in a section. A blue + marks a setting that only appears in Advanced. A + in one memory applies to that column. Choose Edit inactive settings to adjust stored alternatives. All basic and All advanced switch all sections together.</p>'+
+      '<p>Basic shows only settings you can change in each memory. Blank cells keep the columns aligned. Choose Advanced in a section to see stored values. A blue + marks a setting that only appears in Advanced. A + in one memory applies to that column. Choose Edit inactive settings to adjust stored alternatives. All basic and All advanced switch all sections together.</p>'+
       '<p>The app keeps your working changes locally as you edit. Save profile updates the library. Saving checks the Sony file structure in memory and verifies the saved record against local storage. The final slot is checked again at write time. These checks do not test camera recall. Other columns keep their own settings until you select the saved profile again. Undo can recover a replaced draft.</p>')+
     panel('Choose a look','<p>Each Picture Profiles tab has its own color and ten looks. Use + for factory values or Create a copy for an independent tab. Copy parameters under a PP, then paste into one or more columns on any tab. The pasted name gets a copy number. Clear copy ends paste mode. Drafts stay with each tab. Choose Save, then pick it in Memory Manager and choose an active look, or Off. Package changes preserve the active number, exposure and white balance. Existing profiles keep their saved looks until you select a package again.</p>')+
     panel('Select a source','<p>Choose Select PRIVATE and open the PRIVATE folder on your card. Only CAMPRO01–04.DAT under SONY/SETTING/7M3N are read. Use Read in a column to load it into this local workspace. The folder stays connected across pages until you disconnect, switch workspace or reload. Physical writes are disabled.</p>')+

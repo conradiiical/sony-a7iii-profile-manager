@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- Show metering mode, RAW file type, aspect ratio and white balance temperature in Basic. Keep inactive values and the existing Advanced editing rules.
+- Show metering mode, RAW file type, aspect ratio and white balance temperature in Basic. Hide unavailable settings and choices per memory in Basic. Keep stored values and mark the affected cells in Advanced.
 
 - Paste a numbered copy of the look name with all 25 parameters. Undo restores the prior name and values together.
 - Select Basic or Advanced separately in each expandable section. Blue plus signs identify advanced-only rows or individual cells. Keep the two page-wide shortcuts.

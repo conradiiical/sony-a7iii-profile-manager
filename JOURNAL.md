@@ -202,4 +202,8 @@ A similar question came up in Memory Manager. Which rows disappear when the phot
 
 ## 2026-12-29 · Moving four controls into Basic
 
-The next review put metering mode, RAW file type, aspect ratio and white balance temperature on the short list. A photographer can now choose Spot without opening every exposure setting. Its size and point stay in Advanced. Kelvin stays visible when another white balance preset is active, so the photographer can check the value before switching.
+The next review put metering mode, RAW file type, aspect ratio and white balance temperature on the short list. A photographer can now choose Spot without opening every exposure setting. Its size and point stay in Advanced. Kelvin appears under Temperature / Filter. Other white balance presets keep the value in the background.
+
+## 2026-12-29 · One row, four different shooting modes
+
+An aperture-priority memory can sit right beside a shutter-priority memory. Basic now leaves a blank cell where the photographer cannot change that setting. When all four memories use Auto white balance, the entire Temperature row disappears. In a browser test we changed a single memory to Temperature / Filter, set Kelvin, switched away and came back. The value returned in the same column. Advanced still shows the stored values.

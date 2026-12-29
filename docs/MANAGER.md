@@ -15,7 +15,7 @@ Each column is one memory, M1 through M4. The header stays in view as you scroll
 
 1. Choose **New profile** under M1. The starting settings include aperture priority, f/4, JPEG and PP Off. Or select a saved profile from the dropdown. The colored dot beside each name matches its profile color.
 2. Select the circle beside M1 to give the profile a color. The other columns show the same color whenever they load that profile. Color changes on a named profile are saved immediately. On an unnamed draft the color stays with the draft until you name it.
-3. Change shooting settings directly in the column. Choose **Basic** or **Advanced** in the section header. A question mark explains a disabled field and takes you to its controlling setting. A conflict must be resolved before saving or simulating a write.
+3. Change shooting settings directly in the column. Choose **Basic** or **Advanced** in the section header. In Advanced, a question mark explains a disabled field and takes you to its controlling setting. A conflict must be resolved before saving or simulating a write.
 4. Under **Picture Profile**, choose a package and an active look, or Off. Selecting a different package keeps the same active number, exposure and white balance. Look parameters are edited separately.
 5. Scroll to **Save profile**. Enter a name for a new profile. For a named profile this updates the saved settings. A second column using the previous save keeps its own settings until you choose the updated profile there. If you save an older copy, the app asks before replacing newer work.
 
@@ -23,7 +23,7 @@ Each column is one memory, M1 through M4. The header stays in view as you scroll
 
 ### Choose how much to display
 
-Each expandable section has its own **Basic** and **Advanced** buttons. Select Advanced in Exposure to see metering without expanding the rest. A blue **+** by a row means the setting is only visible in Advanced. In White balance and Creative Style, different columns can have different active presets. A **+** inside an individual cell applies to that memory alone. Unmarked settings remain visible in Basic.
+Each expandable section has its own **Basic** and **Advanced** buttons. Select Advanced in Exposure to see Spot metering size without expanding the rest. Basic shows only settings you can change in each memory. Incompatible choices disappear from the menus. A control with no alternative disappears too. Blank cells keep the four columns aligned. If no memory can use a row, it disappears until a setting changes. A blue **+** by a row means the setting is only visible in Advanced. Different columns may use different formats, shooting modes or presets. A **+** inside an individual cell applies to that memory alone. Unmarked settings remain visible in Basic.
 
 **All basic** and **All advanced** change the entire page. Both views keep Picture Profile limited to the package and active look. Use the separate Picture Profiles editor for the ten looks.
 
@@ -41,11 +41,11 @@ Exposure, Image quality, White balance, Creative Style, DRO / Auto HDR and Pictu
 
 ### Image quality
 
-In Basic, choose **RAW file type** for RAW or RAW + JPEG. JPEG alone keeps the saved RAW type visible and inactive. Choose **Aspect ratio** to switch between 3:2 and 16:9. The JPEG size display follows the ratio.
+In Basic, choose **RAW file type** for RAW or RAW + JPEG. JPEG alone hides the saved RAW type. RAW alone hides JPEG quality and size. Choose **Aspect ratio** to switch between 3:2 and 16:9. The JPEG size display follows the ratio.
 
 ### Stored white balance
 
-In Basic, choose **Temperature / Filter** for white balance to edit **Temperature** in Kelvin. Other presets leave the stored temperature visible and inactive. Choose **Advanced** in **White balance**, then check **Edit inactive settings** in White balance to change the other presets without activating them. For example, keep Auto selected, set Cloudy to A2.5 and G1.75, then save. Switching to Cloudy later brings up those shifts. **Active** marks the settings in effect for each column.
+In Basic, choose **Temperature / Filter** for white balance to edit **Temperature** in Kelvin. Other presets hide Temperature and preserve its value. Choose **Advanced** in **White balance**, then check **Edit inactive settings** in White balance to change the other presets without activating them. For example, keep Auto selected, set Cloudy to A2.5 and G1.75, then save. Switching to Cloudy later brings up those shifts. **Active** marks the settings in effect for each column.
 
 Both axes run from 0 to 7 in each direction. Amber/Blue changes by 0.5 and Green/Magenta by 0.25. A local save preserves exact values. The simulation can apply the [14 fractional values confirmed in Rounds 52 and 53](FIELDS.md#white-balance-precision) on their tested axes. A2.5 on Cloudy qualifies. G1.75 there still requires manual review. Unknown readings stay unspecified. To check the confirmed combination, use Cloudy A2.5 and G1.5 while Auto is selected.
 

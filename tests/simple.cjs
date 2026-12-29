@@ -38,21 +38,30 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),prev
         assert.ok(await button.evaluate(el=>el.scrollWidth<=el.clientWidth),label);
       }
     }
-    const basicControls=async()=>{
+    const basicControls=async(advanced=false)=>{
       for(const k of ['meter','raw','aspect','kelvin']){
         const controls=p.locator('.sheet [data-field="'+k+'"]');
+        if(!advanced&&k==='kelvin'){
+          assert.equal(await controls.count(),0);
+          assert.equal(await p.getByRole('rowheader',{name:'Temperature',exact:true}).count(),0);
+          continue;
+        }
         assert.equal(await controls.count(),4,k);
         for(let n=1;n<=4;n++)assert.equal(await p.locator('#cell'+n+'-'+k).count(),1);
-        assert.equal(await controls.first().locator('xpath=ancestor::tr').locator('.advancedMark').count(),0);
+        assert.equal(await controls.first().locator('xpath=ancestor::tr').locator('.advancedMark').count(),k==='kelvin'?1:0);
       }
     };
     await basicControls();
-    assert.ok(await p.isDisabled('#cell1-kelvin'));
+    assert.equal(await p.locator('.sheet tbody select:disabled,#cell1-shutter,#cell3-aperture').count(),0);
+    assert.ok(await p.isEnabled('#cell3-shutter'));
     await pick('cell1-meter',4);
     await pick('cell1-raw',1);await pick('cell1-aspect',2);
     await pick('cell1-wb',14);await pick('cell1-kelvin',62);
-    await pick('cell1-format',0);assert.ok(await p.isDisabled('#cell1-raw'));
-    await pick('cell1-wb',1);assert.ok(await p.isDisabled('#cell1-kelvin'));
+    assert.equal(await p.locator('tr:has(#cell1-kelvin) td[aria-label="Unavailable"]:empty').count(),3);
+    await pick('cell1-format',0);assert.equal(await p.locator('#cell1-raw').count(),0);
+    assert.equal(await p.locator('.sheet [data-field="raw"]').count(),3);
+    await pick('cell1-format',1);assert.equal(await p.locator('#cell1-quality,#cell1-size').count(),0);
+    await pick('cell1-wb',1);assert.equal(await p.locator('#cell1-kelvin').count(),0);
     await pick('cell1-format',2);await pick('cell1-wb',14);
     assert.equal(await p.inputValue('#cell1-kelvin'),'62');
     assert.equal(await p.inputValue('#cell1-raw'),'1');
@@ -64,6 +73,8 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),prev
     assert.equal(await p.locator('.advancedMark,.inactiveToggle').count(),0);
     await act('sectionAdvanced:0');
     assert.ok(await p.isVisible('#inactive0'));
+    assert.equal(await p.locator('td:has(#cell1-shutter)>.advancedMark').count(),1);
+    assert.equal(await p.locator('td:has(#cell3-shutter)>.advancedMark').count(),0);
     assert.equal(await p.locator('#inactive3,#cell1-eyePriority').count(),0);
     assert.equal(await p.locator('#cell1-high').locator('xpath=ancestor::tr/th//span[@class="advancedMark"]').count(),1);
     assert.equal(await p.locator('#cell1-mode').locator('xpath=ancestor::tr/th//span[@class="advancedMark"]').count(),0);
@@ -79,7 +90,8 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),prev
     if(process.env.MANAGER_CAPTURE)await p.screenshot({path:process.env.MANAGER_CAPTURE+'section.png'});
     await act('sectionBasic:0');await act('sectionAdvanced:0');
     assert.ok(!await p.isChecked('#inactive0'));
-    await act('advancedAll');await basicControls();
+    await act('advancedAll');await basicControls(true);
+    assert.ok(await p.isDisabled('#cell1-kelvin'));
     await p.check('#inactive3');await wait();assert.ok(await p.isEnabled('#cell1-kelvin'));
     await pick('cell1-kelvin',55);assert.equal(await p.inputValue('#cell1-wb'),'1');
     assert.equal(await p.locator('.sheet select[data-field*="_"][data-field^=p]').count(),0);
@@ -90,6 +102,17 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),prev
     assert.equal(await p.locator('#band0 + tr .advancedMark').count(),0);
     await act('sectionBasic:0');
     await act('newColumn:1');assert.equal(await p.inputValue('#cell1-format'),'0');
+    assert.equal(await p.locator('#cell1-raw').count(),0);
+    await pick('cell1-drive',3);
+    assert.equal(await p.locator('#cell1-effect option[value="10"],#cell1-dr option[value="2"]').count(),0);
+    await pick('cell1-drive',0);
+    await pick('cell1-effect',10);
+    assert.equal(await p.locator('#cell1-drive,#package1').count(),0);
+    await pick('cell1-effect',2);
+    assert.ok(await p.isEnabled('#cell1-drive'));
+    assert.equal(await p.locator('#cell1-creative,#cell1-pp,#cell1-dr,.sheet tbody select:disabled').count(),0);
+    await pick('cell1-effect',0);
+    assert.ok(await p.isEnabled('#cell1-creative'));
     await tint(1,'#ff8800');await pick('cell1-aperture',50);
     await pick('package1',initial.packages[0].id);await pick('cell1-pp',4);
     await act('storeColumn:1');await p.fill('#columnName','Sun <warm>');await ok();

@@ -101,6 +101,6 @@ Round 52 verified Auto A0.5, B1.5, G0.25 and M0.75 plus inactive Cloudy A2.5 and
 
 **ISO rule.** For positive codes in the tested range, the nominal ISO follows `100 × 2^((code − 11)/3)`. Three code steps double ISO. The camera may round the display. The fixed ISO and Auto ISO limits share this scale. Predicted pairs awaiting direct tests include 14 → 200, 20 → 800, 26 → 3200, 32 → 12800 and 38 → 51200. Interpret 0 separately for the ISO selector.
 
-**Basic controls.** Metering mode, RAW file type, aspect ratio and manual Kelvin are visible in Basic. The same file offsets apply in both views. Kelvin remains stored under other white balance presets and RAW file type remains stored under JPEG.
+**Basic controls.** Metering mode, RAW file type, aspect ratio and manual Kelvin appear in Basic when editable. Hiding a control has no effect on its stored value. The same file offsets apply in both views. Kelvin remains stored under other white balance presets and RAW file type remains stored under JPEG.
 
 **Stored and active settings.** In A, S and P, read the mode before interpreting a stored shutter speed or aperture. A value chosen automatically can be saved in the same position as a manually selected value. Likewise, a temperature value may remain stored with Auto WB, and Auto ISO limits persist with fixed ISO. A stored value alone does not establish what the camera will apply at the next exposure.
