@@ -43,6 +43,7 @@ function validatePackage(p){
   shape(p.values,P.bankKeys);
   for(const k of P.bankKeys)check(valid(k,p.values[k])||p.values[k]===null,'Invalid PP parameter');
 }
+const validColor=v=>typeof v==='string'&&/^#[0-9a-f]{6}$/i.test(v);
 function validateRecords(w){
   for(const p of w.packages){validatePackage(p);P.valid(p)}
   unique(w.packages.map(p=>p.id));
@@ -59,10 +60,12 @@ function validateRecords(w){
   function drafts(ds){
     shape(ds,slots.map(String));
     for(const d of Object.values(ds)){
-      shape(d,['rid','over','exception','bundle','name']);
+      shape(d,['rid','over','exception','bundle','name','local','color']);
+      if('local' in d){check(d.rid===null,'Unexpected saved profile');settings(d.local)}
+      if('color' in d)check(d.local&&validColor(d.color),'Invalid draft color');
       if('name' in d)check(string(d.name),'Invalid slot name');
       if(d.bundle)validatePackage(d.bundle);
-      check(refs.has(d.rid)&&typeof d.exception==='boolean','Missing pinned revision');
+      check((d.local||refs.has(d.rid))&&typeof d.exception==='boolean','Missing pinned revision');
       settings(d.over,true);
     }
   }
@@ -86,7 +89,11 @@ function validateRecords(w){
   }
   for(const a of [w.sets,w.trials,w.backups,w.history])unique(a.map(x=>x.id));
   const p=w.prefs;
-  shape(p,['names','favorites','stars','archived','collapsed']);
+  shape(p,['names','favorites','stars','archived','collapsed','colors']);
+  if('colors' in p){
+    check(record(p.colors),'Invalid colors');
+    for(const [pid,color] of Object.entries(p.colors))check(profiles.has(pid)&&validColor(color),'Invalid profile color');
+  }
   check(p.names.length===10&&typeof p.collapsed==='boolean','Preferences');list(p.names,string,'bank labels');
   for(const a of [p.stars,p.archived])list(a,x=>profiles.has(x),'profile preferences');
   for(const [pid,favs] of Object.entries(p.favorites)){
@@ -116,9 +123,10 @@ async function archive(w,kind='workspace',rid){
       const rev=w.revisions.find(r=>r.id===rid);check(rev);data.revisions=[copy(rev)];
       data.prefs.favorites[rev.profile]=w.prefs.favorites[rev.profile]||[];
       data.prefs.names=copy(w.prefs.names);
+      if(w.prefs.colors?.[rev.profile])data.prefs.colors[rev.profile]=w.prefs.colors[rev.profile];
     }
   }
-  const payload={version:3,kind,model:'ILCE-7M3',data};
+  const payload={version:4,kind,model:'ILCE-7M3',data};
   const bundle={payload,sha256:await digest(payload)};
   await openArchive(bundle);
   return bundle;
@@ -127,7 +135,7 @@ async function openArchive(bundle){
   shape(bundle,['payload','sha256']);
   const p=bundle.payload;
   shape(p,['version','kind','model','data']);
-  check([1,2,3].includes(p.version)&&p.model==='ILCE-7M3'&&['workspace','profile','backups'].includes(p.kind),'Unsupported archive');
+  check([1,2,3,4].includes(p.version)&&p.model==='ILCE-7M3'&&['workspace','profile','backups'].includes(p.kind),'Unsupported archive');
   check(await digest(p)===bundle.sha256,'Archive integrity mismatch');
   const data=copy(p.data);
   if(p.version<3)data.working=null;
@@ -172,7 +180,7 @@ async function merged(w,bundle,{replace=false,positions=[],preferences=false}={}
     if(!out.workbench)out.workbench=incoming.workbench;
     const oldProfiles=new Set(w.revisions.map(r=>r.profile));
     for(const r of incoming.revisions)map.set(r.id,await add(out.revisions,r));
-    const fix=ds=>{for(const d of Object.values(ds)){d.rid=map.get(d.rid);remapPackage(d.bundle)}};
+    const fix=ds=>{for(const d of Object.values(ds)){if(!d.local)d.rid=map.get(d.rid);remapPackage(d.bundle)}};
     fix(incoming.drafts);
     for(const n of positions){
       if(incoming.drafts[n])out.drafts[n]=incoming.drafts[n];
@@ -191,6 +199,8 @@ async function merged(w,bundle,{replace=false,positions=[],preferences=false}={}
     for(const h of incoming.history)await add(out.history,h);
     if(!out.studio)out.studio=incoming.studio;
     for(const r of incoming.revisions)if(!oldProfiles.has(r.profile)||preferences){
+      const color=incoming.prefs.colors?.[r.profile];
+      if(color)(out.prefs.colors??={})[r.profile]=color;
       out.prefs.favorites[r.profile]=incoming.prefs.favorites[r.profile]||[];
       for(const k of ['stars','archived'])out.prefs[k]=[...new Set([...out.prefs[k].filter(p=>p!==r.profile),...incoming.prefs[k].filter(p=>p===r.profile)])];
     }

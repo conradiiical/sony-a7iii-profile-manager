@@ -52,5 +52,5 @@ const S=require('../app/storage'),C=require('../app/settings'),M=require('../app
   assert.equal(migrated.workbench,null);assert.deepEqual(migrated.revisions,legacy.payload.data.revisions);
   const broken=L.copy(bundle);delete broken.payload.data.packages[0].values.p1_10;
   broken.sha256=await M.digest(broken.payload);await assert.rejects(S.openArchive(broken));
-  console.log('Package isolation, ten banks, inclusion modes, version 1 imports and version 3 restore passed');
+  console.log('Package isolation, ten banks, inclusion modes, version 1 imports and version 4 restore passed');
 })().catch(e=>{console.error(e.message.slice(0,450),e.stack.split('\n').slice(-3));process.exitCode=1});

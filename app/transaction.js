@@ -79,9 +79,9 @@ async function prepare(w,store,reader,ns,options={}){
       plans[n]=B.review(files[n],n,L.effective(w,d),extras[n]);
       const s=L.effective(w,d);
       plans[n].draft=copy(d);
-      plans[n].name=d.name||L.find(w,d.rid).name;
+      plans[n].name=d.name||L.baseRevision(w,d).name;
       plans[n].included=[...new Set([s.pp,...(extras[n]||[])].filter(Boolean))];
-      plans[n].look=W.look(w,s.pp,s,d.bundle||L.find(w,d.rid).bundle,true);
+      plans[n].look=W.look(w,s.pp,s,d.bundle||L.baseRevision(w,d).bundle,true);
       plans[n].setName=set&&set.drafts[n]?set.name+' · v'+(set.number||1)+(W.dirty(w).includes(n)?' + edits':''):'Local drafts';
     }
   }

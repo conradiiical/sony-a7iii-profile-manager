@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- Simplify Memory Manager to four independent columns. Select, create and save a shooting profile in place. Keep only package and active look selection in the Picture Profile section.
+- Replace illustrations with local profile colors. Version 4 exports preserve colors and unnamed drafts. Versions 1–3 remain readable.
+- Give each column its own simulated Read and Write actions. Restore a name only on one exact saved settings match. Leave physical reads and writes disabled.
+- Keep detailed PP1–PP10 edits in Picture Profiles. Hide the standalone shooting library, sets, comparisons and column menus. Keep previous data and test those workflows separately.
+
+### Earlier desktop previews
+
 - Start from an empty memory, save directly into it and build a named A/S pair from current edits.
 - Distinguish factory banks from recipes. Preview shared label changes, switch favorite looks and open the assigned package version.
 - Compare variations from a shared reference, preview retained edits and reveal differences in hidden controls.

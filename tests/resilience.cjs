@@ -32,30 +32,21 @@ const preview=require('../tools/preview.cjs');
     await other.selectOption('#cell1-aperture','50');await other.waitForSelector('[data-a="retry"]');
     assert.equal(await other.inputValue('#cell1-aperture'),'50');await other.close({runBeforeUnload:false});
     await ready(p);assert.equal(await p.inputValue('#cell1-aperture'),'63');
-    await act(p,'page:settings');await p.fill('#name3','LocalMarker private <b>');await p.keyboard.press('Tab');await wait();await act(p,'confirm');
-    await act(p,'page:home');await act(p,'slot:3');
-    assert.match(await p.locator('.selected').innerText(),/LocalMarker private <b>/);
+    await act(p,'page:packages');await p.fill('#ppname3','LocalMarker private <b>');await p.keyboard.press('Tab');await wait();await act(p,'savePackage');await wait();
+    await act(p,'page:home');
+    await p.selectOption('#package3',{label:'Indoor Film'});await wait();
+    assert.match(await p.locator('#cell3-pp option:checked').innerText(),/LocalMarker private <b>/);
     assert.ok(!requests.some(x=>x.includes('Marker')));
     for(const w of [390,760,1024,1440]){
       await p.setViewportSize({width:w,height:840});
       await p.evaluate(()=>document.documentElement.style.fontSize='20px');
       assert.ok(await p.evaluate(()=>document.body.scrollWidth<=innerWidth),'Overflow '+w);
     }
-    await ready(p);await act(p,'advanced');
-    const values={};
-    for(let m=1;m<=4;m++){
-      await p.selectOption('#gridSlot',String(m));
-      await p.waitForSelector('#grid'+m+'-p10_24',{state:'attached'});
-      Object.assign(values,await p.evaluate(()=>Object.fromEntries([...document.querySelectorAll('.matrix select')].map(e=>[e.id,e.value]))));
-    }
-    assert.equal(Object.keys(values).length,1000);await act(p,'axis:bank');
-    for(let b=1;b<=10;b++){
-      await p.selectOption('#inspect',String(b));
-      await p.waitForSelector('#grid4-p'+b+'_24',{state:'attached'});
-      const cells=await p.evaluate(()=>[...document.querySelectorAll('.matrix select')].map(e=>[e.id,e.value]));
-      assert.equal(cells.length,100);
-      for(const [k,v] of cells)assert.equal(v,values[k]);
-    }
+    await ready(p);await act(p,'advancedAll');
+    assert.equal(await p.locator('.sheet [data-field^="p"][data-field*="_"]').count(),0);
+    await act(p,'page:packages');
+    assert.equal(await p.locator('.matrix [data-field]').count(),250);
+    assert.equal(await p.inputValue('#ppname3'),'LocalMarker private <b>');
     // Deliberately serve a broken update on an isolated test server.
     const sw=fs.readFileSync(__dirname+'/../dist/sw.js','utf8');
     updates['sw.js']=sw.replace(/a7iii-[\da-f]+/,'a7iii-update1');
@@ -88,6 +79,6 @@ const preview=require('../tools/preview.cjs');
     await ready(q);
     assert.ok(await q.evaluate(async()=>!!await caches.match(new URL('style.css',location.href))));
     assert.deepEqual(errors,[]);
-    console.log('Failed saves, retry, stale tab, 1000 grid values, larger type, interrupted and successful updates, cache repair passed');
+    console.log('Failed saves, retry, stale tab, separate 250-value package editor, larger type, interrupted and successful updates, cache repair passed');
   }finally{await browser.close();server.close()}
 })().catch(e=>{console.error(e.stack);process.exitCode=1});

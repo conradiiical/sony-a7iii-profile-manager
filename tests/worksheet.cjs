@@ -1,5 +1,5 @@
 'use strict';
-const {chromium}=require('playwright'),assert=require('node:assert/strict'),preview=require('../tools/preview.cjs');
+const {chromium}=require('playwright'),assert=require('node:assert/strict'),preview=require('./extended-preview.cjs');
 (async()=>{
   const server=await preview(),url='http://127.0.0.1:'+server.address().port+'/',browser=await chromium.launch({channel:'chrome'});
   const ctx=await browser.newContext({viewport:{width:1440,height:980}}),p=await ctx.newPage(),errors=[];
@@ -30,6 +30,21 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),prev
     await p.uncheck('[name=onlyDiff]');await wait();
     await act('copyRow:aperture');await p.check('dialog [name=dest][value="2"]');await act('confirm');await act('confirm');
     assert.equal(await p.inputValue('#cell2-aperture'),'40');await act('undo');
+    await act('advanced');
+    const values={};
+    for(let m=1;m<=4;m++){
+      await p.selectOption('#gridSlot',String(m));
+      await p.waitForSelector('#grid'+m+'-p10_24',{state:'attached'});
+      Object.assign(values,await p.evaluate(()=>Object.fromEntries([...document.querySelectorAll('.matrix select')].map(e=>[e.id,e.value]))));
+    }
+    assert.equal(Object.keys(values).length,1000);await act('axis:bank');
+    for(let b=1;b<=10;b++){
+      await p.selectOption('#inspect',String(b));
+      await p.waitForSelector('#grid4-p'+b+'_24',{state:'attached'});
+      const cells=await p.evaluate(()=>[...document.querySelectorAll('.matrix select')].map(e=>[e.id,e.value]));
+      assert.equal(cells.length,100);
+      for(const [k,v] of cells)assert.equal(v,values[k]);
+    }
     await act('page:packages');await act('newPackage');
     assert.equal(await p.locator('.packageGrid select').count(),250);
     await fill('packName','Test film');await fill('ppname2','Sun <warm>');await pick('package-p2_10',-3);

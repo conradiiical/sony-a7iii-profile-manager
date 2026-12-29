@@ -68,8 +68,6 @@ main{padding:clamp(16px,1.8vw,32px);min-width:0;width:100%;max-width:1850px;marg
 .stats>span:nth-child(odd){color:#c9cbd2;font-weight:400}
 .empty{display:block;color:var(--muted);margin-top:15px}
 .pin{position:absolute;top:14px;right:8px}
-.art{position:absolute;bottom:0;left:0;width:100%;height:clamp(78px,7vw,130px);fill:none;stroke:currentColor;stroke-width:1.5;stroke-linejoin:round;stroke-linecap:round;pointer-events:none}
-.m1 .art{color:#efb554}.m2 .art{color:#80aed1}.m3 .art{color:#abc282}.m4 .art{color:#ac90c5}
 .scan{border-radius:0;background:#24262d;border-top:1px solid var(--line);font-size:.86rem}
 .workspace{display:grid;grid-template-columns:minmax(0,2fr) minmax(280px,1fr);gap:16px;margin-top:24px}
 .panel{padding:clamp(15px,1.35vw,24px);margin-bottom:16px}
@@ -149,7 +147,7 @@ dialog>.bar{padding:13px 20px;background:#21242a}
 @media(max-width:990px){
  .workspace{grid-template-columns:1fr}.looks{grid-row:1;display:grid;grid-template-columns:1fr 1fr;gap:0 14px;margin-bottom:0}
  .looks .bar,.looks .tools,.looks>small{grid-column:1/-1}.look{min-height:52px}.lookbtn{padding:7px}
- .cards{grid-template-columns:1fr 1fr}.card{min-height:190px;padding-bottom:58px}.art{height:60px}
+ .cards{grid-template-columns:1fr 1fr}.card{min-height:190px;padding-bottom:58px}
  .brand span{font-size:1rem}.brand{gap:8px}header{padding:8px}.heading{margin-bottom:15px}
 }
 @media(max-width:730px){
@@ -162,7 +160,7 @@ dialog>.bar{padding:13px 20px;background:#21242a}
  .layout:not(.mini) nav span{display:inline;white-space:nowrap}
  main{padding:14px}.fields,.checks{grid-template-columns:1fr 1fr}.stats{grid-template-columns:1fr;gap:4px}.stats>span:nth-child(odd){display:none}
  .card{padding:10px 8px 53px;min-height:210px}.cardtop{display:block;padding-right:0}.cardtop strong{display:block;font-size:1rem;margin-top:8px;line-height:1.25}
- .pin{top:7px;right:6px}.stats{margin-top:8px}.art{height:46px}.looks{display:block}
+ .pin{top:7px;right:6px}.stats{margin-top:8px}.looks{display:block}
  .panel{padding:12px}.tabs button{padding:9px 7px}.section{padding:11px}.bar label{flex-wrap:wrap}
  .bar select{max-width:100%}.tools{gap:7px}.heading button{padding:7px 10px}.matrix th:first-child{min-width:115px}
  .editor h2{font-size:1.4rem}.dialogbody{padding:12px}
@@ -196,8 +194,7 @@ html{scroll-padding-top:76px}
 .sheet tbody th{top:auto;z-index:1;font-weight:460;font-size:.9rem;color:#d4d7df}
 .sheet tbody th>div{display:flex;align-items:center;justify-content:space-between;gap:5px}
 .sheet .selected{background:#27231f;box-shadow:inset 0 3px var(--amber)}
-.sheet .cap{display:block;width:100%;height:127px;position:relative;text-align:left;overflow:hidden;border:none;border-radius:0;background:none;padding:10px 13px 48px}
-.cap .art{height:49px;pointer-events:none}
+.sheet .cap{display:block;width:100%;height:86px;position:relative;text-align:left;overflow:hidden;border:none;border-radius:0;background:none;padding:10px 13px}
 .cap>span{display:flex;align-items:center;gap:9px;font-size:.78rem;color:#c1c5ce}
 .cap strong,.cap small{display:block;text-overflow:ellipsis;overflow:hidden;white-space:nowrap}
 .cap strong{font-size:1.06rem;margin-top:5px}
@@ -272,3 +269,49 @@ html{scroll-padding-top:76px}
 #update{padding:12px}
 #findSetting{min-width:0}
 .packageGrid th small{white-space:normal}
+
+/* Profile colors belong to the local library. Keep the text legible even for very dark swatches. */
+.simStatus{color:#c2c6cf;font-size:.85rem}
+.simple nav{min-height:290px}
+.simple .heading{margin-bottom:18px}
+.simple .heading p{font-size:.92rem;color:var(--muted)}
+.simple .sheet{scroll-padding-top:130px}
+.simple .sheet .memory{--tint:#858c99;padding:9px 12px 6px;box-shadow:inset 0 3px var(--tint);background:#202229;background:linear-gradient(180deg,color-mix(in srgb,var(--tint) 14%,#202229),#202229 95%)}
+.simple .sheet .memory.empty{--tint:#4c515d}
+.coltop,.colmeta,.cardActions{display:flex;align-items:center;justify-content:space-between;gap:5px}
+.coltop{margin-bottom:6px}
+.slotId{display:flex;align-items:center;background:transparent;border:none;padding:0;min-height:27px;gap:9px;color:#d0d3dc;font-size:.8rem;font-weight:450}
+.slotId b{font-size:1.07rem;letter-spacing:.015em;color:#f4f5f7}
+.coltop input[type=color]{cursor:pointer;width:24px;height:24px;min-height:24px;background:none;border:1px solid #ffffff55;padding:3px;border-radius:50%;flex:none}
+.coltop input::-webkit-color-swatch-wrapper{padding:0}
+.coltop input::-webkit-color-swatch{border:0;border-radius:50%}
+.simple .sheet .memory select{border:1px solid #515661;background:#181a1f;color:#f7f8fa;font-weight:550;min-height:34px;font-size:.95rem}
+.simple .sheet .memory.empty select{font-weight:450;color:#c5c9d2}
+.colmeta{min-height:28px;padding-top:3px}
+.colmeta button{font-size:.82rem;color:#d2d5dd;padding:1px 2px;min-height:24px}
+.colmeta button:hover{color:#ffb86d}
+.colmeta small{font-size:.76rem;color:#ffb86d}
+.simple .sheet .band th{padding:4px 10px}
+.simple .sheet .band b{padding:2px 6px 2px 22px;font-size:.96rem;color:var(--white)}
+.simple .sheet .band button:first-child{margin-left:0;color:var(--white)}
+.simple .slotActions button{width:100%;padding:6px 4px;font-size:.86rem;white-space:nowrap}
+.simple .slotActions th,.simple .slotActions td{padding-top:10px;padding-bottom:10px;background:#202229}
+.simple .slotActions th{font-weight:580}
+.saveColumn{background:#363a43;color:#fff;border-color:#585d67}
+.saveColumn:hover:not(:disabled){background:#454953}
+.cardActions button{gap:4px}
+.cardActions button .icon{font-size:.83rem}
+.simple .sheet .field select{min-height:30px}
+.simple .packbar input{max-width:230px}
+@media(max-width:1150px){
+ .simple .sheet .memory,.simple .sheet .slotActions td{padding-left:7px;padding-right:7px}
+ .cardActions button .icon{display:none}
+}
+
+.simple .sheet .memory.selected{border-color:#33363d}
+.simple .heading p .link{min-height:0;padding:0;font-size:inherit}
+@media(min-width:961px) and (min-height:640px){
+ .simple main:has(>.sheet),.simple main:has(>.packageGrid){display:flex;flex-direction:column;height:calc(100dvh - 66px)}
+ .simple .sheet,.simple .packageGrid{min-height:320px;flex:1;max-height:none}
+ .simple main>.heading,.simple main>.packbar,.simple main>.banknav{flex-shrink:0}
+}

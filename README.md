@@ -15,13 +15,13 @@ Inspect and compare the four M1–M4 shooting memories saved by a Sony α7 III (
 
 **Planned address, hosting disabled** · `https://conradiiical.github.io/sony-a7iii-profile-manager/`
 
-The [local manager preview](docs/MANAGER.md) puts M1–M4 side by side. Edit one row across four memories, open a single section or expand every setting. The separate Picture Profiles editor saves ten named banks together as a versioned package. A shooting profile includes the package and active bank by default. You can also carry your current looks into a new shooting setup. Backups, installation review and recovery use simulated files. **Physical SD writing is disabled.** The separate viewer remains read-only.
+The [local manager](docs/MANAGER.md) puts M1–M4 side by side. Choose a saved shooting profile or start a new one in any column. Set a color to recognize it, adjust shooting settings and save it directly from that column. Selecting the same profile in another column brings its color with it.
 
-Start under M1 with a scenario, a blank profile or an exported profile. Pick a look, save and assign, then build a matching aperture and shutter pair. The worksheet shows the working set version, changes per slot, and differences in collapsed sections. Check **Camera check needed** before relying on any simulated result. The [manager guide](docs/MANAGER.md) covers draft repair, version recovery, local overrides and updating the offline app.
+**Picture Profiles** edits the ten named looks in a package. Memory Manager only asks for the package and active look. **Read** and **Write** below each memory use simulated files. The app backs up all four simulated memories before confirming a change to the selected slot. **Physical SD writing remains disabled.** The standalone viewer remains read-only.
 
 ## Local manager development
 
-Use Node 22+ and desktop Chrome. Run `node tools/build-manager.cjs` and `node tools/preview.cjs`. Open http://127.0.0.1:47831/ in Chrome. The preview serves six static assets on loopback. Keep that address stable for local storage. Use `node tests/boundary.cjs` for the synthetic permission checks and `node tests/offline.cjs` with Playwright available. Physical access is disabled. In comparison, **Reading evidence** describes the existing file. **Draft status** identifies proposed changes and manual checks.
+Use Node 22+ and desktop Chrome. Run `node tools/build-manager.cjs` and `node tools/preview.cjs`. Open http://127.0.0.1:47831/ in Chrome. The preview serves six static assets on loopback. Keep that address stable for local storage. Use `node tests/boundary.cjs` for the synthetic permission checks and `node tests/offline.cjs` with Playwright available. Physical access is disabled. Check the running build in Help or the sidebar.
 
 The [settings registry](app/settings.js) and [compiler](app/compiler.js) model drafts separately from tested mappings. The [library](app/library.js) includes untested starting points with independent look numbers. The [storage layer](app/storage.js) checks portable archives before merging. Run `npm test` and `npm run test:chrome` for the full test sequence. The browser suite tests interrupted cache updates, a cold offline restart, conflicts between windows and all 1,000 editable PP positions. The [walkthrough](docs/MANAGER.md) includes a simulated failure exercise.
 
@@ -46,7 +46,7 @@ The parser throws on an unexpected layout. Always inspect `issues` for integrity
 ### Rebuild and test
 
 - Run `python3 tools/build.py` to regenerate the public viewer using only the files here. No private data or dependencies are needed for this step.
-- Run `npm test` for all seven local suites. With Playwright and desktop Chrome available, `npm run test:chrome` builds the manager and runs seven isolated browser suites.
+- Run `npm test` for all eight local suites. With Playwright and desktop Chrome available, `npm run test:chrome` builds the manager and runs four browser suites on the current viewer and manager plus four in a separate test preview for retained features.
 - Run `node tests/decoder.cjs` with Node 22+ for the synthetic decoder suite.
 - With Playwright available to Node and desktop Chrome installed, run `node tests/viewer.cjs` to exercise the viewer offline.
 

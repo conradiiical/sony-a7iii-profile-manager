@@ -1,5 +1,7 @@
 # A7 III CAMPRO field notes
 
+Shooting profile names, package and look names, and user-selected profile colors are local metadata. They have no CAMPRO offsets. The manager compares decoded settings to recognize a saved profile. An unknown or ambiguous match stays unnamed.
+
 All offsets are zero-based hexadecimal from the beginning of the file. Values are decimal unless marked otherwise. We compare the region `0x0036–0x0FFF` inclusive to separate changes in shooting settings from changes elsewhere. This is a working comparison boundary. The first 54 bytes include the model, camera time, a `1.0` label, file name and varying bytes. The final 512 bytes at `0x1000–0x11FF` are reproducible additive checksums (see the [layout guide](FORMAT.md)). Preserve the complete file. The label alone does not establish firmware version.
 
 Across 204 files there are **187 distinct comparison regions and 312 byte positions that vary**. A setting can use multiple positions, and a changing byte can be an automatically calculated value. Equal comparison regions do not imply identical whole files.

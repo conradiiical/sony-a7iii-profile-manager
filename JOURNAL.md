@@ -101,3 +101,11 @@ The plan was to compare one shift toward magenta. With the reference in the firs
 Another surprise was the label Everyday Mono on a factory bank using ITU709 Matrix. A number such as PP4 identifies a position. The settings determine the color mode. The manager now checks the whole bank before using an automatic recipe label and shows the mode alongside personal names.
 
 The sports example brought the same lesson to shutter speed. A simulated file can pass readback with 1/250 s still in place when the photographer requested 1/1250 s. That difference now leads the checklist before and after rehearsal. Whether the camera recalls a setting is a separate experiment.
+
+## 2026-12-28 · The color follows the profile
+
+When I move Indoor Family from M1 to M3, I want to recognize it at a glance. The old drawing belonged to a column. A color I choose belongs to the saved profile, so it follows me across columns. Changing it leaves every byte of the simulated camera file unchanged.
+
+Reading a memory raised a harder question. What if two saved profiles share the same settings and have different names and colors? The camera file gives us no way to choose. The manager now checks all the settings it can decode, including inactive picture profiles. One exact match brings back the name and color. With two matches or none, the settings open as an unnamed draft.
+
+We tested the four columns individually in Chrome using simulated memories. Detailed edits to all ten looks live in a separate editor. The main screen only asks which package to use and which look to activate. Real card writing remains disabled.
