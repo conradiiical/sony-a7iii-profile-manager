@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Confirm Auto ISO maximum 16000 and Flexible Spot: M. Leave conflicting focus codes unspecified.
+- Add the eight Round 53 fractional shifts for Daylight, Shade, Custom 1 and C.Temp./Filter to simulated transfers. Continue to keep untested values manual.
+- Verify the private viewer against 212 backups. Keep the browser source read-only.
+
 - Correct white balance decoding across 15 presets. Store whole steps and signed fractional remainders separately for Save checks and simulation. Only six tested fractional settings qualify for simulation.
 - Recognize Auto ISO maximum code 33 as an inferred 16000. An unknown upper bound no longer blocks a local profile save as if it were zero.
 - Expand the private regression set to 208 archived profiles. The public tests use synthetic inputs. Physical writes remain disabled.

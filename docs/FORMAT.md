@@ -24,13 +24,15 @@ A renamed M4 file still identifies itself as M4. Compare like fields across memo
 | 0x0036–0x0FFF | Working comparison region, including unmapped bytes |
 | 0x1000–0x11FF | 256 little-endian unsigned 16-bit check values |
 
-The empirical model below matches 208 archived files. It is limited to the observed layout. The camera may use additional checks. The [decoder](../editor/web/a7iii/campro.js) implements the reference reader.
+The empirical model below matches 212 archived files. It is limited to the observed layout. The camera may use additional checks. The [decoder](../editor/web/a7iii/campro.js) implements the reference reader.
 
 For a weighted header check, multiply successive input bytes by 1, 2, 4, 8, 16, 32, 64, 128 and repeat. Add the seed and keep the low byte. Using decimal offsets, the first check covers 21 through 32 with seed 52. The second covers 54 through 1111 with seed 0. These are fitted boundaries. Earlier files alone suggested a shorter span that later Detail experiments contradicted.
 
 Each trailer word plus its input sum equals 65,535. Words 0–127 cover consecutive 32-byte blocks from the start of the file. For word 128 + j, start at byte j and step by ten while the offset is below 4096. Here j runs from 0 to 127. The checks include header bytes. A changed check byte can therefore affect multiple trailer words.
 
 In Round 52, moving from centered Auto to A0.5 and then adding G0.25 left the settings check at 165 in all three memories. The [fractional remainders](FIELDS.md#white-balance-precision) are beyond byte 1111. Their changes still affect the trailer. A matching settings check alone cannot detect these differences.
+
+Round 53 used each corresponding Round 52 slot as its baseline. Changing that slot’s WB selector and two shifts accounted for every difference in the comparison region. Reusing each new header and recomputing the checks reproduced all four files exactly.
 
 ## Two levels of color settings
 

@@ -25,9 +25,11 @@ Each column is one memory, M1 through M4. The header stays in view as you scroll
 
 In Basic, adjust the selected preset. Expand **White balance** or choose **Advanced** to change the other presets without activating them. For example, keep Auto selected, set Cloudy to A2.5 and G1.75, then save. Switching to Cloudy later brings up those shifts. **Active** marks the settings in effect for each column.
 
-Both axes run from 0 to 7 in each direction. Amber/Blue changes by 0.5 and Green/Magenta by 0.25. A local save preserves exact values. The simulation can apply the [six fractional values confirmed in Round 52](FIELDS.md#white-balance-precision) on their tested axes. A2.5 on Cloudy qualifies. G1.75 there still requires manual review. Unknown readings stay unspecified. To check the confirmed combination, use Cloudy A2.5 and G1.5 while Auto is selected.
+Both axes run from 0 to 7 in each direction. Amber/Blue changes by 0.5 and Green/Magenta by 0.25. A local save preserves exact values. The simulation can apply the [14 fractional values confirmed in Rounds 52 and 53](FIELDS.md#white-balance-precision) on their tested axes. A2.5 on Cloudy qualifies. G1.75 there still requires manual review. Unknown readings stay unspecified. To check the confirmed combination, use Cloudy A2.5 and G1.5 while Auto is selected.
 
-If an earlier version imported a profile with fractional shifts, read the file again to recover the fractions. Old local drafts lack the original bytes. Save any edits you need before replacing a draft.
+The editor recognizes **Flexible Spot: M** under Focus & drive and **16000** under Auto ISO maximum. A focus-area reading requires all four stored codes to agree. Mixed or unrecognized codes stay unspecified.
+
+If an earlier import missed Flexible Spot: M or fractional shifts, read the file again to recover them. Old local drafts lack the original bytes. Save any edits you need before replacing a draft.
 
 ### What Save verifies
 

@@ -3,16 +3,33 @@ const M=require('../app/media'),L=require('../app/library'),C=require('../app/se
 const map=require('../docs/fields.json'),w=L.workspace(true);
 const base=C.synthetic(1),initial=C.decoded(base,1).s;
 const offsets=new Set();
-for(const code of [33,255]){
+for(const code of [32,33,255]){
   const b=base.slice();b[0x279]=code;
   const {s,file}=C.decoded(M.seal(b),1);
-  assert.equal(s.high,code===33?33:null);
-  assert.equal(file.fields.find(f=>f.offsets[0]===0x279).grade,code===33?'Inferred':'Unknown');
+  assert.equal(s.high,code===255?null:code);
+  assert.equal(file.fields.find(f=>f.offsets[0]===0x279).grade,code===33?'Tested':code===32?'Inferred':'Unknown');
   assert.deepEqual(C.conflicts(s),[]);
-  assert.equal(B.eligible('high',s.high),false);
+  assert.equal(B.eligible('high',s.high),code===33);
   assert.deepEqual(L.save(w,{name:'Test '+code},s).settings,s);
 }
 assert.ok(C.conflicts({...initial,iso:0,low:29,high:17}).length);
+const areaOffsets=[477,479,1679,1687];
+const focusPlan=B.review(M.pack(base),1,{...initial,area:4,high:33});
+assert.deepEqual(focusPlan.errors,[]);
+assert.deepEqual(focusPlan.changes.filter(([i])=>i>53&&i<4096).map(([i])=>i),[477,479,633,1679,1687]);
+const focused=M.unpack(focusPlan.output),decoded=C.decoded(focused,1);
+assert.equal(decoded.s.area,4);
+assert.equal(decoded.s.high,33);
+assert.equal(C.format('area',4),'Flexible Spot: M');
+assert.equal(C.format('high',33),'16000');
+assert.deepEqual(areaOffsets.map(i=>focused[i]),[4,4,4,4]);
+assert.equal(B.review(focusPlan.output,1,initial).output,M.pack(base));
+for(const codes of [[4,4,4,1],[12,12,12,12]]){
+  const mixed=base.slice();
+  areaOffsets.forEach((i,k)=>mixed[i]=codes[k]);
+  assert.equal(C.decoded(M.seal(mixed),1).s.area,null);
+  assert.equal(B.review(M.pack(mixed),1,{...initial,area:4}).rows.area.state,'Manual');
+}
 for(const k of C.keys){
   const f=C.fields[k];
   for(const o of C.addresses(k)){assert.ok(!offsets.has(o),k);offsets.add(o)}

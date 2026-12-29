@@ -4,7 +4,7 @@ Shooting profile names, package and look names, and user-selected shooting profi
 
 All offsets are zero-based hexadecimal from the beginning of the file. Values are decimal unless marked otherwise. We compare the region `0x0036–0x0FFF` inclusive to separate changes in shooting settings from changes elsewhere. This is a working comparison boundary. The first 54 bytes include the model, camera time, a `1.0` label, file name and varying bytes. The final 512 bytes at `0x1000–0x11FF` are reproducible additive checksums (see the [layout guide](FORMAT.md)). Preserve the complete file. The label alone does not establish firmware version.
 
-Across 208 archived files there are **191 distinct comparison regions and 318 byte positions that vary**. A setting can use multiple positions, and a changing byte can be an automatically calculated value. Equal comparison regions do not imply identical whole files.
+Across 212 archived files there are **195 distinct comparison regions and 333 byte positions that vary**. A setting can use multiple positions, and a changing byte can be an automatically calculated value. Equal comparison regions do not imply identical whole files.
 
 The Save check uses a scratch buffer with the Sony timestamp check, settings checksum and all 256 trailer checks. Unmapped and unknown values do not establish camera behavior. A separate digest comparison covers local record integrity. The scratch buffer is discarded. A write uses the target slot and verifies its checksums independently.
 
@@ -19,9 +19,9 @@ For zero-based storage position `i` use `0x0199 + 2i` and `0x01B7 + 2i` for whol
 | Preset | A/B whole | A/B fraction | G/M whole | G/M fraction | Fraction locations |
 |---|---|---|---|---|---|
 | Auto | `0x0199` | `0x04C7` | `0x01B7` | `0x04F4` | Confirmed |
-| Daylight | `0x019B` | `0x04CA` | `0x01B9` | `0x04F7` | Inferred |
+| Daylight | `0x019B` | `0x04CA` | `0x01B9` | `0x04F7` | Confirmed |
 | Cloudy | `0x019D` | `0x04CD` | `0x01BB` | `0x04FA` | Confirmed |
-| Shade | `0x019F` | `0x04D0` | `0x01BD` | `0x04FD` | Inferred |
+| Shade | `0x019F` | `0x04D0` | `0x01BD` | `0x04FD` | Confirmed |
 | Fluorescent Warm White | `0x01A1` | `0x04D3` | `0x01BF` | `0x0500` | Inferred |
 | Fluorescent Cool White | `0x01A3` | `0x04D6` | `0x01C1` | `0x0503` | Inferred |
 | Fluorescent Day White | `0x01A5` | `0x04D9` | `0x01C3` | `0x0506` | Inferred |
@@ -29,12 +29,12 @@ For zero-based storage position `i` use `0x0199 + 2i` and `0x01B7 + 2i` for whol
 | Incandescent | `0x01A9` | `0x04DF` | `0x01C7` | `0x050C` | Inferred |
 | Flash | `0x01AB` | `0x04E2` | `0x01C9` | `0x050F` | Inferred |
 | Underwater Auto | `0x01AD` | `0x04E5` | `0x01CB` | `0x0512` | Inferred |
-| Custom 1 | `0x01AF` | `0x04E8` | `0x01CD` | `0x0515` | Inferred |
+| Custom 1 | `0x01AF` | `0x04E8` | `0x01CD` | `0x0515` | Confirmed |
 | Custom 2 | `0x01B1` | `0x04EB` | `0x01CF` | `0x0518` | Inferred |
 | Custom 3 | `0x01B3` | `0x04EE` | `0x01D1` | `0x051B` | Inferred |
-| C.Temp./Filter | `0x01B5` | `0x04F1` | `0x01D3` | `0x051E` | Inferred |
+| C.Temp./Filter | `0x01B5` | `0x04F1` | `0x01D3` | `0x051E` | Confirmed |
 
-Round 52 verified Auto A0.5, B1.5, G0.25 and M0.75 plus inactive Cloudy A2.5 and G1.5. All three recall tests passed. Other fractions are available to edit and save locally. Simulated transfers retain unverified fractional settings for manual review. The original M1, M3 and M4 now read Auto A3/G0.5. That historical G0.5 reading is inferred from the newly verified location.
+Round 52 verified Auto A0.5, B1.5, G0.25 and M0.75 plus inactive Cloudy A2.5 and G1.5. All three Round 52 recall tests passed. Round 53 added Daylight A1.5/G0.75, Shade B2.5/M1.25, Custom 1 A0.5/M0.5 and C.Temp./Filter B0.5/G1.75 at 5500 K. The nine remaining presets follow the same inferred layout. Other fractions are available to edit and save locally. Simulated transfers retain unverified fractional settings for manual review. The original M1, M3 and M4 now read Auto A3/G0.5. That historical G0.5 reading is inferred from the newly verified location.
 
 ## Field reference
 
@@ -46,11 +46,11 @@ Round 52 verified Auto A0.5, B1.5, G0.25 and M0.75 plus inactive Cloudy A2.5 and
 | Aperture | `0x014A–014B` | Little-endian unsigned 16-bit value divided by 100. 280, 400, 560 give f/2.8, f/4, f/5.6 | Tested, originals and Rounds 1–4 |
 | Shutter time | `0x014C–014D`, `0x014E–014F` | Two little-endian unsigned 16-bit integers, numerator divided by denominator in seconds | Storage tested including 30/1 and 1/2 in Round 4. Edited recall unresolved in Round 51 |
 | ISO | `0x0191` | 0 Auto, 11 ISO 100, 17 ISO 400, 23 ISO 1600, 29 ISO 6400 | Tested, Rounds 1–5 |
-| Auto ISO maximum | `0x0279` | 29 for 6400, 35 for 25600. Code 32 likely 12800 and 33 likely 16000 | 29 and 35 tested in Round 3. Code 33 observed in Round 52, display unconfirmed |
+| Auto ISO maximum | `0x0279` | 29 for 6400, 35 for 25600. 33 for 16000. Code 32 likely 12800 | 29 and 35 tested in Round 3. Code 33 confirmed by the camera menu and Rounds 52–53 |
 | Auto ISO minimum | `0x027B` | 11 for 100, 17 for 400 | Tested, Round 3 |
 | ISO AUTO Min. SS | `0x049B` | 7 for 1/125 s, 10 for 1/1000 s. Code 6 likely 1/60 s | Tested except 6, Round 3 |
 | Focus mode | `0x02D2` | 2 AF-S, 4 AF-A, 3 AF-C, 6 DMF | Tested, Round 5 |
-| Focus area | `0x01DD`, `0x01DF`, `0x068F`, `0x0697` | All four positions show 1 Wide or 2 Center. Original M2 has 12 | Tested together, Round 2. Individual roles unknown |
+| Focus area | `0x01DD`, `0x01DF`, `0x068F`, `0x0697` | 1 Wide, 2 Center, 4 Flexible Spot: M. Original M2 has 12 (unknown) | Code 4 confirmed by the camera menu and Rounds 52–53. All four bytes agree. Their individual roles are unknown |
 | Drive | `0x018D` | 0 Single, 1 observed with Continuous Hi | Tested, Round 2. Other burst rates unresolved |
 | White balance mode | `0x0197` | 1 Auto, 2 Daylight, 3 Cloudy, 4 Shade, 5 Fluor. Cool White, 6 Fluor. Day White, 7 Fluor. Daylight, 8 Fluor. Warm White, 9 Incandescent, 10 Flash, 11 Custom 1, 12 Custom 2, 13 Custom 3, 14 C.Temp./Filter, 18 Underwater Auto | Tested, Rounds 2, 6, 11, 20, 21, 24 and 25 |
 | Priority Set in AWB | `0x05CE` | 1 Standard, 2 Ambience, 3 White | Round 26. Stored when another WB preset is selected. Camera recall outcome unreported |

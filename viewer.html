@@ -185,11 +185,17 @@ function shiftOffsets(offset){
   const fraction=0x4c7+3*((offset-0x199)/2);
   return [offset,fraction,fraction+1];
 }
+// Evidence is specific to the preset, axis and signed value, including inactive Cloudy.
 const observedFractions={
-  0x199:[0.5,-1.5],0x1b7:[-0.25,0.75],0x19d:[2.5],0x1bb:[-1.5]
+  52:{0x199:[0.5,-1.5],0x1b7:[-0.25,0.75],0x19d:[2.5],0x1bb:[-1.5]},
+  53:{0x19b:[1.5],0x1b9:[-0.75],0x19f:[-2.5],0x1bd:[1.25],
+      0x1af:[0.5],0x1cd:[0.5],0x1b5:[-0.5],0x1d3:[-1.75]}
 };
+function shiftRound(offset,value){
+  return Object.keys(observedFractions).find(round=>observedFractions[round][offset]?.includes(value));
+}
 function testedShift(offset,value){
-  return observedFractions[offset]?.includes(value)===true;
+  return !!shiftRound(offset,value);
 }
 function readShift(bytes,offset){
   const [,at]=shiftOffsets(offset);
@@ -227,10 +233,10 @@ function parseProfile(bytes, expectedSlot) {
   choice('Exposure','ISO',0x191,{0:'Auto',11:'100',17:'400',23:'1600',29:'6400'});
   const inactive=auto?'':'Stored only';
   choice('Auto ISO','Minimum',0x27b,{11:'100',17:'400'},'Tested',inactive);
-  choice('Auto ISO','Maximum',0x279,{29:'6400',32:'≈ 12800',33:'≈ 16000',35:'25600'},[32,33].includes(bytes[0x279])?'Inferred':'Tested',inactive);
+  choice('Auto ISO','Maximum',0x279,{29:'6400',32:'≈ 12800',33:'16000',35:'25600'},bytes[0x279]===32?'Inferred':'Tested',inactive);
   choice('Auto ISO','Minimum shutter',0x49b,{6:'≈ 1/60 s',7:'1/125 s',10:'1/1000 s'},bytes[0x49b]===6?'Inferred':'Tested',auto&&[1,2].includes(mode)?'':'Stored only');
   choice('Focus & drive','Focus mode',0x2d2,{2:'AF-S',3:'AF-C',4:'AF-A',6:'DMF'});
-  const area=ranges.area.map(i=>bytes[i]), areaName={1:'Wide',2:'Center'}[area[0]];
+  const area=ranges.area.map(i=>bytes[i]), areaName={1:'Wide',2:'Center',4:'Flexible Spot: M'}[area[0]];
   const agree=new Set(area).size===1;
   field('Focus & drive','Focus area',ranges.area,agree?(areaName??'Code '+area[0]):'Mixed codes',agree&&areaName?'Tested':'Unknown');
   choice('Focus & drive','Drive',0x18d,{0:'Single',1:'Continuous'},'Tested',bytes[0x18d]===1?'Hi observed · rate unverified':'');
@@ -247,8 +253,9 @@ function parseProfile(bytes, expectedSlot) {
   function shift(group,name,offset,positive,negative,grade,note){
     const v=readShift(bytes,offset),fraction=v!=null&&!Number.isInteger(v);
     const label=v==null?'Unknown':v===0?'0':(v>0?positive:negative)+Math.abs(v);
-    const evidence=v==null?'Unknown':fraction?(testedShift(offset,v)?'Tested':'Inferred'):Math.abs(v)>3?'Inferred':grade;
-    field(group,name,shiftOffsets(offset),label,evidence,[note,fraction?(evidence==='Tested'?'Round 52':'Inferred fraction'):''].filter(Boolean).join(' · '));
+    const round=fraction&&shiftRound(offset,v);
+    const evidence=v==null?'Unknown':fraction?(round?'Tested':'Inferred'):Math.abs(v)>3?'Inferred':grade;
+    field(group,name,shiftOffsets(offset),label,evidence,[note,round?'Round '+round:fraction?'Inferred fraction':''].filter(Boolean).join(' · '));
   }
   for(const [name,offset,positive,negative] of [
     ['Kelvin Amber–Blue',0x1b5,'A','B'],['Kelvin Green–Magenta',0x1d3,'M','G']

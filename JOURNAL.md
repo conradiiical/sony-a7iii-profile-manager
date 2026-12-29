@@ -147,3 +147,11 @@ We expected a half step to look like 1 divided by 2. Instead, moving from center
 The camera restored the active values, the inactive preset and the settings after a restart. The [new mapping](docs/FIELDS.md#white-balance-precision) also explains why three original memories showed two unexplained bytes. They contained a half step toward green.
 
 Using the saved headers, the first memory’s settings and the six tested fractions, the offline reconstruction reproduced all four files exactly. This verifies the software against camera-generated files. A camera recall of a software-edited fractional value remains untested.
+
+## 2026-12-29 · Each slot had its own starting point
+
+In Round 53 the photographer recalled each slot before making a change. A comparison across the four new files showed 34 differing positions. Comparing each slot with its own previous version reduced that to six or seven positions per file. Each difference came from the white balance selector or one of its two shifts.
+
+The eight predicted fractional locations matched, bringing the number of presets with directly observed fractions to six. The camera menu also identified Auto ISO maximum 16000 and Flexible Spot: M. All four focus-area bytes agreed, although their individual purposes still need testing.
+
+The fourth memory preserved its own earlier Daylight, Shade and Custom 1 values. The exact inactive menu readings were uncertain. A repeat check can compare Daylight in M1 and M4 before changing anything. This keeps the evidence for file storage separate from the evidence for camera recall.

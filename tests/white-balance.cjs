@@ -5,7 +5,8 @@ const L=require('../app/library'),A=require('../app/columns'),S=require('../app/
   const w=L.workspace(true),b=C.synthetic(1),original=C.decoded(b,1).s;
   assert.equal(C.keys.filter(k=>C.fields[k].wb).length,30);
   const order=[1,2,3,4,8,5,6,7,9,10,18,11,12,13,14];
-  const tested={ab1:[0.5,-1.5],gm1:[-0.25,0.75],ab3:[2.5],gm3:[-1.5]};
+  const tested={ab1:[0.5,-1.5],gm1:[-0.25,0.75],ab3:[2.5],gm3:[-1.5],
+    ab2:[1.5],gm2:[-0.75],ab4:[-2.5],gm4:[1.25],ab11:[0.5],gm11:[0.5],ab14:[-0.5],gm14:[-1.75]};
   let count=0;
   for(const [key,f] of Object.entries(C.fields)){
     if(!f.wb)continue;
@@ -46,12 +47,26 @@ const L=require('../app/library'),A=require('../app/columns'),S=require('../app/
   }
   const reset=B.review(plan.output,1,original);
   assert.deepEqual(reset.errors,[]);assert.equal(reset.output,M.pack(b));
-  for(const [k,v] of [['gm3',-1.75],['ab1',-6.5],['gm1',7],['ab2',1.5]]){
+  for(const [k,v] of [['gm3',-1.75],['ab1',-6.5],['gm1',7],['ab2',-1.5]]){
     const inferred=B.review(M.pack(b),1,{...original,[k]:v});
     assert.equal(inferred.rows[k].state,'Manual');assert.deepEqual(inferred.changes,[]);
   }
-  const prior=b.slice();C.put(prior,'ab2',{ab2:1.5});
+  const prior=b.slice();C.put(prior,'ab2',{ab2:-1.5});
   assert.equal(B.review(M.pack(M.seal(prior)),1,{...original,ab2:1}).rows.ab2.state,'Manual');
+  // Round 53 edited each slot from its own Round 52 state.
+  for(const [id,ab,gm] of [[2,1.5,-0.75],[4,-2.5,1.25],[11,0.5,0.5],[14,-0.5,-1.75]]){
+    const edited={...s,wb:id,['ab'+id]:ab,['gm'+id]:gm};
+    C.verifySave(edited);
+    const next=B.review(plan.output,1,edited);
+    assert.deepEqual(next.errors,[]);
+    const {s:result,file}=C.decoded(M.unpack(next.output),1);
+    assert.deepEqual(result,edited);
+    for(const key of ['ab'+id,'gm'+id]){
+      assert.equal(next.rows[key].state,'Change');
+      const f=file.fields.find(f=>f.offsets[0]===C.fields[key].offset);
+      assert.equal(f.grade,'Tested');assert.match(f.note,/Round 53/);
+    }
+  }
   const inactive=B.review(M.pack(b),1,{...original,ab3:2,gm3:1});
   assert.equal(inactive.rows.ab3.state,'Change');assert.equal(inactive.rows.gm3.state,'Change');
   assert.equal(inactive.rows.wb.result,1);
@@ -66,5 +81,5 @@ const L=require('../app/library'),A=require('../app/columns'),S=require('../app/
   w.drafts[1]=A.read(w,s);A.save(w,1,'Stored WB');
   const next=(await S.merged(L.workspace(),await S.archive(w),{replace:true})).out;
   assert.deepEqual(L.effective(next,next.drafts[1]),s);
-  console.log(count+' WB positions across 15 presets, Round 52 split fields, reversibility, archive, legacy and manual gates passed');
+  console.log(count+' WB positions across 15 presets, Rounds 52 and 53 split fields, reversibility, archive, legacy and manual gates passed');
 })().catch(e=>{console.error(e);process.exitCode=1});
