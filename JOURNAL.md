@@ -87,3 +87,9 @@ The app now checks the contents of each cached asset before reporting offline re
 ## 2026-12-27 · Separate reading evidence from the proposed setting
 
 The rehearsal revealed a subtle ambiguity. The existing ISO limit of 6400 had a tested reading, while a requested 12800 still needed a manual check. The comparison now labels those decisions separately. A Chrome regression check covers that example. The grid also keeps the corner heading above scrolled labels.
+
+## 2026-12-28 · Four memories and ten looks
+
+Changing from an indoor family setup to outdoor sports can mean changing the shutter, focus and white balance while keeping a favorite look. The new worksheet lines up those choices across four memories. A separate editor lets PP2 have a different name and settings in each package. A saved package has ten banks. An assigned memory can keep its own edits as the original package evolves.
+
+One awkward case came up during testing. What should happen if someone loads only the shooting settings into a completely empty memory? There are no existing looks to preserve. The preview now explains that the destination starts with the reset bank values and PP Off. An occupied memory keeps its looks. Automated checks cover both paths, version changes and offline reopening. The rehearsal uses browser data. A physical card and camera still require independent verification.

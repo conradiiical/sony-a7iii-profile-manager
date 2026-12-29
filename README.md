@@ -15,7 +15,7 @@ Inspect and compare the four M1–M4 shooting memories saved by a Sony α7 III (
 
 **Planned address, hosting disabled** · `https://conradiiical.github.io/sony-a7iii-profile-manager/`
 
-The [local manager preview](docs/MANAGER.md) includes a library of shooting scenarios, favorite Picture Profiles, two advanced grids, draft comparisons, versioned backups and a simulated installation and recovery exercise. **Physical SD writing is disabled.** The separate viewer remains read-only.
+The [local manager preview](docs/MANAGER.md) puts M1–M4 side by side. Edit one row across four memories, open a single section or expand every setting. The separate Picture Profiles editor saves ten named banks together as a versioned package. A shooting profile includes the package and active bank by default. You can also carry your current looks into a new shooting setup. Backups, installation review and recovery use simulated files. **Physical SD writing is disabled.** The separate viewer remains read-only.
 
 ## Local manager development
 
@@ -44,6 +44,7 @@ The parser throws on an unexpected layout. Always inspect `issues` for integrity
 ### Rebuild and test
 
 - Run `python3 tools/build.py` to regenerate the public viewer using only the files here. No private data or dependencies are needed for this step.
+- Run `npm test` for all six local suites. With Playwright and desktop Chrome available, `npm run test:chrome` builds the manager and runs six isolated browser suites.
 - Run `node tests/decoder.cjs` with Node 22+ for the synthetic decoder suite.
 - With Playwright available to Node and desktop Chrome installed, run `node tests/viewer.cjs` to exercise the viewer offline.
 

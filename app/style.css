@@ -176,3 +176,72 @@ dialog>.bar{padding:13px 20px;background:#21242a}
 nav button:focus-visible{outline-offset:-3px}
 html{scroll-padding-top:76px}
 .matrix{scroll-padding:85px 0 0 155px}
+
+/* Memory worksheet */
+.sheetbar,.packbar{margin:0 0 14px}
+.sheetbar .box{display:flex;align-items:center;gap:5px;font-size:.9rem;color:#ced0d9}
+.sheetbar .tools{margin-left:auto}
+.switch{padding:3px;background:#202228;border:1px solid var(--line);border-radius:9px;display:flex}
+.switch button{border:0;background:none;min-height:28px;padding:4px 14px;color:#bbbfc7}
+.switch .on{background:#3b3e46;color:#fff;box-shadow:0 2px 4px #10101466}
+.sheet{border:1px solid #393b42;border-radius:12px;overflow:auto;max-height:calc(100dvh - 102px);scroll-padding:160px 0 0 185px}
+.sheet table{min-width:930px;table-layout:fixed;background:#191b20}
+.sheet td,.sheet th{padding:2px 12px;border-right:1px solid #33363d;border-bottom:1px solid #303238;vertical-align:middle}
+.sheet tr>:last-child{border-right:0}
+.sheet .memory{display:table-cell;position:sticky;top:0;background:#202229;border-radius:0;border-width:0 1px 1px 0;box-shadow:none;padding:0;vertical-align:top;z-index:4}
+.sheet .corner,.sheet tbody th:not([colspan]){width:clamp(172px,15vw,236px);position:sticky;left:0;text-align:left;background:#1d1f25}
+.sheet .corner{z-index:5;padding:0 18px;font-size:1.08rem}
+.corner .icon{margin-bottom:8px;color:var(--amber)}
+.corner small{margin-top:3px}
+.sheet tbody th{top:auto;z-index:1;font-weight:460;font-size:.9rem;color:#d4d7df}
+.sheet tbody th>div{display:flex;align-items:center;justify-content:space-between;gap:5px}
+.sheet .selected{background:#27231f;box-shadow:inset 0 3px var(--amber)}
+.sheet .cap{display:block;width:100%;height:127px;position:relative;text-align:left;overflow:hidden;border:none;border-radius:0;background:none;padding:10px 13px 48px}
+.cap .art{height:49px;pointer-events:none}
+.cap>span{display:flex;align-items:center;gap:9px;font-size:.78rem;color:#c1c5ce}
+.cap strong,.cap small{display:block;text-overflow:ellipsis;overflow:hidden;white-space:nowrap}
+.cap strong{font-size:1.06rem;margin-top:5px}
+.cap .chip{font-size:.87rem;line-height:1.2;padding:3px 7px}
+.cap:focus-visible{outline-offset:-3px}
+.sheet .pin{top:6px;right:6px;color:#c1c3ca;letter-spacing:1px}
+.sheet .scan{width:100%;font-size:.78rem}
+.sheet .field{flex-direction:row;align-items:center}
+.sheet select,.sheet .field select{margin:0;padding:3px 7px;min-height:29px;font-size:.9rem;width:100%;border:1px solid transparent;border-radius:5px;background-color:transparent}
+.sheet select:hover:not(:disabled),.sheet select:focus{border-color:#50545e;background:#111317}
+.sheet .changed select{color:#ffba6a;background:#ff9b2810}
+.sheet .changed .link{font-size:0;min-height:29px;flex:none}
+.sheet .changed .link:before{content:'↶';font-size:1rem}
+.sheet .distinct>th{box-shadow:inset 2px 0 #ac8758}
+.sheet .distinct>td{background:#ffbd5605}
+.sheet td:focus-within,.sheet tr:hover td{background:#24262d}
+.sheet .inactive select{color:#c1c4cc}
+.sheet .band th{background:#292c33;font-size:.92rem;position:static;padding:3px 10px}
+.band .quiet,.band .link,.lineCopy{min-height:24px;font-size:.82rem;padding:3px 6px}
+.sheet .band th>div{justify-content:flex-start;gap:10px}
+.sheet .band button:first-child{color:#f7f7f9;font-weight:625;font-size:.96rem}
+.band button:first-child::first-letter{color:var(--amber)}
+.band button:last-child{margin-left:auto;color:#c8cbd3}
+.lineCopy{background:none;border:none;opacity:.5;font-size:1rem}
+.lineCopy:hover,.lineCopy:focus-visible{opacity:1;color:var(--amber)}
+.sheet .ppIndex{font-size:.77rem;color:#9fa6b4;margin-right:3px}
+.sheet .subbank td,.sheet .subbank th{background:#22242b}
+.sheet .empty{margin:0}
+.sheet .vacant{text-align:center;color:#656974}
+.sheet td small{padding:0 6px 3px;font-size:.76rem}
+.packageGrid{max-height:calc(100dvh - 122px);scroll-padding-top:98px}
+.packageGrid th input{width:100%;padding:4px 6px;font-weight:450;min-height:29px}
+.packageGrid .bar{gap:0}
+.packageGrid th b{color:var(--amber)}
+.banknav{gap:4px}
+.banknav small{margin-left:auto}
+.packbar label{font-size:.9rem;color:var(--muted)}
+.packbar input,.packbar select{color:var(--white)}
+@media(max-width:730px){
+ .sheet{scroll-padding-left:135px}
+ .sheet .corner,.sheet tbody th:not([colspan]){width:132px}
+ .sheet td,.sheet th{padding:2px 5px}
+ .sheet .band th>div{width:calc(100vw - 54px);position:sticky;left:6px;flex-wrap:wrap;gap:2px}
+ .sheetbar .tools{margin:0}
+ .sheet .band button:last-child{margin-left:0}
+ .banknav{gap:0}
+}

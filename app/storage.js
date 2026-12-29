@@ -34,10 +34,24 @@ function settings(s,partial=false){
   check(record(s)&&Object.entries(s).every(([k,v])=>valid(k,v)||!partial&&keys.includes(k)&&v===null),'Invalid settings');
   if(!partial)check(keys.length===Object.keys(s).length,'Incomplete settings');
 }
+const P=require('./packages');
+function validatePackage(p){
+  shape(p,['id','family','number','name','names','values']);
+  check(identity(p.id)&&identity(p.family)&&Number.isInteger(p.number)&&p.number>0&&string(p.name),'Invalid package');
+  list(p.names,string,'PP names');
+  check(p.names.length===10&&Object.keys(p.values).length===250,'Incomplete package');
+  shape(p.values,P.bankKeys);
+  for(const k of P.bankKeys)check(valid(k,p.values[k])||p.values[k]===null,'Invalid PP parameter');
+}
 function validateRecords(w){
+  for(const p of w.packages){validatePackage(p);P.valid(p)}
+  unique(w.packages.map(p=>p.id));
+  if(w.workbench)validatePackage(w.workbench);
   const profiles=new Set(),refs=new Set();
   for(const r of w.revisions){
-    shape(r,['id','profile','date','name','notes','source','tags','number','settings']);
+    shape(r,['id','profile','date','name','notes','source','tags','number','settings','includePP','bundle']);
+    if(r.bundle)validatePackage(r.bundle);
+    if('includePP' in r)check(r.includePP===false&&!r.bundle&&['pp',...P.bankKeys].every(k=>r.settings[k]===null),'Invalid shooting-only profile');
     check(identity(r.id)&&identity(r.profile)&&!refs.has(r.id)&&Number.isInteger(r.number)&&r.number>0,'Invalid revision');
     check([r.name,r.source,r.notes,r.tags,r.date].every(string)&&r.name.trim()&&!flash.includes(r.name.trim()),'Invalid profile');
     profiles.add(r.profile);refs.add(r.id);settings(r.settings);
@@ -45,7 +59,8 @@ function validateRecords(w){
   function drafts(ds){
     shape(ds,slots.map(String));
     for(const d of Object.values(ds)){
-      shape(d,['rid','over','exception']);
+      shape(d,['rid','over','exception','bundle']);
+      if(d.bundle)validatePackage(d.bundle);
       check(refs.has(d.rid)&&typeof d.exception==='boolean','Missing pinned revision');
       settings(d.over,true);
     }
@@ -73,12 +88,14 @@ function validateRecords(w){
     check(identity(h.id)&&string(h.date)&&string(h.summary)&&identity(h.backup)&&typeof h.report==='string','Invalid history');
   }
   if(w.studio){
-    shape(w.studio,['name','notes','tags','source','profile','settings']);
+    shape(w.studio,['name','notes','tags','source','profile','settings','bundle','includePP']);
+    if('includePP' in w.studio)check(typeof w.studio.includePP==='boolean','Invalid inclusion mode');
+    if(w.studio.bundle)validatePackage(w.studio.bundle);
     check([w.studio.name,w.studio.notes,w.studio.tags,w.studio.source].every(string)&&(!w.studio.profile||profiles.has(w.studio.profile)));
     settings(w.studio.settings);
   }
 }
-const portable=['revisions','sets','trials','studio','drafts','prefs','backups','history'];
+const portable=['packages','workbench','revisions','sets','trials','studio','drafts','prefs','backups','history'];
 async function archive(w,kind='workspace',rid){
   const data=Object.fromEntries(portable.map(k=>[k,copy(w[k])]));
   if(kind!=='workspace'){
@@ -91,7 +108,7 @@ async function archive(w,kind='workspace',rid){
       data.prefs.names=copy(w.prefs.names);
     }
   }
-  const payload={version:1,kind,model:'ILCE-7M3',data};
+  const payload={version:2,kind,model:'ILCE-7M3',data};
   const bundle={payload,sha256:await digest(payload)};
   await openArchive(bundle);
   return bundle;
@@ -100,14 +117,16 @@ async function openArchive(bundle){
   shape(bundle,['payload','sha256']);
   const p=bundle.payload;
   shape(p,['version','kind','model','data']);
-  check(p.version===1&&p.model==='ILCE-7M3'&&['workspace','profile','backups'].includes(p.kind),'Unsupported archive');
+  check([1,2].includes(p.version)&&p.model==='ILCE-7M3'&&['workspace','profile','backups'].includes(p.kind),'Unsupported archive');
   check(await digest(p)===bundle.sha256,'Archive integrity mismatch');
-  shape(p.data,portable);check(portable.every(k=>Object.hasOwn(p.data,k)));
-  validateRecords(p.data);
+  const data=copy(p.data);
+  if(p.version===1){data.packages=[];data.workbench=null}
+  shape(data,portable);check(portable.every(k=>Object.hasOwn(data,k)));
+  validateRecords(data);
   for(const b of p.data.backups)await verifySnapshot(b);
-  if(p.kind!=='workspace')check(!p.data.sets.length&&!p.data.trials.length&&!p.data.history.length&&!p.data.studio&&
+  if(p.kind!=='workspace')check(!data.packages.length&&!data.workbench&&!p.data.sets.length&&!p.data.trials.length&&!p.data.history.length&&!p.data.studio&&
     !Object.keys(p.data.drafts).length&&(p.kind==='backups'?!p.data.revisions.length:p.data.revisions.length===1&&!p.data.backups.length));
-  return copy(p.data);
+  return data;
 }
 // Resolve identity collisions deterministically so a repeated merge is idempotent.
 async function merged(w,bundle,{replace=false,positions=[],preferences=false}={}){
@@ -130,9 +149,16 @@ async function merged(w,bundle,{replace=false,positions=[],preferences=false}={}
   }
   for(const b of incoming.backups)await add(out.backups,b);
   if(!replace){
+    const packageIDs=new Map();
+    for(const p of incoming.packages)packageIDs.set(p.id,await add(out.packages,p));
+    const remapPackage=p=>{if(p&&packageIDs.has(p.id))p.id=packageIDs.get(p.id)};
+    remapPackage(incoming.workbench);
+    remapPackage(incoming.studio?.bundle);
+    for(const r of incoming.revisions)remapPackage(r.bundle);
+    if(!out.workbench)out.workbench=incoming.workbench;
     const oldProfiles=new Set(w.revisions.map(r=>r.profile));
     for(const r of incoming.revisions)map.set(r.id,await add(out.revisions,r));
-    const fix=ds=>{for(const d of Object.values(ds))d.rid=map.get(d.rid)};
+    const fix=ds=>{for(const d of Object.values(ds)){d.rid=map.get(d.rid);remapPackage(d.bundle)}};
     fix(incoming.drafts);
     for(const n of positions){
       if(incoming.drafts[n])out.drafts[n]=incoming.drafts[n];

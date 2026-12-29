@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Edit M1–M4 in aligned columns with expandable sections, row copy and difference filters.
+- Add a versioned ten-bank Picture Profile editor with local names, comparison, copy, reset and per-memory edits.
+- Include the package and active look by default on shooting profile save and load. Support shooting-only profiles and version 1 archive imports.
+
 - Separate reading evidence from the proposed setting.
 
 - Verify offline assets, recovery boundaries and competing edits.

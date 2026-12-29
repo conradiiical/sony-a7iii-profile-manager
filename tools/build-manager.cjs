@@ -2,7 +2,7 @@
 const fs=require('node:fs'),crypto=require('node:crypto');
 process.chdir(__dirname+'/..');
 const read=f=>fs.readFileSync(f,'utf8');
-const files=['media','settings','compiler','library','storage','transaction','art','main'];
+const files=['media','settings','packages','compiler','library','storage','transaction','art','main'];
 const sources={'../editor/web/a7iii/campro':read('editor/web/a7iii/campro.js'),'../docs/factory.json':'module.exports='+read('docs/factory.json')};
 for(const f of files)sources['./'+f]=read('app/'+f+'.js');
 const scripts='(()=>{const cache={},modules={'+Object.entries(sources).map(([k,v])=>

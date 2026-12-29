@@ -1,6 +1,7 @@
 'use strict';
 const {check,slots,pack}=require('./media');
 const {defaults,keys,fields,banks,pk,bankKeys,jpegNeeded,conflicts,valid,synthetic}=require('./settings');
+const P=require('./packages');
 const id=()=>crypto.randomUUID(),now=()=>new Date().toISOString();
 const copy=structuredClone;
 const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
@@ -49,9 +50,12 @@ function lamplight(){
 }
 function save(w,meta,settings,profile=null){
   check(meta.name.trim()&&!flash.includes(meta.name.trim()),'Choose a profile name');
-  check(!conflicts(settings).length,conflicts(settings).join(' · '));
+  const stored=meta.includePP===false?P.excluded(settings):copy(settings);
+  const problems=conflicts(stored);check(!problems.length,problems.join(' · '));
   const r={id:id(),profile:profile||id(),number:1+(latest(w,profile)?.number||0),
-    name:meta.name.trim(),tags:meta.tags||'',notes:meta.notes||'',source:meta.source||'',date:now(),settings:copy(settings)};
+    name:meta.name.trim(),tags:meta.tags||'',notes:meta.notes||'',source:meta.source||'',date:now(),settings:stored};
+  if(meta.includePP===false)r.includePP=false;
+  else if(meta.bundle)r.bundle={...copy(meta.bundle),values:P.values(stored)};
   w.revisions.push(r);
   w.prefs.favorites[r.profile]??=[];
   return r;
@@ -61,26 +65,40 @@ const latest=(w,p)=>w.revisions.reduce((best,r)=>r.profile===p&&(!best||best.num
 const pin=r=>({rid:r.id,over:{},exception:false});
 function effective(w,d){
   const r=find(w,d.rid);check(r,'Missing revision '+d.rid);
-  const s={...r.settings,...d.over};
+  const s={...P.base(r,d),...d.over};
   if(d.exception&&jpegNeeded(s))s.format=0;
   return s;
 }
 function edit(w,d,values){
   const r=find(w,d.rid);
+  const base=P.base(r,d);
   for(const [k,v] of Object.entries(values)){
-    if(v===r.settings[k])delete d.over[k];
+    if(v===base[k])delete d.over[k];
     else{check(valid(k,v),'Invalid '+k);d.over[k]=v}
   }
-  const s={...r.settings,...d.over};
+  const s={...P.base(r,d),...d.over};
   if(!jpegNeeded(s)||s.format===0)d.exception=false;
   return d;
 }
-function assignment(w,d,r,choices={}){
+function assignment(w,d,r,choices={},include=true){
   const result=pin(r),pending=[];
+  if(!d&&(!include||r.includePP===false)){
+    result.bundle=P.factory();
+    edit(w,result,{pp:0});
+  }
   if(d){
     const base=find(w,d.rid),update=base.profile===r.profile;
+    const retain=!include||r.includePP===false;
+    if(retain){
+      const prior=effective(w,d),bundle=d.bundle||base.bundle;
+      result.bundle=bundle?copy(bundle):P.build('Slot copy',w.prefs.names,prior);
+      result.bundle.values=P.values(prior);
+      check(prior.pp!=null,'Choose an active bank or Off before retaining this slot');
+      edit(w,result,{pp:prior.pp});
+    }else if(update&&d.bundle&&choices.bundle!=='new')result.bundle=copy(d.bundle);
     for(const [k,v] of Object.entries(d.over)){
-      if(v===r.settings[k])continue;
+      if(P.isPP(k)&&(retain||choices.bundle==='new'))continue;
+      if(v===P.base(r,result)[k])continue;
       if(update&&r.settings[k]!==base.settings[k]&&!choices[k])pending.push(k);
       if(choices[k]==='keep'||update&&r.settings[k]===base.settings[k]&&choices[k]!=='new')edit(w,result,{[k]:v});
     }
@@ -88,7 +106,7 @@ function assignment(w,d,r,choices={}){
   }
   return {result,pending};
 }
-function remembered(w){return copy({drafts:w.drafts,studio:w.studio,trials:w.trials})}
+function remembered(w){return copy({drafts:w.drafts,studio:w.studio,trials:w.trials,workbench:w.workbench??null})}
 function action(w,label,change){
   const before=remembered(w);change();
   if(same(remembered(w),before))return;
@@ -122,10 +140,11 @@ function subset(s,selected){
   return Object.fromEntries(selected.map(k=>{check(valid(k,s[k]),'Unavailable · '+fields[k].label);return [k,s[k]]}));
 }
 function workspace(demo=false){
-  const w={revisions:[],sets:[],drafts:{},trials:[],studio:null,prefs:{names:[...names],favorites:{},stars:[],archived:[],collapsed:false},
+  const w={packages:[],workbench:null,revisions:[],sets:[],drafts:{},trials:[],studio:null,prefs:{names:[...names],favorites:{},stars:[],archived:[],collapsed:false},
     undo:[],redo:[],backups:[],history:[],safety:[],recovery:null,scan:null,
     card:Object.fromEntries(slots.map(n=>[n,pack(synthetic(n))])),version:0};
   if(demo){
+    for(const [i,name] of [[1,'Everyday Film'],[0,'Indoor Film']])w.packages.push(P.build(name,names,starter(i).settings));
     for(const [i,index] of [0,1,3,9].entries()){
       const item=starter(index),r=save(w,item,item.settings);
       w.prefs.favorites[r.profile]=[...new Set([item.settings.pp,1,2,4])];

@@ -15,20 +15,21 @@ const table=(head,body,cls='')=>`<div class="scroll ${cls}"><table><thead><tr>${
 const row=(arr,cls='')=>`<tr class="${cls}">${each(arr,x=>'<td>'+x+'</td>')}</tr>`;
 const detail=(title,html,open=false)=>`<details ${open?'open':''}><summary>${title}</summary>${html}</details>`;
 const panel=(title,html)=>`<section class="panel"><h2>${title}</h2>${html}</section>`;
+const includeBox=(on=true)=>box('includePP',1,'Include PP package and active Picture Profile',on);
 const positionPairs=slots.map(n=>[n,'M'+n]),blankPair=['','Choose…'];
-const nav={home:['file','Memory Manager'],library:['stack','Profile Library'],sets:['grid','Memory Sets'],grid:['sliders','Advanced Editor'],trials:['compare','Compare Variations'],backups:['disk','Backups'],settings:['gear','Settings'],help:['help','Help']};
-let w,db,demo=true,live=false,page='home',slot=1,bank=1,tab='Shooting',allLooks=false,orientation='slot',gridFocus=10;
+const nav={home:['file','Memory Manager'],library:['stack','Shooting Profiles'],sets:['grid','Memory Sets'],packages:['sliders','Picture Profiles'],trials:['compare','Compare Variations'],backups:['disk','Backups'],settings:['gear','Settings'],help:['help','Help']};
+let w,db,demo=true,live=false,page='home',slot=1,bank=1,tab='Shooting',orientation='slot',gridFocus=10;
 let unsaved=false,busy=false,offline=false,accept=null,refresh=null,timer,queue=Promise.resolve(),filter='My profiles',search='';
 let comparing=false,allFields=false,trialID,trialColumn=0;
 const draft=()=>w.drafts[slot],rev=d=>d&&find(w,d.rid),state=d=>d&&effective(w,d);
 const bankName=n=>n?'PP'+n+(w.prefs.names[n-1]?' · '+w.prefs.names[n-1]:''):'Off';
-const fmt=(k,v)=>v==null?'Unspecified':k==='pp'?bankName(v):C.format(k,v);
-const keyName=k=>C.fields[k].bank?bankName(C.fields[k].bank)+' · '+C.parameters[C.fields[k].i][0]:C.fields[k].label;
+const fmt=(k,v)=>v==null?'Unspecified':k==='pp'?(v?'PP'+v:'Off'):C.format(k,v);
+const keyName=k=>C.fields[k].bank?'PP'+C.fields[k].bank+' · '+C.parameters[C.fields[k].i][0]:C.fields[k].label;
 const describe=d=>d?rev(d).name+' · v'+rev(d).number:'Unassigned';
-const short=s=>[fmt('mode',s.mode).split(' · ')[0],fmt('format',s.format),bankName(s.pp)].join('  /  ');
+const short=(s,p)=>[fmt('mode',s.mode).split(' · ')[0],fmt('format',s.format),ppTitle(s.pp,p)].join('  /  ');
 const currentProfiles=()=>w.revisions.filter(r=>L.latest(w,r.profile)===r&&!w.prefs.archived.includes(r.profile));
 const revPairs=()=>w.revisions.slice().reverse().map(r=>[r.id,r.name+' · v'+r.number]);
-const pinLabel=d=>d?esc(describe(d))+'<small>'+esc(short(state(d)))+'</small>':'Unassigned';
+const pinLabel=d=>d?esc(describe(d))+'<small>'+esc(short(state(d),packageOf(d)))+'</small>':'Unassigned';
 function toast(message){
   clearTimeout(timer);notice.textContent=message;notice.hidden=false;timer=setTimeout(()=>notice.hidden=true,4500);
 }
@@ -67,10 +68,11 @@ async function change(label,mutate){
 }
 async function start(isDemo){
   if(db)db.close();
-  demo=isDemo;localStorage.setItem('workspace',demo?'demo':'personal');live=false;page='home';slot=bank=1;filter='My profiles';search='';tab='Shooting';comparing=false;trialColumn=0;allLooks=false;
+  demo=isDemo;localStorage.setItem('workspace',demo?'demo':'personal');live=false;page='home';slot=bank=1;filter='My profiles';search='';tab='Shooting';comparing=false;trialColumn=0;
   db=await S.openStore(demo?'demo':'personal');
   w=await db.read();
   if(!w){w=L.workspace(demo);await db.commit(w)}
+  w.packages??=demo?L.workspace(true).packages:[];w.workbench??=null;expanded.clear();differences=false;
   S.validateRecords(w);draw();
 }
 function heading(title,sub,actions=''){
@@ -80,8 +82,8 @@ function draw(focus){
   if(!w)return;
   if(page==='studio'&&!w.studio)page='library';
   const old=document.activeElement,restore=focus||old?.id,oldA=old?.dataset?.a;
-  const scroll=$('.matrix'),pos=[scroll?.scrollLeft||0,scroll?.scrollTop||0],details=[...app.querySelectorAll('details[open]')].map(d=>d.firstElementChild.textContent);
-  const screens={home,library,sets,grid,trials,backups,settings,help,studio};
+  const scroll=$('.matrix,.sheet'),pos=[scroll?.scrollLeft||0,scroll?.scrollTop||0],details=[...app.querySelectorAll('details[open]')].map(d=>d.firstElementChild.textContent);
+  const screens={home,packages,library,sets,grid,trials,backups,settings,help,studio};
   app.innerHTML=`<header><div class="brand">${btn('collapse',icon('menu'),'quiet',false,'Toggle navigation')}<strong>α7 <b>III</b></strong><span>Profile Manager</span></div>
    <div class="tools"><span id="status"></span>${btn('workspace',demo?'Demo mode':'Local workspace','badge')}${btn('connect',icon('camera')+(live?'Simulated card':'Connect demo'),'primary')}</div></header>
    <div class="layout ${w.prefs.collapsed?'mini':''}"><aside><nav>${each(Object.entries(nav),([k,[ic,title]])=>btn('page:'+k,icon(ic)+'<span>'+title+'</span>',page===k||k==='library'&&page==='studio'?'active':'',false,title))}</nav>
@@ -93,7 +95,8 @@ function draw(focus){
   status();
   if(search)for(const el of app.querySelectorAll('[data-search]'))el.hidden=!el.dataset.search.includes(search.toLowerCase());
   for(const d of app.querySelectorAll('details'))if(details.includes(d.firstElementChild.textContent))d.open=true;
-  if($('.matrix')){$('.matrix').scrollLeft=pos[0];$('.matrix').scrollTop=pos[1]}
+  const viewport=$('.matrix,.sheet');
+  if(viewport&&scroll&&viewport.className===scroll.className){viewport.scrollLeft=pos[0];viewport.scrollTop=pos[1]}
   const target=restore&&document.getElementById(restore)||oldA&&app.querySelector('[data-a="'+CSS.escape(oldA)+'"]');
   if(target){target.focus({preventScroll:true});if(focus)(target.closest('td')||target).scrollIntoView({block:'nearest',inline:'nearest'})}
 }
@@ -105,47 +108,268 @@ function comparison(n){
   const diff=rs.filter(r=>r.old!=null&&r.request!=null&&r.before==='Tested'&&r.old!==r.request).length;
   return {plan,diff,unknown,label:!diff&&!unknown?'Compared settings match':diff+' differences · '+unknown+' unresolved'};
 }
-function slotCard(n){
-  const d=w.drafts[n],r=rev(d),s=state(d),selected=n===slot,fav=r&&w.prefs.stars.includes(r.profile);
-  const stats=s?comparison(n):null;
-  const exposure=s&&[...[2,4].includes(s.mode)?[fmt('aperture',s.aperture)]:[],...[3,4].includes(s.mode)?[fmt('shutter',s.shutter)]:[],s.iso?'ISO '+fmt('iso',s.iso):'Auto ISO'].join('  ·  ');
-  const tag=s?(Object.keys(d.over).length?Object.keys(d.over).length+' override'+(Object.keys(d.over).length===1?'':'s'):'v'+r.number)+(d.exception?' · JPEG only':''):'';
-  const scan=w.scan?(live?'':'History · ')+(w.scan.errors[n]||stats?.label||'No draft'):'';
-  return `<article class="memory m${n} ${selected?'selected':''}">
-    <button data-a="slot:${n}" aria-pressed="${selected}" class="card"><span class="cardtop"><b class="chip">M${n}</b><strong>${esc(r?.name||'Unassigned')}</strong></span>
-    ${s?`<span class="stats"><span>Mode</span><span>${esc(fmt('mode',s.mode))}</span><span>Exposure</span><span>${esc(exposure)}</span>
-     <span>Look</span><span>${esc(bankName(s.pp))}</span><span>${tag}</span><span>${fmt('format',s.format)}</span></span>`:'<span class="empty">+ Assign a profile</span>'}
-    ${s&&L.latest(w,r.profile)!==r?'<small class="accent">Update available</small>':''}
-    ${scene(n)}</button>${s?btn('star:'+r.profile,icon('star',fav),'pin quiet '+(fav?'accent':''),false,'Favorite '+esc(r.name)):''}
-    ${scan?btn('compare:'+n,esc(scan),'scan'):''}</article>`;
+const P=require('./packages');
+const packageOf=d=>d?.bundle||rev(d)?.bundle;
+const ppTitle=(n,p)=>n?'PP'+n+((p?.names||w.prefs.names)[n-1]?' · '+(p?.names||w.prefs.names)[n-1]:''):'Off';
+const packageTitle=p=>p?p.name+' · v'+p.number:'Individual banks';
+const packagePairs=()=>[...w.packages].reverse().map(p=>[p.id,packageTitle(p)]);
+const expanded=new Set();
+let differences=false,mark=true;
+const sections=[
+  ['Exposure',['mode','aperture','shutter','iso','ev']],
+  ['Focus & drive',['focus','area','drive']],
+  ['Image quality',['format','quality','size']],
+  ['White balance',['wb','ab','gm']],
+  ['Picture Profile',['package','pp']],
+  ['Creative Style',['box','style']],
+  ['DRO / Auto HDR',['dr']],
+  ['Picture Effect',['effect']]
+];
+function sectionKeys(i){
+  const [name]=sections[i];
+  return C.keys.filter(k=>i===1?['Focus','Drive'].includes(C.fields[k].group):C.fields[k].group===name);
+}
+function rowKey(k,s){return ['ab','gm'].includes(k)?k+s.wb:k}
+function packageSelect(ctx,p){
+  const current=w.packages.find(x=>x.id===p?.id);
+  const s=ctx==='studio'?w.studio.settings:state(w.drafts[ctx]);
+  const modified=current&&(!same(current.names,p.names)||P.bankKeys.some(k=>s[k]!==current.values[k]));
+  return select('package'+ctx,[['',packageTitle(p)+(modified?' · Edited':'')],...packagePairs().filter(([id])=>id!==p?.id||modified),
+    ['edit','Open package editor…']],'','data-package="'+ctx+'" aria-label="Picture Profile package '+ctx+'"');
+}
+function memoryHead(n){
+  const d=w.drafts[n],r=rev(d),s=state(d),p=packageOf(d);
+  const update=d&&L.latest(w,r.profile)!==r;
+  const newer=p&&w.packages.some(v=>v.family===p.family&&v.number>p.number);
+  const stats=w.scan&&(w.scan.errors[n]||comparison(n)?.label||'No draft');
+  return `<th scope="col" class="memory m${n} ${slot===n?'selected':''}">
+    <button class="cap" data-a="slot:${n}" aria-pressed="${slot===n}"><span><b class="chip">M${n}</b>${s?esc(fmt('mode',s.mode).split(' · ')[0])+' / '+fmt('format',s.format):'Empty'}</span>
+    <strong>${esc(r?.name||'Unassigned')}</strong>
+    <small>${s?esc(ppTitle(s.pp,p)):'Choose a shooting profile'}</small>${scene(n)}</button>
+    ${s?btn('menu:'+n,'•••','quiet pin',false,'M'+n+' actions'):''}
+    ${update?btn('upgrade:'+n,'Update available','link'):''}${newer?btn('upgradePP:'+n,'New package version','link'):''}
+    ${stats?btn('compare:'+n,(live?'':'History · ')+esc(stats),'scan'):''}</th>`;
 }
 function home(){
-  const d=draft(),r=rev(d),s=state(d);
-  return heading('Memory Manager',w.scan?(live?'Simulated card · ':'Historical scan · ')+time(w.scan.date):'Configure the four memory slots on your Sony α7 III. Changes stay in local drafts.',
-    btn('load',icon('down')+'Load set')+btn('saveSet',icon('up')+'Save set','',!Object.keys(w.drafts).length))+
-    `<div class="cards">${each(slots,slotCard)}</div>`+
-    (live?`<div class="bar connected">Simulated files only<div class="tools">${btn('scan','Rescan')+btn('disconnect','Disconnect')+btn('review','Review installation','primary',!!w.recovery||Object.keys(w.scan.errors).length>0)}</div></div>`:'')+
+  const ds=w.drafts,states=slots.map(n=>state(ds[n])),filled=slots.filter(n=>ds[n]);
+  const labels={assign:'Shooting profile',package:'PP package',pp:'Active look',ab:'Amber / Blue',gm:'Green / Magenta'};
+  const active=states[slot-1];
+  function line(k){
+    const values=filled.map(n=>{
+      const s=states[n-1],d=ds[n];
+      if(k==='package')return JSON.stringify(packageOf(d));
+      if(k==='pp')return ppTitle(s.pp,packageOf(d));
+      if(k==='assign')return d.rid;
+      return s[rowKey(k,s)];
+    });
+    const varies=new Set(values).size>1;
+    if(differences&&!varies&&k!=='assign')return '';
+    const f=C.fields[k],title=labels[k]||(f.bank?C.parameters[f.i][0]:f.label);
+    const copyable=(f||k==='ab'||k==='gm')&&filled.length>1;
+    return `<tr class="${mark&&varies?'distinct':''}"><th scope="row"><div><span>${f?.bank?'<span class="ppIndex">PP'+f.bank+'</span> ':''}${esc(title)}</span>${copyable?btn('copyRow:'+k,'⇉','lineCopy',false,'Copy '+title):''}</div></th>${each(slots,n=>{
+      const s=states[n-1],d=ds[n],r=rev(d);
+      if(k==='assign')return '<td>'+(s?select('assign'+n,[[r.id,r.name+' · v'+r.number],...currentProfiles().filter(x=>x.id!==r.id).map(x=>[x.id,x.name+' · v'+x.number]),['choose','All revisions…']],r.id,'data-assign="'+n+'" aria-label="M'+n+' shooting profile"'):btn('assignEmpty:'+n,'+ Assign profile','link empty'))+'</td>';
+      if(!s)return '<td class="vacant">—</td>';
+      if(k==='package')return '<td>'+packageSelect(n,packageOf(d))+'</td>';
+      const key=rowKey(k,s),reason=C.fields[key]&&C.locked(key,s);
+      const mp=k==='size'&&s.crop?C.mp({...s,crop:0,manualCrop:0})+' MP full · '+C.mp({...s,crop:0,manualCrop:1})+' MP APS-C':'';
+      return '<td class="'+(reason?'inactive':'')+'">'+(C.fields[key]?control(key,s,d,'cell'+n,true):'—')+
+        (mp?'<small>'+mp+'</small>':'')+(k==='format'&&d.exception?'<small>Temporary · JPEG only</small>':'')+'</td>';
+    })}</tr>`;
+  }
+  const rows=each(sections,([name,basic],i)=>{
+    const open=expanded.has(i);
+    let ks=basic;
+    if(open){
+      ks=[...basic,...sectionKeys(i).filter(k=>!basic.includes(k)&&!C.fields[k].bank)];
+      if(i===3)ks=ks.filter(k=>!C.fields[k]?.wb);
+    }
+    let contents=each(ks,line);
+    if(i===4&&open)contents+=each(C.banks,b=>{
+      const params=each(C.bankKeys(b),line);
+      const labelsDiffer=new Set(filled.map(n=>ppTitle(b,packageOf(ds[n])))).size>1;
+      return params||labelsDiffer?'<tr class="subbank"><th>PP'+b+'</th>'+each(slots,n=>'<td>'+(ds[n]?btn('rename:'+n+':'+b,esc(ppTitle(b,packageOf(ds[n])))+' ✎','link'):'—')+'</td>')+'</tr>'+params:'';
+    });
+    return `<tr class="band"><th colspan="5"><div>${btn('expand:'+i,(open?'⌄':'›')+' &nbsp; '+name,'quiet')}${i===4?btn('advanced','Compare banks','link',!active)+btn('openPackages','Package editor ↗','link'):''}${btn('copyPart:'+i,'Copy section','quiet',filled.length<2)}</div></th></tr>${contents}`;
+  });
+  const advanced=expanded.size===sections.length;
+  return heading('Memory Manager',w.scan?(live?'Simulated card · ':'Historical scan · ')+time(w.scan.date):'Sony α7 III  /  Local drafts',
+    btn('pair','A/S pair')+btn('load',icon('down')+'Load set')+btn('saveSet',icon('up')+'Save set','',!filled.length))+
+    (live?'<div class="bar connected">Simulated files only<div class="tools">'+btn('scan','Rescan')+btn('disconnect','Disconnect')+btn('review','Review installation','primary',!!w.recovery||Object.keys(w.scan.errors).length>0)+'</div></div>':'')+
     (live&&w.scan.errors[4]?warn('M4 · '+w.scan.errors[4]+' · All installs and restores blocked. Rescan to end this diagnostic.')+registration(w.scan.errors[4]):'')+
     (comparing?comparePanel():'')+
-    (s?`<div class="workspace"><section class="panel editor"><div class="bar"><h2><b class="chip">M${slot}</b> ${esc(r.name)}</h2>
-      ${label('Profile ',select('assign',[[r.id,r.name+' · v'+r.number],...currentProfiles().filter(x=>x.id!==r.id).map(x=>[x.id,x.name+' · v'+x.number]),['choose','All revisions…']],r.id))}</div>
-      ${L.latest(w,r.profile)!==r?btn('update','Update available · compare versions','accent'):''}
-      ${editor(s,d,'slot')}<div class="tools">${btn('saveDraft','Save as profile')+btn('selectRev','Assign revision')+btn('pair','Create A/S pair')+btn('clear','Unassign')}</div></section>
-      ${looks(s,r)}</div>`:panel('M'+slot+' · Unassigned',btn('selectRev','Assign profile','primary')+btn('page:library','Browse library')+btn('pair','Create A/S pair')));
+    each(filled,n=>{
+      const s=states[n-1],errors=C.conflicts(s);
+      return errors.length?warn('M'+n+' · '+errors.join(' · '))+(C.jpegNeeded(s)&&s.format!==0?btn('exception:'+n,'Review temporary JPEG only · M'+n):''):'';
+    })+
+    `<div class="bar sheetbar"><div class="switch">${btn('basic','Basic',!expanded.size?'on':'')+btn('advancedAll','Advanced',advanced?'on':'')}</div>
+    ${box('highlight',1,'Highlight differences',mark)+box('onlyDiff',1,'Differences only',differences)}
+    <div class="tools">${btn('slotTools','M'+slot+' actions','',!active)+btn('saveDraft','Save M'+slot+' profile','',!active)}</div></div>
+    <div class="sheet"><table><thead><tr><th class="corner">${icon('sliders')}<br>Settings<small>${filled.length} of 4 assigned</small></th>${each(slots,memoryHead)}</tr></thead>
+    <tbody>${line('assign')}${rows}</tbody></table></div>`;
+}
+function slotTools(){
+  const d=draft(),r=rev(d),s=state(d),p=packageOf(d);
+  const fav=w.prefs.favorites[r.profile]||[];
+  dialog('M'+slot+' · '+esc(r.name),'<div class="tools">'+btn('saveDraft','Save profile')+btn('selectRev','Assign revision')+btn('copyGroups','Copy settings')+btn('advanced','Compare banks')+btn('clear','Unassign')+'</div>'+
+    '<h3>'+esc(packageTitle(p))+'</h3><div class="tools">'+btn('fromSlot','Edit package copy')+btn('restoreBanks','Reset to package')+btn('look:0','PP Off','',!!s.effect)+'</div>'+
+    each([...C.banks].sort((a,b)=>Number(fav.includes(b))-Number(fav.includes(a))),b=>'<div class="look">'+btn('fav:'+b,icon('star',fav.includes(b)),'quiet '+(fav.includes(b)?'accent':''),false,'Favorite PP'+b)+
+      btn('look:'+b,esc(ppTitle(b,p))+(s.pp===b?' · Active':''),'lookbtn',!!s.effect)+btn('rename:'+slot+':'+b,'Rename','link')+'</div>')+
+    '<h3>Overrides</h3>'+overridePanel(d));
+}
+function copyRows(k,index){
+  const ns=slots.filter(n=>w.drafts[n]);
+  const shift=k==='ab'||k==='gm';
+  const ks=k?[k]:sectionKeys(index);
+  dialog(k?'Copy '+(shift?(k==='ab'?'Amber / Blue':'Green / Magenta'):esc(keyName(k))):'Copy '+sections[index][0],label('Source',select('rowSource',ns.map(n=>[n,'M'+n+' · '+describe(w.drafts[n])]),ns.includes(slot)?slot:ns[0]))+
+    '<h3>Destinations</h3>'+each(ns,n=>box('dest',n,'M'+n+' · '+esc(describe(w.drafts[n]))))+
+    '<p>Copies stored values, including inactive controls. Unspecified values stay unchanged.</p>','Preview',()=>{
+    const from=+value('rowSource'),dest=checked('dest').map(Number),changes={};
+    check(dest.length&&!dest.includes(from),'Choose separate destinations');
+    const s=state(w.drafts[from]),entries=Object.fromEntries(ks.map(key=>rowKey(key,s)).filter(key=>C.valid(key,s[key])).map(key=>[key,s[key]]));
+    check(Object.keys(entries).length,'No supported values');
+    for(const n of dest){
+      const d=copy(w.drafts[n]);
+      if(index===4){
+        const source=packageOf(w.drafts[from]);
+        d.bundle=source?copy(source):P.build('Slot copy',w.prefs.names,s);
+        d.bundle.values=P.values(s);
+      }
+      changes[n]=L.edit(w,d,shift?{[rowKey(k,state(d))]:s[rowKey(k,s)]}:entries);
+    }
+    stage('Copy from M'+from,changes);
+  });
+}
+const factoryDraft=P.factory;
+function bench(){return w.workbench||w.packages.at(-1)||factoryDraft()}
+function packages(){
+  const p=bench(),s={...C.defaults,...p.values},errors=C.conflicts(s);
+  const exists=w.packages.some(x=>x.family===p.family);
+  const choices=[['','Editing draft'],['factory','Factory reference'],...packagePairs()];
+  const header=['Parameter',...C.banks.map(b=>`<div class="bar"><b>PP${b}</b>${btn('factory:'+b,'↶','quiet',false,'Reset PP'+b+' to Sony values')}</div>${input('ppname'+b,p.names[b-1],'data-bank-name="'+b+'" aria-label="Name PP'+b+'"')}`)];
+  const body=each(C.parameters,([name],i)=>{
+    const group={0:'Tone',4:'Knee',9:'Color',12:'Color depth',18:'Detail'}[i];
+    return '<tr><th>'+(group?'<small class="accent">'+group+'</small>':'')+name+'</th>'+each(C.banks,b=>'<td>'+control(C.pk(b,i),s,null,'package',true)+'</td>')+'</tr>';
+  });
+  return heading('Picture Profiles','Build ten named looks together. White balance and exposure stay with the shooting profile.',
+    btn('newPackage','New package')+btn('duplicatePackage','Duplicate')+btn('savePackage',exists?'Save new version':'Save package','primary',!!errors.length))+
+    '<div class="bar packbar"><div class="tools">'+label('Version ',select('packageVersion',choices,w.workbench&&!same(w.workbench,w.packages.find(x=>x.id===p.id))?'':exists?p.id:'factory'))+
+    label('Package name ',input('packName',p.name))+'</div><div class="tools">'+btn('comparePackage','Compare versions')+btn('copyBank','Copy parameters')+'</div></div>'+
+    warn(errors.join(' · '))+'<div class="tools banknav">'+each(C.banks,b=>btn('jump:'+b,'PP'+b,'quiet'))+'<small>↶ resets one bank to its Sony values</small></div>'+
+    table(header,body,'matrix packageGrid');
+}
+function editPackage(label,fn){
+  const next=copy(bench());fn(next);
+  return change(label,x=>x.workbench=next);
+}
+function switchPackage(p){
+  const go=async()=>{page='packages';await change('Open package',x=>x.workbench=copy(p))};
+  if(w.workbench&&!w.packages.some(v=>same(v,w.workbench))){
+    draw();return dialog('Replace the editing draft?','The current package has unsaved edits. Saved versions and memory assignments stay unchanged.','Continue',go);
+  }
+  return go();
+}
+function applyPackage(ctx,id){
+  draw();
+  if(id==='edit'){page='packages';draw();return}
+  const p=w.packages.find(x=>x.id===id);if(!p)return;
+  const studio=ctx==='studio',n=+ctx;
+  const s=studio?w.studio.settings:state(w.drafts[n]),after={...s,...p.values},errors=C.conflicts(after);
+  const prior=studio?w.studio.bundle:packageOf(w.drafts[n]);
+  dialog('Apply '+esc(packageTitle(p))+' to '+(studio?'profile':'M'+n)+'?',
+    '<p>Replace all ten banks and their names. Keep '+esc(ppTitle(s.pp,p))+' selected. Exposure and white balance stay unchanged.</p>'+
+    warn(errors.join(' · '))+table(['Bank','Current name','Package name'],each(C.banks,b=>row(['PP'+b,esc((prior?.names||w.prefs.names)[b-1]),esc(p.names[b-1])])))+
+    detail('Parameter changes',diff(s,after)),'Apply package',()=>{
+      if(!studio)slot=n;
+      return change('Apply package '+ctx,x=>{
+        if(studio){x.studio.bundle=copy(p);x.studio.settings=after;x.studio.includePP=true}
+        else P.apply(x.drafts[n],p);
+      });
+    },errors.length>0);
+}
+function comparePackage(){
+  const p=bench();
+  function render(id){
+    const source=w.packages.find(x=>x.id===id)||factoryDraft();
+    const rows=each(C.banks,b=>{
+      const changes=C.bankKeys(b).filter(k=>source.values[k]!==p.values[k]);
+      const n=b-1;
+      return (source.names[n]!==p.names[n]?row(['PP'+b,'Name',esc(source.names[n]),esc(p.names[n])]):'')+
+        each(changes,k=>row(['PP'+b,esc(C.parameters[C.fields[k].i][0]),esc(fmt(k,source.values[k])),esc(fmt(k,p.values[k]))]));
+    });
+    return rows?table(['Bank','Parameter','Reference','Draft'],rows):'<p>All ten names and 250 parameters match.</p>';
+  }
+  const id=w.packages.find(v=>v.id===p.id)?.id||'factory';
+  dialog('Compare with '+esc(p.name),label('Reference ',select('comparePackage',[['factory','Factory reference'],...packagePairs()],id))+
+    '<div id="ppdiff">'+render(id)+'</div>','',null,false,el=>$('#ppdiff').innerHTML=render(el.value));
+}
+function copyBank(){
+  dialog('Copy Picture Profile parameters',label('Source package',select('sourcePackage',[['','Current draft'],['factory','Factory reference'],...packagePairs()],''))+
+    label('From ',select('bankFrom',C.banks.map(b=>[b,'PP'+b]),1))+label('To this draft ',select('bankTo',C.banks.map(b=>[b,'PP'+b]),2))+
+    box('allParams',1,'Whole bank, including its name')+'<div class="checks">'+each(C.parameters,([name],i)=>box('indices',i,name))+'</div>',
+    'Preview',()=>{
+      const source=value('sourcePackage'),from=+value('bankFrom'),to=+value('bankTo');
+      const p=bench(),next=copy(p);
+      P.copyBank(next,source==='factory'?factoryDraft():w.packages.find(v=>v.id===source)||p,from,to,checked('allParams').length?C.parameters.map((_,i)=>i):checked('indices').map(Number));
+      const after={...C.defaults,...next.values},problems=C.conflicts(after);
+      dialog('PP'+from+' → PP'+to+' · '+esc(next.names[to-1]),warn(problems.join(' · '))+diff({...C.defaults,...p.values},after),
+        'Apply to draft',()=>change('Copy PP'+from+' to PP'+to,x=>x.workbench=next),!!problems.length);
+    });
+}
+function packageAction(a,n,more){
+  const p=bench();
+  switch(a){
+    case 'jump':$('#ppname'+n).scrollIntoView({block:'nearest',inline:'center'});return;
+    case 'comparePackage':return comparePackage();
+    case 'copyBank':return copyBank();
+    case 'newPackage':return switchPackage({...factoryDraft(),name:'New package'});
+    case 'duplicatePackage':return switchPackage(P.build(p.name+' copy',p.names,p.values));
+    case 'fromSlot':{
+      const d=draft(),old=packageOf(d);
+      return switchPackage({...P.build(old?.name||rev(d).name,old?.names||w.prefs.names,state(d)),...old?{family:old.family}:{}});
+    }
+    case 'savePackage':return change(null,x=>{x.workbench=copy(P.save(x,p));toast('Package saved · Existing memories stay pinned')});
+    case 'factory':return dialog('Reset PP'+n+'?', '<p>Restore all 25 parameters from the A7 III reset reference and keep its name.</p>'+diff({...C.defaults,...p.values},{...C.defaults,...p.values,...Object.fromEntries(C.bankKeys(n).map(k=>[k,C.defaults[k]]))}),
+      'Reset bank',()=>editPackage('Reset PP'+n,next=>{for(const k of C.bankKeys(n))next.values[k]=C.defaults[k]}));
+    case 'rename':{
+      const d=w.drafts[n],old=packageOf(d),b=+more;
+      dialog('Rename M'+n+' · PP'+b,label('Local name',input('renamePP',(old?.names||w.prefs.names)[b-1])),'Rename',()=>{
+        const name=value('renamePP').trim();
+        return change('Rename M'+n+' PP'+b,x=>{
+          const target=x.drafts[n];target.bundle??=copy(old||P.build('Slot copy',w.prefs.names,rev(d).settings));
+          target.bundle.names[b-1]=name;
+        });
+      });return;
+    }
+    case 'upgradePP':{
+      const current=packageOf(w.drafts[n]);
+      const newest=w.packages.filter(v=>v.family===current.family).sort((a,b)=>b.number-a.number)[0];
+      return applyPackage(n,newest.id);
+    }
+    case 'restoreBanks':{
+      const d=draft(),old=packageOf(d),source=w.packages.find(v=>v.id===old?.id);
+      return dialog('Reset M'+slot+' banks?', 'Discard local bank edits and names. The active bank number stays unchanged.','Reset banks',()=>change('Reset M'+slot+' banks',x=>{
+        const target=x.drafts[slot];
+        if(source)P.apply(target,source);
+        else{delete target.bundle;for(const k of P.bankKeys)delete target.over[k]}
+      }));
+    }
+  }
 }
 function control(k,s,d,ctx,compact=false){
-  const f=C.fields[k],reason=C.locked(k,s),over=d&&Object.hasOwn(d.over,k),base=d&&rev(d).settings[k];
+  const f=C.fields[k],reason=C.locked(k,s),over=d&&Object.hasOwn(d.over,k),base=d&&P.base(rev(d),d)[k];
+  const owner=d?packageOf(d):ctx==='studio'?w.studio.bundle:ctx==='package'?bench():ctx==='trial'?find(w,trial().rid)?.bundle:null;
   const id=ctx+'-'+k,caption=esc(keyName(k)),manual=!B.eligible(k,s[k])||f.bank;
   const sizes=v=>C.mp({...s,size:v,crop:0,manualCrop:0})+' MP full frame · '+C.mp({...s,size:v,crop:0,manualCrop:1})+' MP APS-C';
-  const pairs=Object.keys(f.options).map(Number).sort((a,b)=>a-b).map(v=>[v,k==='size'?fmt(k,v)+' · '+(s.crop?'Auto':C.mp({...s,size:v})+' MP'):fmt(k,v),
+  const pairs=Object.keys(f.options).map(Number).sort((a,b)=>a-b).map(v=>[v,k==='pp'?ppTitle(v,owner):k==='size'?fmt(k,v)+' · '+(s.crop?'Auto':C.mp({...s,size:v})+' MP'):fmt(k,v),
     k==='dr'&&v===2&&(s.format!==0||!!s.pp||s.drive!==0)||k==='effect'&&v===10&&s.drive!==0||k==='drive'&&v>0&&(s.dr===2||s.effect===10)]);
   if(s[k]==null)pairs.unshift(['','Unspecified',true]);
   const hint=reason||(!compact&&k==='size'?s.crop?sizes(s.size):C.mp(s)+' MP':k==='manualCrop'&&s.crop?'Remembered until Shooting is Manual':!compact&&manual?'Verify manually':'');
-  const title=[keyName(k),reason,over?'Inherited '+fmt(k,base):'',manual?'Check mapping at review':''].filter(Boolean).join(' · ');
+  const title=[(ctx.startsWith('cell')?'M'+ctx.slice(4)+' · ':'')+(f.bank?ppTitle(f.bank,owner)+' · '+C.parameters[f.i][0]:keyName(k)),reason,over?'Inherited '+fmt(k,base):'',manual?'Check mapping at review':''].filter(Boolean).join(' · ');
   return `<div class="field ${over?'changed':''}"><label for="${id}">${compact?'':caption}</label>
   ${select(id,pairs,s[k]??'',`data-field="${k}" data-ctx="${ctx}" title="${esc(title)}" aria-label="${esc(title)}" ${reason?'disabled':''}`)}
   ${over?btn('reset:'+ctx+':'+k,'↶ '+esc(fmt(k,base)),'link',false,'Reset inherited '+title):''}
-  ${hint?'<small>'+esc(hint)+'</small>':''}</div>`;
+  ${hint&&!ctx.startsWith('cell')?'<small>'+esc(hint)+'</small>':''}</div>`;
 }
 function editGroups(s,d,ctx,groups){
   return each(groups,g=>{
@@ -168,25 +392,15 @@ function editor(s,d,ctx){
   const conflict=warn(errors.join(' · '))+(d&&C.jpegNeeded(s)&&s.format!==0?btn('exception','Review temporary JPEG only'):'')+
     (d?.exception?'<p class="accent">Temporary JPEG only · '+(s.effect?'Picture Effect':'Auto HDR')+' requires it. Returns to '+fmt('format',d.over.format??rev(d).settings.format)+'.</p>':'');
   if(current==='Overrides')return toolbar+conflict+overridePanel(d);
-  if(current==='Picture Profiles')return toolbar+conflict+label('Inspect bank',select('inspect',C.banks.map(n=>[n,bankName(n)]),bank))+
+  if(current==='Picture Profiles')return toolbar+conflict+label('Inspect bank',select('inspect',C.banks.map(n=>[n,ppTitle(n,w.studio.bundle)]),bank))+
     '<div class="fields">'+each(C.bankKeys(bank),k=>control(k,s,d,ctx))+'</div>';
   return toolbar+conflict+editGroups(s,d,ctx,current==='Shooting'?C.groups.slice(0,4):['White balance','Picture Profile','Creative Style','DRO / Auto HDR','Picture Effect']);
 }
 function overridePanel(d){
   const ks=Object.keys(d.over);
-  return ks.length?table(['Setting','Assigned','Override',''],each(ks,k=>row([esc(keyName(k)),esc(fmt(k,rev(d).settings[k])),esc(fmt(k,d.over[k])),btn('reset:slot:'+k,'Reset','link')])))+
+  return ks.length?table(['Setting','Assigned','Override',''],each(ks,k=>row([esc(keyName(k)),esc(fmt(k,P.base(rev(d),d)[k])),esc(fmt(k,d.over[k])),btn('reset:slot:'+k,'Reset','link')])))+
     btn('resetAll','Reset all overrides')+btn('resetShooting','Reset shooting'):'<p>No overrides on this revision.</p>';
 }
-function looks(s,r){
-  const fav=w.prefs.favorites[r.profile]||[],list=allLooks||!fav.length?C.banks:C.banks.filter(n=>fav.includes(n)||n===s.pp);
-  return `<section class="panel looks"><div class="bar"><h2>${allLooks||!fav.length?'Picture Profiles':'Favorite looks'}</h2>${btn('showAll',allLooks?'Favorites':'Show all →','link')}</div>
-    ${each(list,n=>`<div class="look ${s.pp===n?'current':''}">
-    ${btn('fav:'+n,icon('star',fav.includes(n)),'quiet '+(fav.includes(n)?'accent':''),false,'Favorite PP'+n)}
-    ${btn('look:'+n,`<span>${esc(w.prefs.names[n-1]||'PP'+n)}<small>PP${n}${s.pp===n?' · Active':''}</small></span><i class="palette p${n}"></i>`,'lookbtn',!!s.effect)}</div>`)}
-    <div class="tools">${btn('look:0',s.pp?'Turn PP off':'PP Off · active','link',!!s.effect)}${btn('advanced','Advanced editor →','link')}</div>
-    <small>Palette labels are illustrative. Switching banks keeps this memory’s white balance and exposure.</small></section>`;
-}
-
 function diff(a,b,all=false){
   const ks=C.keys.filter(k=>all||a[k]!==b[k]||C.locked(k,a)!==C.locked(k,b));
   return ks.length?table(['Setting','Before','Proposed','Availability'],each(ks,k=>row([esc(keyName(k)),esc(fmt(k,a[k])),esc(fmt(k,b[k])),esc(C.locked(k,b)||'Available')],a[k]!==b[k]?'changed':''))):'<small>Same settings</small>';
@@ -209,14 +423,14 @@ function library(){
   const list=filter==='Starters'?[...L.starters.map((_,i)=>({...L.starter(i),index:i})),...L.flash.map(name=>({name,flash:true}))]:
     w.revisions.filter(r=>filter==='Versions'||L.latest(w,r.profile)===r&&archived.includes(r.profile)===(filter==='Archived'))
       .sort((a,b)=>Number(w.prefs.stars.includes(b.profile))-Number(w.prefs.stars.includes(a.profile)));
-  return heading('Profile Library','Save a complete shooting setup and its ten looks.',btn('new','+ New profile','primary')+(w.studio?btn('resume','Resume edit'):'')+btn('import','Import archive'))+
+  return heading('Shooting Profiles','Save a complete shooting setup and its ten looks.',btn('new','+ New profile','primary')+(w.studio?btn('resume','Resume edit'):'')+btn('import','Import archive'))+
     `<div class="bar"><div class="tabs">${each(modes,k=>btn('filter:'+k,k,filter===k?'on':''))}</div>${input('search',search,'type="search" placeholder="Search names, notes or tags" aria-label="Search profiles"')}</div>
     <div class="collection">${each(list,r=>{
       const saved=!!r.id,star=w.prefs.stars.includes(r.profile);
       const tag=esc([r.name,r.tags,r.notes,r.source].join(' ').toLowerCase());
       return `<section class="panel item" data-search="${tag}"><div class="bar"><h2>${esc(r.name)}</h2>
       ${saved?btn('star:'+r.profile,icon('star',star),'quiet '+(star?'accent':''),false,'Favorite profile'):''}</div>${r.flash?'<p>Planned · Flash testing pending</p><button disabled>Unavailable</button>':
-      `<p>${esc(short(r.settings))}</p><small>${saved?'v'+r.number+' · ':''}${esc(r.tags)} · ${fmt('wb',r.settings.wb)} WB</small><p>${esc(r.notes)}</p>
+      `<p>${esc(r.includePP===false?'Shooting only · Keep destination PP':short(r.settings,r.bundle))}</p><small>${saved?'v'+r.number+' · ':''}${esc(r.tags)} · ${fmt('wb',r.settings.wb)} WB</small><p>${esc(r.notes)}</p>
       <div class="tools">${saved?btn('edit:'+r.id,'Edit')+btn('assignRev:'+r.id,'Assign')+btn('view:'+r.id,'Details')+btn('duplicate:'+r.id,'Duplicate'):
       btn('starter:'+r.index,'View starter')+btn('take:'+r.index,'Copy to library')}</div>`}</section>`;
     })}</div>${!list.length?'<p>No profiles here yet. Browse Starters or create a new profile.</p>':''}
@@ -225,7 +439,7 @@ function library(){
 function starterEvidence(i){
   const t=L.starter(i),base=L.starter(1);
   const purposes=['Neutral control','Warm midtones','Fine edges','Everyday monochrome','Softer contrast','Open shade','Mixed lamps','Gentle portraits','Stronger color','Deeper monochrome'];
-  return '<h3>Scenario adaptations · untested</h3><p>'+esc(fmt('wb',t.settings.wb))+' WB · '+esc(short(t.settings))+
+  return '<h3>Scenario adaptations · untested</h3><p>'+esc(fmt('wb',t.settings.wb))+' WB · '+esc(short(t.settings,t.bundle))+
     '. White balance belongs to the whole scenario. To try a different WB, duplicate the complete profile.</p>'+
     each(C.banks,n=>{
       const ks=C.bankKeys(n).filter(k=>base.settings[k]!==t.settings[k]);
@@ -242,9 +456,9 @@ function research(){
 function studio(){
   const t=w.studio;
   if(!t)return library();
-  return heading('Profile editor',esc(short(t.settings)),btn('page:library','Back to library')+btn('saveStudio',t.profile?'Save revision':'Save profile','primary'))+
+  return heading('Profile editor',esc(short(t.settings,t.bundle)),btn('page:library','Back to library')+btn('saveStudio',t.profile?'Save revision':'Save profile','primary'))+
     panel('Profile details','<div class="fields">'+each(['name','tags','notes','source'],k=>label(k[0].toUpperCase()+k.slice(1),input('meta-'+k,t[k],'data-meta="'+k+'"')) )+'</div>')+
-    '<section class="panel">'+editor(t.settings,null,'studio')+'</section>';
+    '<div class="bar packbar">'+label('PP package ',packageSelect('studio',t.bundle))+includeBox(t.includePP!==false)+'</div><section class="panel">'+editor(t.settings,null,'studio')+'</section>';
 }
 function sets(){
   return heading('Memory Sets','Load any combination of saved positions. Every change goes to drafts.',btn('saveSet','Save current set','primary'))+
@@ -255,8 +469,8 @@ function grid(){
   const active=state(draft());
   const head=['Parameter',...columns.map(x=>{
     const n=bySlot?slot:x,b=bySlot?x:bank,d=w.drafts[n],s=state(d);
-    return (bySlot?esc(bankName(b)):'M'+n+' · '+esc(rev(d)?.name||'Empty'))+
-      '<small>'+(s?s.pp===b?'● Active':bySlot?'Stored':esc(bankName(s.pp)):'Unassigned')+'</small>';
+    return (bySlot?esc(ppTitle(b,packageOf(d))):'M'+n+' · '+esc(rev(d)?.name||'Empty'))+
+      '<small>'+(s?s.pp===b?'● Active':bySlot?'Stored':esc(ppTitle(b,packageOf(d))):'Unassigned')+'</small>';
   })];
   const matrix=table(head,each(C.parameters,([label],i)=>{
     const group={0:'Tone',4:'Knee',9:'Color',12:'Color depth',18:'Detail'}[i];
@@ -265,14 +479,14 @@ function grid(){
       return '<td class="'+(!bySlot&&new Set(slots.filter(x=>w.drafts[x]).map(x=>state(w.drafts[x])[k])).size>1?'varies':'')+'">'+(d?control(k,state(d),d,'grid'+n,true):btn('assignEmpty:'+n,'Assign','link'))+'</td>';
     })+'</tr>';
   }),'matrix');
-  return heading('Advanced Editor','Inspecting a bank never activates it. Review checks the file evidence for each value.',
+  return heading('Compare banks','Inspecting a bank never activates it. Review checks the file evidence for each value.',
     btn('gridCopy','Copy parameters')+btn('page:home','Return to M'+slot))+
     '<div class="bar"><div class="tabs">'+btn('axis:slot','By memory slot',bySlot?'on':'')+btn('axis:bank','By Picture Profile',bySlot?'':'on')+
-    '</div><div class="tools">'+label('Memory ',select('gridSlot',positionPairs,slot))+label('Inspect ',select('inspect',C.banks.map(b=>[b,bankName(b)]),bank))+
+    '</div><div class="tools">'+label('Memory ',select('gridSlot',positionPairs,slot))+label('Inspect ',select('inspect',C.banks.map(b=>[b,ppTitle(b,packageOf(draft()))]),bank))+
     (active?'<span>Active</span>'+control('pp',active,draft(),'grid'+slot,true):'Unassigned')+'</div></div>'+
     each(slots,n=>w.drafts[n]&&C.conflicts(state(w.drafts[n])).length?warn('M'+n+' · '+C.conflicts(state(w.drafts[n])).join(' · ')):'')+matrix+
-    detail('Compare all bank assignments',table(['Look',...slots.map(n=>'M'+n)],each(C.banks,b=>row([btn('inspectBank:'+b,esc(bankName(b)),'link'),...slots.map(n=>{
-      const s=state(w.drafts[n]);return s?(s.pp===b?'Active · ':'')+fmt(C.pk(b,1),s[C.pk(b,1)])+' / '+fmt(C.pk(b,9),s[C.pk(b,9)]):'Empty';
+    detail('Compare all bank assignments',table(['Look',...slots.map(n=>'M'+n)],each(C.banks,b=>row([btn('inspectBank:'+b,'PP'+b,'link'),...slots.map(n=>{
+      const s=state(w.drafts[n]);return s?esc(ppTitle(b,packageOf(w.drafts[n])))+' · '+(s.pp===b?'Active · ':'')+fmt(C.pk(b,1),s[C.pk(b,1)])+' / '+fmt(C.pk(b,9),s[C.pk(b,9)]):'Empty';
     })]))));
 }
 const trial=()=>w.trials.find(t=>t.id===trialID)||w.trials[0];
@@ -280,20 +494,20 @@ function trials(){
   const t=trial(),head=heading('Compare Variations','Keep a reference and edit up to three independent copies.',btn('newTrial','+ New comparison','primary',!w.revisions.length));
   if(!t)return head+panel('Start with a saved revision','<p>Choose a profile and create a trial for each look. Only settings are compared.</p>'+btn('page:library','Browse profiles'));
   if(!t.variants[trialColumn])trialColumn=0;
-  const r=find(w,t.rid),v=t.variants[trialColumn],ks=C.keys.filter(k=>allFields||t.variants.some(a=>a.settings[k]!==r.settings[k]));
+  const r=find(w,t.rid),v=t.variants[trialColumn],reference=P.base(r,{}),ks=C.keys.filter(k=>allFields||t.variants.some(a=>a.settings[k]!==reference[k]));
   const shooting=ks.some(k=>C.groups.slice(0,4).includes(C.fields[k].group)&&t.variants.some(a=>a.settings[k]!==r.settings[k]));
   return head+`<div class="tools">${label('Comparison ',select('trialSelect',w.trials.map(x=>[x.id,x.name]),t.id))}
     ${btn('allFields',allFields?'Only differences':'All settings')+btn('stageTrials','Stage variations')+btn('prefer','Save preferred copy')}</div>`+
     (shooting?warn('Shooting settings differ. Review exposure and format before staging.'):'')+
-    table(['Setting',esc(r.name+' · v'+r.number),...t.variants.map(a=>esc(a.name))],each(ks,k=>row([esc(keyName(k)),esc(fmt(k,r.settings[k])),...t.variants.map(a=>esc(fmt(k,a.settings[k])))])))+
+    table(['Setting',esc(r.name+' · v'+r.number),...t.variants.map(a=>esc(a.name))],each(ks,k=>row([esc(keyName(k)),esc(fmt(k,reference[k])),...t.variants.map(a=>esc(fmt(k,a.settings[k])))])))+
     (!ks.length?'<p>No differences yet.</p>':'')+
-    panel('Trial editor','<div class="tools">'+label('Edit ',select('variant',t.variants.map((a,i)=>[i,a.name]),trialColumn))+label('Label ',input('trialLabel',v.name))+label('Inspect bank ',select('inspect',C.banks.map(b=>[b,bankName(b)]),bank))+'</div>'+
+    panel('Trial editor','<div class="tools">'+label('Edit ',select('variant',t.variants.map((a,i)=>[i,a.name]),trialColumn))+label('Label ',input('trialLabel',v.name))+label('Inspect bank ',select('inspect',C.banks.map(b=>[b,ppTitle(b,r.bundle)]),bank))+'</div>'+
       warn(C.conflicts(v.settings).join(' · '))+editGroups(v.settings,null,'trial',['White balance','Picture Profile'])+
       '<div class="fields">'+each(C.bankKeys(bank),k=>control(k,v.settings,null,'trial'))+'</div>'+detail('Shooting and other color settings',editGroups(v.settings,null,'trial',C.groups.filter(g=>!['White balance','Picture Profile'].includes(g)))));
 }
 function settings(){
-  return heading('Settings','Workspace preferences stay on this computer.')+panel('Shared Picture Profile names',
-    '<p>Renaming a bank changes its label everywhere. Its values remain independent in each memory.</p><div class="fields">'+each(C.banks,b=>label('PP'+b,input('name'+b,w.prefs.names[b-1],'data-name="'+b+'"')))+'</div>')+
+  return heading('Settings','Workspace preferences stay on this computer.')+panel('Default Picture Profile names',
+    '<p>Fallback labels for unpackaged profiles. Named packages and local copies retain their own labels.</p><div class="fields">'+each(C.banks,b=>label('PP'+b,input('name'+b,w.prefs.names[b-1],'data-name="'+b+'"')))+'</div>')+
     panel('Workspace',btn('workspace',demo?'Open personal workspace':'Open demo workspace')+btn('export','Export workspace')+btn('import','Import archive')+
       '<p>Chrome stores these spaces separately. Both use simulated files. Keep portable exports on your computer, away from camera media.</p>');
 }
@@ -302,7 +516,7 @@ function registration(reason){
 }
 function help(){
   return heading('Help','The simulated reader only changes training data in this browser.')+
-    panel('Quick start','<ol><li>Choose a memory. Change its favorite look or exposure. An orange indicator marks a slot override.</li><li>Save a set or make a new library version. Assignments stay pinned until you update them.</li><li>Connect demo, scan the imitation files and compare the differences. Review a simulated installation and its manual steps.</li><li>Use Backups to rehearse recovery. Export a workspace to keep a portable copy.</li></ol>')+
+    panel('Quick start','<ol><li>Edit M1–M4 in the same row. Expand one section or choose Advanced for all controls. Orange values are local edits.</li><li>In Picture Profiles, name the ten banks and save a package. Pick that package and the active look separately in any column. Use the slot menu to save a modified copy.</li><li>Save or assign a shooting profile with its looks included by default. Uncheck the package option to keep the destination looks on assignment.</li><li>Save a set or make a new library version. Assignments stay pinned until you update them.</li><li>Connect demo, scan the imitation files and compare the differences. Review a simulated installation and its manual steps.</li><li>Use Backups to rehearse recovery. Export a workspace to keep a portable copy.</li></ol>')+
     panel('Future camera checks','<p>Physical access is disabled. Future qualification is restricted to desktop Chrome on macOS using a card reader. Never select a camera, USB cable, media folder or photo. Only PRIVATE would be selected for reading.</p>'+registration('Missing file')+
       '<p>Before recall, note the RAW format, compression and white balance. With the mode dial on 1 or 2 select the intended M slot. Inspect shooting mode, exposure, file format, WB, PP and any omitted values. Check shutter manually and confirm lens compatibility. Switch memories, restart and check again. Return to P/A/S/M and confirm the RAW setup.</p>')+
     panel('Offline use','<p>Start the local preview server for first use, updates or cache loss. Open from the same loopback address in Chrome. Wait for Offline ready. If Chrome offers Install, a standalone window can use the same workspace. Clearing site data removes profiles and local backups. Export a workspace before changing browser or address.</p>')+panel('Starting points',research());
@@ -326,24 +540,26 @@ function stage(title,changes){
 }
 function assign(rid,ns=[slot]){
   const r=find(w,rid);check(r,'Choose a revision');
-  let choices={},changes={},blocked=false;
+  let choices={},changes={},blocked=false,include=r.includePP!==false;
   function preview(){
     blocked=false;changes={};
-    const html=each(ns,n=>{
+    const html=(r.includePP===false?'<p>Shooting settings only</p>':includeBox(include))+
+      '<p>'+(include?'Load '+esc(packageTitle(r.bundle))+' · '+esc(ppTitle(r.settings.pp,r.bundle)):'Keep each destination’s ten banks, names and active PP. Empty positions start at factory settings with PP Off.')+'</p>'+each(ns,n=>{
       const old=w.drafts[n],base=rev(old),picks=choices[n]||{},update=base?.profile===r.profile;
-      const a=L.assignment(w,old,r,picks);changes[n]=a.result;
-      const raw={...r.settings,...a.result.over};
+      const a=L.assignment(w,old,r,picks,include);changes[n]=a.result;
+      const raw={...P.base(r,a.result),...a.result.over};
       const exception=C.jpegNeeded(raw)&&raw.format!==0;
       if(exception&&picks.jpeg==='yes')a.result.exception=true;
       const errors=C.conflicts(state(a.result));
       for(const k of Object.keys(a.result.over)){
         const reason=C.locked(k,state(a.result));
-        if(reason&&!C.locked(k,state(old))&&!(C.fields[k].bank&&C.fields[k].bank!==state(a.result).pp))
+        if(reason&&old&&!C.locked(k,state(old))&&!(C.fields[k].bank&&C.fields[k].bank!==state(a.result).pp))
           errors.push(keyName(k)+' · '+reason+'. Choose the profile value or change the related setting.');
       }
       if(a.pending.length||errors.length)blocked=true;
-      const overrides=Object.keys(old?.over||{}).filter(k=>old.over[k]!==r.settings[k]);
-      return '<h3>M'+n+' · '+esc(describe(old))+' → '+esc(describe(a.result))+'</h3>'+
+      const overrides=Object.keys(old?.over||{}).filter(k=>old.over[k]!==r.settings[k]&&(!P.isPP(k)||include&&picks.bundle!=='new'));
+      return '<h3>M'+n+' · '+esc(describe(old))+' → '+esc(describe(a.result))+'</h3><p>'+esc(packageTitle(packageOf(a.result)))+' · '+esc(ppTitle(state(a.result).pp,packageOf(a.result)))+'</p>'+
+        (update&&include&&old.bundle?label('Local package ',select('pick'+n+'bundle',[['keep','Keep slot package'],['new','Load saved package']],picks.bundle||'keep','data-pick="'+n+':bundle"')):'')+
         (overrides.length?table(['Override','Assigned','Slot','New profile','Keep'],each(overrides,k=>{
           const conflict=update&&base.settings[k]!==r.settings[k];
           const inactive=C.locked(k,{...state(a.result),[k]:old.over[k]});
@@ -361,6 +577,7 @@ function assign(rid,ns=[slot]){
     slot=ns[0];page='home';comparing=false;
     await change('Assign M'+ns.join(', M'),x=>Object.assign(x.drafts,copy(changes)));
   },blocked,el=>{
+    if(el.name==='includePP'){include=el.checked;$('.dialogbody').innerHTML=preview();$('[data-a="confirm"]').disabled=blocked;return}
     if(!el.dataset.pick)return;
     const [n,k]=el.dataset.pick.split(':');(choices[n]??={})[k]=el.value;
     $('.dialogbody').innerHTML=preview();$('[data-a="confirm"]').disabled=blocked;$('#'+el.id)?.focus();
@@ -372,12 +589,14 @@ function chooseRev(rid,update=false){
     'Compare',()=>{const ns=checked('positions').map(Number);check(ns.length,'Choose at least one memory');assign(value('revision'),ns)});
 }
 function pair(){
-  dialog('Create A/S pair',label('Revision',select('revision',revPairs(),draft()?.rid))+
+  dialog('Create A/S pair',label('Revision',select('revision',revPairs(),draft()?.rid))+includeBox()+
+    '<p>Shooting-only revisions always keep each destination’s looks.</p>'+
     '<div class="fields">'+label('Aperture priority',select('pairA',[blankPair,...positionPairs],''))+label('Shutter priority',select('pairS',[blankPair,...positionPairs],''))+'</div>',
     'Preview pair',()=>{
       const r=find(w,value('revision')),a=+value('pairA'),s=+value('pairS');
       check(a&&s&&a!==s,'Choose two distinct positions');
-      const changes={[a]:L.edit(w,L.pin(r),{mode:2}),[s]:L.edit(w,L.pin(r),{mode:3})};
+      const base=n=>r.includePP===false||!checked('includePP').length?L.assignment(w,w.drafts[n],r,{},false).result:L.pin(r);
+      const changes={[a]:L.edit(w,base(a),{mode:2}),[s]:L.edit(w,base(s),{mode:3})};
       dialog('A/S pair · replace both assignments','<div class="fields"><p>M'+a+' · A · '+fmt('aperture',r.settings.aperture)+' · Auto shutter</p><p>M'+s+' · S · '+fmt('shutter',r.settings.shutter)+' · Auto aperture</p></div>'+
         warn('Both drafts start from the same revision. Check shutter manually after recall.')+assignmentPreview(changes),
         'Stage both',async()=>{slot=a;page='home';await change('A/S pair M'+a+' M'+s,x=>Object.assign(x.drafts,changes))},Object.values(changes).some(d=>C.conflicts(state(d)).length));
@@ -403,16 +622,16 @@ function loadSet(id){
 function saveDraft(){
   const d=draft(),r=rev(d),s=state(d);
   dialog('Save M'+slot+' as a profile',label('Name',input('saveName',r.name))+
-    label('Save as',select('saveType',[['new','Separate profile'],['version','New revision']], 'new'))+
+    label('Save as',select('saveType',[['new','Separate profile'],['version','New revision']], 'new'))+includeBox()+
     '<p>Assigned slots stay pinned. Any temporary JPEG choice becomes the saved format.</p>'+diff(r.settings,s),
-    'Save',()=>{const name=value('saveName'),profile=value('saveType')==='version'?r.profile:null;return change(null,x=>L.save(x,{...r,name},s,profile))},!!C.conflicts(s).length);
+    'Save',()=>{const name=value('saveName'),profile=value('saveType')==='version'?r.profile:null;const includePP=!!checked('includePP').length;return change(null,x=>L.save(x,{...r,name,bundle:packageOf(d),includePP},s,profile))},!!C.conflicts(s).length);
 }
 function groupCopy(){
   const studio=page==='studio',before=studio?w.studio.settings:state(draft());
   dialog('Copy settings to '+esc(studio?w.studio.name:'M'+slot),label('Saved source',select('source',revPairs(),null))+
     '<div class="checks">'+each(C.groups,g=>box('groups',g,g))+'</div>'+
     '<p>Picture Profile copies the active bank and its selector. Add other banks below.</p>'+
-    box('allbanks',1,'All ten banks')+'<div class="checks">'+each(C.banks,b=>box('extra',b,esc(bankName(b))))+'</div>',
+    box('allbanks',1,'All ten banks')+'<div class="checks">'+each(C.banks,b=>box('extra',b,'PP'+b))+'</div>',
     'Preview',()=>{
       const r=find(w,value('source')),groups=checked('groups');check(r&&groups.length,'Choose a source and group');
       const extras=checked('allbanks').length?C.banks:checked('extra').map(Number);
@@ -429,14 +648,14 @@ function groupCopy(){
       if(groups.includes('Picture Profile')&&after.effect)errors.push('Turn Picture Effect off first.');
       const d=studio?null:L.edit(w,copy(draft()),values);
       dialog('Copy from '+esc(r.name)+' v'+r.number+' to '+esc(studio?w.studio.name:'M'+slot),
-        warn(errors.join(' · '))+warn(omitted.length?'Unavailable · keep destination values for '+omitted.join(', '):'')+'<p>Active selection · '+esc(bankName(after.pp))+'</p>'+diff(before,studio?after:state(d))+
+        warn(errors.join(' · '))+warn(omitted.length?'Unavailable · keep destination values for '+omitted.join(', '):'')+'<p>Active selection · '+esc(ppTitle(after.pp,studio?w.studio.bundle:packageOf(d)))+'</p>'+diff(before,studio?after:state(d))+
         '<small>Unavailable file mappings remain manual requests.</small>', 'Apply copy',()=>change('Copy settings',x=>{
           if(studio)x.studio.settings=after;else x.drafts[slot]=d;
         }),!!errors.length);
     });
 }
 function gridCopy(){
-  dialog('Copy PP parameters',label('Source',select('fromSlot',positionPairs,slot))+label('Bank',select('fromBank',C.banks.map(n=>[n,bankName(n)]),bank))+
+  dialog('Copy PP parameters',label('Source',select('fromSlot',positionPairs,slot))+label('Bank',select('fromBank',C.banks.map(n=>[n,'PP'+n]),bank))+
     '<h3>Destinations</h3><div class="checks">'+each(slots,n=>box('dest',n,'M'+n,false,!w.drafts[n]))+'</div>'+
     box('whole',1,'Whole bank · 25 controls')+'<div class="checks">'+each(C.parameters,([name],i)=>box('params',i,name))+'</div>',
     'Preview',()=>{
@@ -446,7 +665,7 @@ function gridCopy(){
       const values=L.subset(state(w.drafts[n]),ks),changes={};
       for(const target of dest)changes[target]=L.edit(w,copy(w.drafts[target]),values);
       const problems=x=>C.conflicts(state(changes[x]));
-      dialog('Copy '+esc(bankName(b))+' from M'+n,each(dest,x=>box('include',x,'Apply to M'+x,true)+warn(problems(x).join(' · '))+diff(state(w.drafts[x]),state(changes[x]))),
+      dialog('Copy '+esc(ppTitle(b,packageOf(w.drafts[n])))+' from M'+n,each(dest,x=>box('include',x,'Apply to M'+x,true)+warn(problems(x).join(' · '))+diff(state(w.drafts[x]),state(changes[x]))),
         'Apply to drafts',()=>{
           const selected=checked('include').map(Number);
           check(selected.length&&!selected.some(x=>problems(x).length),'Keep only compatible destinations');
@@ -455,9 +674,10 @@ function gridCopy(){
     });
 }
 function editValue(ctx,k,v,reset=false){
-  const studio=ctx==='studio',variant=ctx==='trial',n=ctx.startsWith('grid')?+ctx.slice(4):slot,d=w.drafts[n],t=trial();
+  const studio=ctx==='studio',variant=ctx==='trial',n=/^(grid|cell)/.test(ctx)?+ctx.slice(4):slot,d=w.drafts[n],t=trial();
   const s=studio?w.studio.settings:variant?t.variants[trialColumn].settings:state(d);
   check(reset||C.valid(k,v)&&!C.locked(k,s),'Unavailable value. Check related settings.');
+  if(ctx.startsWith('cell'))slot=n;
   if(ctx.startsWith('grid')){slot=n;bank=C.fields[k].bank||bank;gridFocus=C.fields[k].i??gridFocus}
   const next=studio||variant?null:L.edit(w,copy(d),{[k]:v});
   const commit=()=>change((studio?'Editor':variant?'Variation':'M'+n)+' · '+keyName(k),x=>{
@@ -472,7 +692,7 @@ function editValue(ctx,k,v,reset=false){
 }
 function resetAll(shooting){
   const next=copy(draft());
-  for(const k of Object.keys(next.over))if(!shooting||C.groups.slice(0,4).includes(C.fields[k].group))L.edit(w,next,{[k]:rev(next).settings[k]});
+  for(const k of Object.keys(next.over))if(!shooting||C.groups.slice(0,4).includes(C.fields[k].group))L.edit(w,next,{[k]:P.base(rev(next),next)[k]});
   dialog('Reset M'+slot,diff(state(draft()),state(next)),'Reset',()=>change('Reset M'+slot,x=>x.drafts[slot]=next));
 }
 function viewProfile(r){
@@ -481,7 +701,7 @@ function viewProfile(r){
     btn('archive:'+r.profile,archived?'Unarchive':'Archive')+btn('compareRev:'+r.id,'Compare versions')+'</div>'+detail('All settings',diff({},r.settings,true)));
 }
 async function begin(r,duplicate=false){
-  const t={name:r?.name||'Untitled',notes:r?.notes||'',source:r?.source||'',tags:r?.tags||'',profile:duplicate?null:r?.profile||null,settings:copy(r?.settings||L.blank())};
+  const t={name:r?.name||'Untitled',notes:r?.notes||'',source:r?.source||'',tags:r?.tags||'',profile:duplicate?null:r?.profile||null,settings:copy(r?P.base(r,{}):L.blank()),bundle:copy(r?.bundle||null),includePP:r?.includePP!==false};
   if(duplicate)t.name+=' copy';
   const go=async()=>{page='studio';tab='Shooting';await change('Open editor',x=>x.studio=t)};
   if(w.studio)return dialog('Replace current edit?','Your existing editor draft can be recovered with Undo.','Open profile',go);
@@ -492,7 +712,7 @@ function newTrial(){
     label('Total columns',select('trialCount',[[2,2],[3,3],[4,4]],3)), 'Create',()=>{
       const r=find(w,value('trialRef')),count=+value('trialCount'),name=value('trialName');
       trialID=L.id();trialColumn=0;allFields=false;bank=r.settings.pp||1;
-      return change('New comparison',x=>x.trials.push({id:trialID,rid:r.id,name,variants:Array.from({length:count-1},(_,i)=>({name:'Trial '+(i+1),settings:copy(r.settings)}))}));
+      return change('New comparison',x=>x.trials.push({id:trialID,rid:r.id,name,variants:Array.from({length:count-1},(_,i)=>({name:'Trial '+(i+1),settings:copy(P.base(r,{}))}))}));
     });
 }
 function stageTrials(){
@@ -502,7 +722,7 @@ function stageTrials(){
       const changes={};
       for(const [i,v] of [r,...t.variants].entries()){
         const n=+value('choose'+i);if(!n)continue;
-        check(!changes[n],'Choose distinct destinations');changes[n]=L.edit(w,L.pin(r),v.settings);
+        check(!changes[n],'Choose distinct destinations');changes[n]=i===0?L.assignment(w,w.drafts[n],r).result:L.edit(w,L.pin(r),v.settings);
       }
       check(Object.keys(changes).length,'Choose at least one destination');stage('Stage variations',changes);
     });
@@ -532,8 +752,8 @@ async function previewImport(bundle){
     'Review import',async()=>{
       const replace=value('mergeType')==='replace',positions=checked('positions').map(Number);
       const {out}=await S.merged(w,bundle,{replace,positions,preferences:!!checked('prefs').length});
-      dialog(replace?'Replace current workspace?':'Confirm merge',warn(replace?'All current profiles, preferences, drafts and sets will be replaced. A verified recovery copy will be kept. Memory backups remain.':'')+
-        '<p>'+out.revisions.length+' revisions · '+out.sets.length+' sets · '+out.trials.length+' comparisons · '+out.backups.length+' snapshots</p>'+
+      dialog(replace?'Replace current workspace?':'Confirm merge',warn(replace?'All current profiles, packages, preferences, drafts and sets will be replaced. A verified recovery copy will be kept. Memory backups remain.':'')+
+        '<p>'+out.packages.length+' packages · '+out.revisions.length+' revisions · '+out.sets.length+' sets · '+out.trials.length+' comparisons · '+out.backups.length+' snapshots</p>'+
         each(slots,n=>'<p>M'+n+' · '+esc(out.drafts[n]?find(out,out.drafts[n].rid).name:'Unassigned')+'</p>'),
         replace?'Back up and replace':'Merge locally',async()=>{
           if(replace)out.safety.push(await S.safeguard(db,w));
@@ -565,7 +785,7 @@ function targets(source){
   dialog(source?'Restore from '+time(b.date):'Choose memories',
     '<p>Only selected slots change. The app will back up all four original files before confirmation.</p>'+
     each(slots,n=>box('targets',n,'M'+n+' · '+(source?'Restore original':esc(describe(w.drafts[n]))),false,!source&&!w.drafts[n])+
-      (!source&&w.drafts[n]?detail('Extra banks for M'+n,'<div class="checks">'+each(C.banks,k=>box('banks'+n,k,esc(bankName(k)),state(w.drafts[n]).pp===k,state(w.drafts[n]).pp===k))+'</div>'):''))+
+      (!source&&w.drafts[n]?detail('Extra banks for M'+n,'<div class="checks">'+each(C.banks,k=>box('banks'+n,k,esc(ppTitle(k,packageOf(w.drafts[n]))),state(w.drafts[n]).pp===k,state(w.drafts[n]).pp===k))+'</div>'):''))+
     label('Training scenario',select('fault',[[0,'Normal'],...slots.map(n=>[n,'Interrupt before M'+n+' readback'])],0)),
     'Prepare review',()=>{
       const extras=Object.fromEntries(slots.map(n=>[n,checked('banks'+n).map(Number)]));
@@ -577,7 +797,7 @@ function report(plan){
     const p=plan.plans[n];if(!p)return '<p>M'+n+' · Leave unchanged</p>';
     const ks=Object.keys(p.rows),d=p.draft,manual=ks.filter(k=>p.rows[k].state==='Manual'),changed=ks.filter(k=>p.rows[k].state==='Change');
     const group=items=>table(['Setting','Current','Assigned','Requested','Result','Decision'],each(items,k=>{
-      const r=p.rows[k];return row([esc(keyName(k))+(d&&Object.hasOwn(d.over,k)?' · override':''),esc(fmt(k,r.old)),d?esc(fmt(k,rev(d).settings[k])):'—',esc(fmt(k,r.request)),esc(fmt(k,r.result)),esc(r.state+' · '+r.note)]);
+      const r=p.rows[k];return row([esc(keyName(k))+(d&&Object.hasOwn(d.over,k)?' · override':''),esc(fmt(k,r.old)),d?esc(fmt(k,P.base(rev(d),d)[k])):'—',esc(fmt(k,r.request)),esc(fmt(k,r.result)),esc(r.state+' · '+r.note)]);
     }));
     return '<h3>M'+n+' · '+M.filename(n)+' · '+p.changes.length+' changed bytes</h3><small>Planned SHA-256 · '+esc(p.sha256)+'</small>'+warn(p.errors.join(' · '))+
       (d?'<p>'+pinLabel(d)+(d.exception?' · Temporary JPEG only. No RAW file. Underlying format '+fmt('format',d.over.format??rev(d).settings.format):'')+'</p>':'')+
@@ -627,32 +847,42 @@ function handleClick(action){
   if(unsaved)throw Error('Retry or export unsaved edits before continuing.');
   if(modal.open)close();
   switch(a){
+    case 'openPackages':page='packages';window.scrollTo(0,0);break;
     case 'page':page=arg;allFields=false;window.scrollTo(0,0);break;
-    case 'slot':slot=n;comparing=false;allLooks=false;tab='Shooting';break;
+    case 'slot':slot=n;comparing=false;tab='Shooting';break;
     case 'compare':comparing=slot!==n||!comparing;slot=n;allFields=false;break;
     case 'collapse':return change(null,x=>x.prefs.collapsed=!x.prefs.collapsed);
     case 'undo':case 'redo':return change(null,x=>L.undo(x,a==='redo'));
     case 'tab':tab=arg;break;
-    case 'showAll':allLooks=!allLooks;break;
+    case 'basic':expanded.clear();break;
+    case 'advancedAll':sections.forEach((_,i)=>expanded.add(i));break;
+    case 'expand':if(expanded.has(n))expanded.delete(n);else expanded.add(n);break;
+    case 'menu':slot=n;draw();return slotTools();
+    case 'slotTools':return slotTools();
+    case 'upgrade':slot=n;return chooseRev(L.latest(w,rev(draft()).profile).id,true);
+    case 'copyRow':return copyRows(arg);
+    case 'copyPart':return copyRows(null,n);
+    case 'comparePackage':case 'jump':case 'newPackage':case 'duplicatePackage':case 'copyBank':case 'savePackage':case 'factory':
+    case 'fromSlot':case 'rename':case 'upgradePP':case 'restoreBanks':return packageAction(a,n,more);
     case 'look':return editValue('slot','pp',n);
     case 'fav':return change(null,x=>{const f=x.prefs.favorites[r.profile]??=[];x.prefs.favorites[r.profile]=f.includes(n)?f.filter(i=>i!==n):[...f,n]});
     case 'star':case 'archive':return change(null,x=>{
       const k=a==='star'?'stars':'archived',f=x.prefs[k];x.prefs[k]=f.includes(arg)?f.filter(i=>i!==arg):[...f,arg];
     });
-    case 'advanced':page='grid';bank=state(d).pp||1;break;
+    case 'advanced':page='grid';bank=state(d)?.pp||1;break;
     case 'axis':orientation=arg;draw('grid'+slot+'-'+C.pk(bank,gridFocus));return;
     case 'inspectBank':bank=n;orientation='bank';break;
     case 'gridCopy':return gridCopy();
     case 'copyGroups':return groupCopy();
-    case 'reset':return editValue(arg,more,rev(w.drafts[arg.startsWith('grid')?+arg.slice(4):slot]).settings[more],true);
+    case 'reset':{const target=w.drafts[/^(grid|cell)/.test(arg)?+arg.slice(4):slot];return editValue(arg,more,P.base(rev(target),target)[more],true)}
     case 'resetAll':case 'resetShooting':return resetAll(a==='resetShooting');
-    case 'exception':return dialog('JPEG only on M'+slot,'This memory will capture no RAW file. Restore the underlying format when the last JPEG-only feature is removed. Other conflicts still apply.','Accept exception',()=>change('JPEG exception M'+slot,x=>x.drafts[slot].exception=true));
+    case 'exception':slot=n||slot;return dialog('JPEG only on M'+slot,'This memory will capture no RAW file. Restore the underlying format when the last JPEG-only feature is removed. Other conflicts still apply.','Accept exception',()=>change('JPEG exception M'+slot,x=>x.drafts[slot].exception=true));
     case 'saveDraft':return saveDraft();
     case 'saveSet':case 'replaceSet':return saveSet(arg);
     case 'load':return loadSet(arg);
     case 'pair':return pair();
     case 'selectRev':return chooseRev(d?.rid);
-    case 'assignEmpty':slot=n;return chooseRev();
+    case 'assignEmpty':slot=n;return chooseRev(undefined,true);
     case 'assignRev':return chooseRev(arg);
     case 'update':return chooseRev(L.latest(w,r.profile).id,true);
     case 'clear':return dialog('Unassign M'+slot+'?','Only this local draft is removed.','Unassign',()=>change('Unassign M'+slot,x=>delete x.drafts[slot]));
@@ -676,7 +906,7 @@ function handleClick(action){
     case 'stageTrials':return stageTrials();
     case 'prefer':{
       const v=trial().variants[trialColumn];return dialog('Save preferred variation',label('Profile name',input('preferred',v.name)),'Save copy',()=>{
-        const name=value('preferred');return change(null,x=>L.save(x,{name,source:'Variation · '+trial().name},v.settings));
+        const name=value('preferred');return change(null,x=>L.save(x,{name,bundle:find(w,trial().rid).bundle,source:'Variation · '+trial().name},v.settings));
       });
     }
     case 'workspace':return dialog('Switch workspace','<p>Demo contains four example assignments. Personal starts empty. The two libraries are separate and both use simulated media.</p>',demo?'Open personal workspace':'Open demo workspace',async()=>{close();await start(!demo)});
@@ -721,13 +951,25 @@ app.addEventListener('input',e=>{
   }
 });
 app.addEventListener('change',e=>{
-  const {id,value:v,dataset:data}=e.target;
+  const {id,value:v,dataset:data,name,checked:on}=e.target;
   enqueue(()=>{
+    if(name==='highlight'){mark=on;draw();return}
+    if(name==='onlyDiff'){differences=on;draw();return}
+    if(name==='includePP')return change('Include PP package',x=>x.studio.includePP=on);
+    if(data.assign){slot=+data.assign;draw();return v==='choose'?chooseRev(undefined,true):assign(v)}
+    if(data.package)return applyPackage(data.package,v);
+    if(id==='packageVersion')return v&&switchPackage(v==='factory'?factoryDraft():w.packages.find(x=>x.id===v));
+    if(id==='packName')return editPackage('Rename package',p=>p.name=v);
+    if(data.bankName)return editPackage('Name PP'+data.bankName,p=>p.names[+data.bankName-1]=v);
+    if(data.ctx==='package')return editPackage('Edit '+data.field,p=>{
+      check(C.valid(data.field,+v)&&!C.locked(data.field,{...C.defaults,...p.values}),'Parameter unavailable');
+      p.values[data.field]=+v;
+    });
     if(data.field)return editValue(data.ctx,data.field,+v);
     if(data.meta)return change('Edit profile '+data.meta,x=>x.studio[data.meta]=v);
     if(data.name)return change(null,x=>x.prefs.names[+data.name-1]=v.trim().slice(0,45));
     switch(id){
-      case 'assign':draw();return v==='choose'?chooseRev():assign(v);
+
       case 'gridSlot':slot=+v;break;
       case 'inspect':bank=+v;break;
       case 'trialSelect':trialID=v;trialColumn=0;break;
