@@ -134,6 +134,8 @@ const C=require('../app/settings'),M=require('../app/media');
     assert.ok(await p.isDisabled('#cell1-style2_0'));
     assert.ok(await p.isDisabled('#cell1-base1'));
     assert.equal(await p.locator('td.activeStyle #cell1-box0_0').count(),1);
+    assert.equal(await p.locator('td:has(#cell1-box0_0)>.advancedMark').count(),0);
+    assert.equal(await p.locator('td:has(#cell2-box0_0)>.advancedMark').count(),1);
     await p.check('#inactive5');await wait();
     assert.ok(await p.isDisabled('#cell1-box0_1'));
     assert.ok(await p.isEnabled('#cell1-style2_0'));

@@ -15,11 +15,17 @@ Each column is one memory, M1 through M4. The header stays in view as you scroll
 
 1. Choose **New profile** under M1. The starting settings include aperture priority, f/4, JPEG and PP Off. Or select a saved profile from the dropdown. The colored dot beside each name matches its profile color.
 2. Select the circle beside M1 to give the profile a color. The other columns show the same color whenever they load that profile. Color changes on a named profile are saved immediately. On an unnamed draft the color stays with the draft until you name it.
-3. Change shooting settings directly in the column. Expand a section or use **Advanced**. A question mark explains a disabled field and takes you to its controlling setting. A conflict must be resolved before saving or simulating a write.
+3. Change shooting settings directly in the column. Choose **Basic** or **Advanced** in the section header. A question mark explains a disabled field and takes you to its controlling setting. A conflict must be resolved before saving or simulating a write.
 4. Under **Picture Profile**, choose a package and an active look, or Off. Selecting a different package keeps the same active number, exposure and white balance. Look parameters are edited separately.
 5. Scroll to **Save profile**. Enter a name for a new profile. For a named profile this updates the saved settings. A second column using the previous save keeps its own settings until you choose the updated profile there. If you save an older copy, the app asks before replacing newer work.
 
 **Saved locally** includes the current drafts. **Edited** means the column differs from the library. Use **Save profile** to make the changes available in the other dropdowns. Undo and Redo cover draft edits and replacements. They never replay a simulated installation. Profile saves retain previous revisions internally.
+
+### Choose how much to display
+
+Each expandable section has its own **Basic** and **Advanced** buttons. Select Advanced in Exposure to see metering without expanding the rest. A blue **+** by a row means the setting is only visible in Advanced. In White balance and Creative Style, different columns can have different active presets. A **+** inside an individual cell applies to that memory alone. Unmarked settings remain visible in Basic.
+
+**All basic** and **All advanced** change the entire page. Both views keep Picture Profile limited to the package and active look. Use the separate Picture Profiles editor for the ten looks.
 
 ### Edit stored alternatives
 
@@ -27,7 +33,7 @@ In **Basic**, choose **Off** for Active look and Picture Effect to use Creative 
 
 Expand **Creative Style** to see all stored values. **Go to adjustments** scrolls to the highlighted rows in that column. **Edit inactive settings** unlocks the other styles across all four columns. It also lets you prepare stored adjustments while a Picture Profile or effect is active. Neither the checkbox nor an inactive edit changes which processing is selected. Monochrome saturation stays locked.
 
-Exposure, Image quality, White balance, Creative Style, DRO / Auto HDR and Picture Effect each have their own checkbox. Collapse a section to lock it again. Basic, workspace changes and a reload reset the checkboxes. Saved settings survive. The checkboxes grant permission to edit locally. They never override the transfer checks. Simulation can apply verified inactive style adjustments when PP and effects are off. Inferred mappings still need manual review.
+Exposure, Image quality, White balance, Creative Style, DRO / Auto HDR and Picture Effect each have their own checkbox. Selecting Basic relocks just that section. All basic, workspace changes and a reload reset every checkbox. Saved settings survive. The checkboxes grant permission to edit locally. They never override the transfer checks. Simulation can apply verified inactive style adjustments when PP and effects are off. Inferred mappings still need manual review.
 
 ### Reading camera values
 
@@ -35,13 +41,13 @@ Exposure, Image quality, White balance, Creative Style, DRO / Auto HDR and Pictu
 
 ### Stored white balance
 
-In Basic, adjust the selected preset. Expand **White balance** or choose **Advanced**, then check **Edit inactive settings** in White balance to change the other presets without activating them. For example, keep Auto selected, set Cloudy to A2.5 and G1.75, then save. Switching to Cloudy later brings up those shifts. **Active** marks the settings in effect for each column.
+In Basic, adjust the selected preset. Choose **Advanced** in **White balance**, then check **Edit inactive settings** in White balance to change the other presets without activating them. For example, keep Auto selected, set Cloudy to A2.5 and G1.75, then save. Switching to Cloudy later brings up those shifts. **Active** marks the settings in effect for each column.
 
 Both axes run from 0 to 7 in each direction. Amber/Blue changes by 0.5 and Green/Magenta by 0.25. A local save preserves exact values. The simulation can apply the [14 fractional values confirmed in Rounds 52 and 53](FIELDS.md#white-balance-precision) on their tested axes. A2.5 on Cloudy qualifies. G1.75 there still requires manual review. Unknown readings stay unspecified. To check the confirmed combination, use Cloudy A2.5 and G1.5 while Auto is selected.
 
 ### Exposure and focus
 
-Expand **Exposure** or select **Advanced**. **Metering mode** offers Multi, Center, Spot, Entire Screen Avg. and Highlight.
+Select **Advanced** in **Exposure**. **Metering mode** offers Multi, Center, Spot, Entire Screen Avg. and Highlight.
 
 - **Multi** enables **Face priority in Multi**. This controls exposure metering independently of autofocus.
 - **Spot** enables **Spot metering size** (Standard or Large) and **Spot metering point** (Center or Focus Point Link). Linking follows the focus point without moving it.
@@ -71,7 +77,7 @@ Switch tabs by clicking or using the left and right arrow keys. Each tab keeps i
 
 **Create a copy** duplicates the current tab, including unsaved changes, its ten look names, 250 parameters and color. Edit the proposed name, such as **Everyday Film (2)**, or accept it with **Save**. The new tab is a separate saved package. Existing memory assignments and the source draft stay as they were.
 
-**Copy parameters** at the bottom of a PP column captures its 25 values. Choose **Paste parameters** under any other PP, including the same number on another package tab. Paste keeps the destination name and edits the draft only. Use Undo to reverse a paste or paste again into another column. **Clear copy** returns all columns to Copy. Reloading, switching workspaces or importing a workspace also clears the copied values. There is no system clipboard access.
+**Copy parameters** at the bottom of a PP column captures its name and 25 values. Choose **Paste parameters** under any other PP, including the same number on another package tab. Paste edits the draft only. The destination gets a numbered name such as Warm Film (2). Another copy in that tab becomes Warm Film (3). Copying a numbered look advances its number. If the source has no name, its PP number supplies the label. Use Undo to reverse a paste or paste again into another column. **Clear copy** returns all columns to Copy. Reloading, switching workspaces or importing a workspace also clears the copied values. There is no system clipboard access.
 
 Choose **Save** and return to Memory Manager. Select the saved package in each memory that should use it. Existing assignments keep their own copy until you choose the new save. This lets two memories use different versions of the same look. Color Mode and Gamma appear under each name in the editor. Example looks remain untested on a camera.
 

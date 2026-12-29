@@ -25,9 +25,16 @@ const A=require('../app/columns'),S=require('../app/storage'),C=require('../app/
     const dest=L.copy(source),unrelated=L.copy(dest.values);
     P.paste(dest,clip,b);
     for(const [i,k] of C.bankKeys(b).entries())unrelated[k]=snapshot.values[C.pk(1,i)];
-    assert.deepEqual(dest.values,unrelated);assert.deepEqual(dest.names,source.names);
+    const names=[...source.names];names[b-1]='New PP1 (2)';
+    assert.deepEqual(dest.values,unrelated);assert.deepEqual(dest.names,names);
     C.verifySave(dest.values);
   }
+  const dest=L.copy(duplicate);
+  P.paste(dest,clip,2);P.paste(dest,clip,3);
+  assert.deepEqual(dest.names.slice(0,3),['New PP1','New PP1 (2)','New PP1 (3)']);
+  P.paste(dest,clip,2);assert.equal(dest.names[1],'New PP1 (2)');
+  P.paste(dest,P.capture(dest,2),4);assert.equal(dest.names[3],'New PP1 (4)');
+  dest.names[0]='';P.paste(dest,P.capture(dest,1),5);assert.equal(dest.names[4],'PP1 (2)');
   assert.throws(()=>P.capture(duplicate,11));
   assert.throws(()=>P.paste(duplicate,{...clip,values:[]},1));
   assert.deepEqual(localTabs.drafts,memories);

@@ -380,7 +380,7 @@ html{scroll-padding-top:76px}
 .simple .sheet .activeStyle select{padding-right:64px}
 .sheet .activeStyle>small{position:absolute;right:38px;top:50%;transform:translateY(-50%);color:#ffc086;font-size:.74rem;pointer-events:none}
 .sheet .activeStyle:has(.changed)>small{right:70px}
-.sheet .manualOnly{font-size:.73rem;color:var(--muted);margin-right:6px}
+.sheet .manualOnly{white-space:nowrap;flex:none;font-size:.73rem;color:var(--muted);margin-right:6px}
 .simple .sheet .styleHint{padding:1px 7px 4px;font-size:.78rem;min-height:22px}
 
 dialog:has(#copyName){width:455px}
@@ -392,3 +392,18 @@ dialog:has(#copyName){width:455px}
 .ppActions .copied{color:#9bd8c0;border-color:#477369}
 .ppActions .quiet{color:var(--white)}
 .banknav .clipSource{color:#ffbb79;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:38ch}
+
+/* Per-section view controls sit above the settings they affect. */
+.simple .sheet .band th>div{gap:12px;flex-wrap:wrap}
+.simple .sheet .band th>div>:first-child{min-width:calc(clamp(172px,15vw,236px) - 22px);justify-content:flex-start;text-align:left}
+.sectionMode{display:inline-flex;gap:2px;padding:2px;background:#181b21;border:1px solid #404550;border-radius:7px}
+.simple .sheet .band .sectionMode button{margin:0;padding:2px 11px;min-height:23px;font-size:.8rem;font-weight:500;background:none;border:0;color:#b7bfce;border-radius:5px}
+.simple .sheet .band .sectionMode button::first-letter{color:inherit}
+.simple .sheet .band .sectionMode button:hover{background:#303541;color:var(--white)}
+.simple .sheet .band .sectionMode [aria-pressed=true]{background:#424955;color:white}
+.simple .sheet .band .sectionMode [aria-pressed=true]:last-child{background:#294567;color:#d4e8ff}
+.modeKey{display:inline-flex;gap:6px;align-items:center;font-size:.78rem;color:#bed9ff}
+.advancedMark{display:inline-flex;align-items:center;justify-content:center;font-size:13px;font-weight:550;line-height:1;background:#233853;color:#a9d1ff;border:1px solid #405f83;border-radius:4px;flex:0 0 15px;width:15px;height:15px}
+.sheet td:has(>.advancedMark){position:relative;padding-left:25px}
+.sheet td>.advancedMark{position:absolute;left:7px;top:50%;transform:translateY(-50%)}
+.sheet tbody th:has(>div>.advancedMark){background:#1c222c}

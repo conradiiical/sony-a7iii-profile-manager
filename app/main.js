@@ -313,8 +313,26 @@ function editorLock(k,s,ctx){
   if(expanded.has(i)&&editInactive.has(i))return;
   return storedReason(k,s);
 }
-function inactiveToggle(i,open){
-  if(!open||!sectionKeys(i).some(k=>storedSection(k)===i))return '';
+const advancedMark='<span class="advancedMark" role="img" aria-label="Advanced only" title="Advanced only">+</span>';
+function sectionBand(i,open){
+  const name=sections[i][0];
+  const mode=(text,on)=>`<button data-a="section${text}:${i}" type="button" aria-pressed="${on}">${text}</button>`;
+  const controls=i===4?'<b>Picture Profile</b>':
+    btn('expand:'+i,(open?'⌄':'›')+' &nbsp; '+name,'quiet')+
+    `<div class="sectionMode" role="group" aria-label="${esc(name)} view">${mode('Basic',!open)}${mode('Advanced',open)}</div>`+
+    (open?'<span class="modeKey">'+advancedMark+' Advanced only</span>'+inactiveToggle(i):'');
+  return `<tr id="band${i}" tabindex="-1" class="band"><th colspan="5"><div>${controls}</div></th></tr>`;
+}
+// Different columns can show different WB presets, named styles or boxes in Basic.
+// Mark the row when all columns agree, otherwise mark just the advanced cells.
+function visibility(open,states,inBasic){
+  if(!open||extended)return {header:'',cell:()=>''};
+  const basic=states.map(s=>typeof inBasic==='function'?s&&inBasic(s):inBasic);
+  if(!basic.some(Boolean))return {header:advancedMark,cell:()=>''};
+  return {header:'',cell:n=>basic[n-1]?'':advancedMark};
+}
+function inactiveToggle(i){
+  if(!sectionKeys(i).some(k=>storedSection(k)===i))return '';
   return `<label class="box inactiveToggle"><input id="inactive${i}" name="inactive" value="${i}" type="checkbox" ${editInactive.has(i)?'checked':''} aria-label="${esc(sections[i][0])} · Edit inactive settings">Edit inactive settings</label>`;
 }
 function styleSelector(n,s,d,open){
@@ -331,18 +349,19 @@ function styleSelector(n,s,d,open){
       open&&selected?btn('jumpField:'+n+':'+(s.box===255?selected+'_0':'base'+s.box),'Go to adjustments ↓','link styleHint'):'');
 }
 function styleRows(open,states,ds){
-  const row=(title,cell)=>'<tr><th scope="row">'+esc(title)+'</th>'+each(slots,n=>ds[n]?cell(n,states[n-1],ds[n]):'<td class="vacant">—</td>')+'</tr>';
+  const row=(title,cell,marker='')=>'<tr><th scope="row"><div><span>'+esc(title)+'</span>'+marker+'</div></th>'+each(slots,n=>ds[n]?cell(n,states[n-1],ds[n]):'<td class="vacant">—</td>')+'</tr>';
   let html=row('Creative Style',(n,s,d)=>'<td>'+styleSelector(n,s,d,open)+'</td>');
   function settingsRow(title,key){
     const ks=states.map(s=>s&&key(s));
     if(!ks.some(k=>C.fields[k]))return '';
+    const level=visibility(open,states,s=>!storedReason(key(s),s));
     return row(title,(n,s,d)=>{
       const k=ks[n-1];
       if(!C.fields[k])return '<td class="vacant">—</td>';
       const active=open&&!storedReason(k,s);
       return '<td class="'+(active?'activeStyle':editorLock(k,s,'cell'+n)?'inactive':'')+'">'+
-        control(k,s,d,'cell'+n,true)+(active?'<small>Active</small>':'')+'</td>';
-    });
+        level.cell(n)+control(k,s,d,'cell'+n,true)+(active?'<small>Active</small>':'')+'</td>';
+    },level.header);
   }
   if(open){
     for(const k of sectionKeys(5)){
@@ -376,12 +395,12 @@ function home(){
     });
     return new Set(values).size>1;
   }
-  function line(k){
+  function line(k,level){
     const varies=different(k);
     if(differences&&!varies&&k!=='assign')return '';
     const f=C.fields[k],title=labels[k]||(f.bank?C.parameters[f.i][0]:f.label);
     const copyable=extended&&(f||k==='ab'||k==='gm')&&filled.length>1;
-    return `<tr class="${mark&&varies?'distinct':''}"><th scope="row"><div><span>${f?.bank?'<span class="ppIndex">PP'+f.bank+'</span> ':''}${esc(title)}</span>${copyable?btn('copyRow:'+k,'⇉','lineCopy',false,'Copy '+title):''}</div></th>${each(slots,n=>{
+    return `<tr class="${mark&&varies?'distinct':''}"><th scope="row"><div><span>${f?.bank?'<span class="ppIndex">PP'+f.bank+'</span> ':''}${esc(title)}</span>${level?.header||''}${copyable?btn('copyRow:'+k,'⇉','lineCopy',false,'Copy '+title):''}</div></th>${each(slots,n=>{
       const s=states[n-1],d=ds[n],r=rev(d);
       if(k==='assign')return '<td>'+(s?select('assign'+n,[[r.id,revLabel(r)],...currentProfiles().filter(x=>x.id!==r.id).map(x=>[x.id,revLabel(x)]),['choose','All revisions…']],r.id,'data-assign="'+n+'" aria-label="M'+n+' shooting profile"'):emptySlot(n))+'</td>';
       if(!s)return '<td class="vacant">—</td>';
@@ -392,14 +411,14 @@ function home(){
       const activeWB=preset&&preset===s.wb;
       const i=C.fields[key]&&storedSection(key);
       const activeOption=!extended&&i!=null&&editInactive.has(i)&&!storedReason(key,s);
-      return '<td class="'+(activeWB?'activeWB':activeOption?'activeOption':reason?'inactive':'')+'">'+(C.fields[key]?control(key,s,d,'cell'+n,true):'—')+
+      return '<td class="'+(activeWB?'activeWB':activeOption?'activeOption':reason?'inactive':'')+'">'+(level?.cell?.(n)||'')+(C.fields[key]?control(key,s,d,'cell'+n,true):'—')+
         (activeWB?'<small class="wbActive">Active</small>':'')+(extended&&k==='pp'?quickLooks(n,s,r,packageOf(d)):'')+(mp?'<small>'+mp+'</small>':'')+(k==='format'&&d.exception?'<small>Temporary · JPEG only</small>':'')+'</td>';
     })}</tr>`;
   }
   const rows=each(sections,([name,basic],i)=>{
     const fixed=!extended&&i===4;
     const open=!fixed&&(expanded.has(i)||!!query);
-    const band=!extended?`<tr id="band${i}" tabindex="-1" class="band"><th colspan="5"><div>${fixed?'<b>Picture Profile</b>':btn('expand:'+i,(open?'⌄':'›')+' &nbsp; '+name,'quiet')}${inactiveToggle(i,open)}</div></th></tr>`:'';
+    const band=extended?'':sectionBand(i,open);
     if(!extended&&i===5)return band+styleRows(open,states,ds);
     const wbExpanded=i===3&&open;
     const keys=wbExpanded?sectionKeys(i):fixed?basic:[...basic,...sectionKeys(i).filter(k=>!basic.includes(k))];
@@ -417,11 +436,12 @@ function home(){
     };
     const visible=keys.filter(shown),changed=keys.filter(different);
     const hidden=changed.filter(k=>!visible.includes(k)&&!(C.fields[k]?.wb&&visible.includes(k.slice(0,2))&&filled.every(n=>states[n-1].wb===C.fields[k].wb)));
-    let contents=each(visible.filter(k=>!C.fields[k]?.bank),line);
+    let contents=each(visible.filter(k=>!C.fields[k]?.bank),k=>
+      line(k,visibility(open,states,C.fields[k]?.wb?s=>s.wb===C.fields[k].wb:basic.includes(k))));
     if(i===4&&open)contents+=each(C.banks,b=>{
       const ks=visible.filter(k=>C.fields[k]?.bank===b);
       if(!ks.length)return '';
-      const params=each(ks,line);
+      const params=each(ks,k=>line(k));
       const labelsDiffer=new Set(filled.map(n=>ppTitle(b,packageOf(ds[n]),states[n-1],true))).size>1;
       return params||labelsDiffer?'<tr class="subbank"><th>PP'+b+'</th>'+each(slots,n=>'<td>'+(ds[n]?btn('rename:'+n+':'+b,esc(ppTitle(b,packageOf(ds[n]),states[n-1],true))+' ✎','link'):'—')+'</td>')+'</tr>'+params:'';
     });
@@ -439,7 +459,8 @@ function home(){
     return errors.length?warn('M'+n+' · '+errors.join(' · '))+(s.iso===0&&s.low!=null&&s.high!=null&&s.low>s.high?btn('jumpField:'+n+':low','Edit M'+n+' ISO limits'):'')+(C.jpegNeeded(s)&&s.format!==0?btn('exception:'+n,'Review temporary JPEG only · M'+n):''):'';
   });
   if(!extended)return heading('Memory Manager',demo?'Exploring examples · '+btn('workspace','Switch to my workspace','link'):'Choose a profile or start a new one. Changes stay on this computer.',
-    '<div class="switch">'+btn('basic','Basic',!expanded.size?'on':'')+btn('advancedAll','Advanced',advanced?'on':'')+'</div>')+
+    '<div class="switch">'+btn('basic','All basic',!sections.some((_,i)=>i!==4&&expanded.has(i))?'on':'')+
+    btn('advancedAll','All advanced',sections.every((_,i)=>i===4||expanded.has(i))?'on':'')+'</div>')+
     warnings+'<div class="sheet"><table><thead><tr><th class="corner">Shooting profile<small>'+filled.length+' of 4 assigned</small></th>'+each(slots,memoryHead)+
     '</tr></thead><tbody>'+rows+columnActions()+'</tbody></table></div>';
   return heading('Memory Manager',workingLine()+(w.scan?' · '+(live?'Simulated card · ':'Historical scan · ')+time(w.scan.date):''),
@@ -859,8 +880,9 @@ function registration(reason){
 function help(){
   if(!extended)return heading('Help','Profile Manager · Build '+buildID)+
     panel('Create a profile','<p>Choose a saved shooting profile or select New profile in any column. Set the camera options, then use Save profile at the bottom. New profiles start in aperture priority with JPEG and the factory looks switched off. A color swatch identifies your profile across columns. Colors are saved locally and travel with your workspace export.</p>'+
+      '<p>Choose Basic or Advanced in a section. A blue + marks a setting that only appears in Advanced. A + in one memory applies to that column. Choose Edit inactive settings to adjust stored alternatives. All basic and All advanced switch all sections together.</p>'+
       '<p>The app keeps your working changes locally as you edit. Save profile updates the library. Saving checks the Sony file structure in memory and verifies the saved record against local storage. The final slot is checked again at write time. These checks do not test camera recall. Other columns keep their own settings until you select the saved profile again. Undo can recover a replaced draft.</p>')+
-    panel('Choose a look','<p>Each Picture Profiles tab has its own color and ten looks. Use + for factory values or Create a copy for an independent tab. Copy parameters under a PP, then paste into one or more columns on any tab. Names stay in place. Clear copy ends paste mode. Drafts stay with each tab. Choose Save, then pick it in Memory Manager and choose an active look, or Off. Package changes preserve the active number, exposure and white balance. Existing profiles keep their saved looks until you select a package again.</p>')+
+    panel('Choose a look','<p>Each Picture Profiles tab has its own color and ten looks. Use + for factory values or Create a copy for an independent tab. Copy parameters under a PP, then paste into one or more columns on any tab. The pasted name gets a copy number. Clear copy ends paste mode. Drafts stay with each tab. Choose Save, then pick it in Memory Manager and choose an active look, or Off. Package changes preserve the active number, exposure and white balance. Existing profiles keep their saved looks until you select a package again.</p>')+
     panel('Select a source','<p>Choose Select PRIVATE and open the PRIVATE folder on your card. Only CAMPRO01–04.DAT under SONY/SETTING/7M3N are read. Use Read in a column to load it into this local workspace. The folder stays connected across pages until you disconnect, switch workspace or reload. Physical writes are disabled.</p>')+
     panel('Rehearse with a simulated card','<p>Read loads one simulated memory. A single exact match across all modeled settings restores a saved name. Otherwise, save the loaded settings under a new name. Missing values are left alone.</p>'+
       '<p>Loaded means the column was read from that simulated memory. Current means every modeled setting matches. Review lists differences after a partial write. Editing a setting brings the actions back.</p><p>Write reviews one column against the simulation. Only verified changes are included. Check manual steps and the active bank before confirming. Backups retains the four original simulated files. No physical card, camera or photo is accessed.</p>')+
@@ -1449,10 +1471,11 @@ function handleClick(action){
     case 'clearPP':ppClip=null;draw();return;
     case 'pastePP':{
       check(ppClip,'Copy parameters first.');
-      const p=bench();
-      if(C.bankKeys(n).every((k,i)=>p.values[k]===ppClip.values[i]))return toast('PP'+n+' already matches.');
-      return editPackage('Paste into PP'+n,next=>P.paste(next,ppClip,n))
-        .then(()=>toast('Pasted into PP'+n+' · Name kept · Undo available'));
+      const p=bench(),next=copy(p);
+      P.paste(next,ppClip,n);
+      if(same(next,p))return toast('PP'+n+' already matches.');
+      return change('Paste into PP'+n,x=>x.workbench=next)
+        .then(()=>toast('PP'+n+' · '+next.names[n-1]+' · Undo available'));
     }
     case 'returnPackage':return returnPackage();
     case 'localPackage':return applyPackage(packageOrigin,null,copy(bench()));
@@ -1476,6 +1499,8 @@ function handleClick(action){
     case 'quick':return editValue('cell'+n,'pp',+more);
     case 'favorite':slot=n;return handleClick('fav:'+more);
     case 'advancedAll':sections.forEach((_,i)=>expanded.add(i));break;
+    case 'sectionBasic':expanded.delete(n);editInactive.delete(n);break;
+    case 'sectionAdvanced':expanded.add(n);break;
     case 'expand':if(expanded.has(n)){expanded.delete(n);editInactive.delete(n)}else expanded.add(n);break;
     case 'menu':slot=n;draw();return slotTools();
     case 'slotTools':return slotTools();

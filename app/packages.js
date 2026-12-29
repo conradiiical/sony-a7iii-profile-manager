@@ -28,20 +28,34 @@ function save(w,draft,duplicate=false){
   w.packages.push(p);
   return p;
 }
-// Snapshot just the 25 numeric values. A paste never changes a name, color or assignment.
+// Number copies in the destination, without accumulating parenthesized suffixes.
+function numberedName(name,used){
+  const suffix=/\s+\((\d+)\)$/.exec(name);
+  const base=suffix?name.slice(0,suffix.index).trimEnd():name;
+  const previous=Number(suffix?.[1]);
+  const first=Number.isSafeInteger(previous)&&previous>1&&previous<1e9?previous+1:2;
+  for(let i=first;;i++){
+    const end=' ('+i+')',candidate=base.slice(0,500-end.length).trimEnd()+end;
+    if(!used.has(candidate.toLowerCase()))return candidate;
+  }
+}
+// Capture the label alongside the values so later edits cannot alter a pending paste.
 function capture(p,from){
   check(C.banks.includes(from),'Choose a source PP.');
   const values=C.bankKeys(from).map(k=>p.values[k]);
   check(values.every((v,i)=>C.valid(C.pk(from,i),v)),'Complete PP'+from+' before copying.');
   const errors=C.conflicts({...C.defaults,...p.values},[from]);
   check(!errors.length,errors.join(' · '));
-  return {family:p.family,name:p.name,from,values};
+  return {family:p.family,name:p.name,from,look:p.names[from-1].trim()||'PP'+from,values};
 }
 function paste(p,clip,to){
   check(C.banks.includes(to)&&clip?.values.length===C.parameters.length,'Copy a PP first.');
   const keys=C.bankKeys(to);
   check(keys.every((k,i)=>C.valid(k,clip.values[i])),'Invalid copied parameters.');
+  const used=new Set(p.names.filter((_,i)=>i!==to-1).map(name=>name.trim().toLowerCase()));
+  const name=numberedName(clip.look,used);
   keys.forEach((k,i)=>p.values[k]=clip.values[i]);
+  p.names[to-1]=name;
 }
 function copyBank(p,source,from,to,indices){
   check(C.banks.includes(from)&&C.banks.includes(to)&&indices.length,'Choose banks and parameters');
@@ -67,4 +81,4 @@ function excluded(s){
   for(const k of ['pp',...bankKeys])result[k]=null;
   return result;
 }
-module.exports={factory,bankKeys,isPP,values,build,valid,save,capture,paste,copyBank,apply,base,excluded};
+module.exports={factory,bankKeys,isPP,values,build,valid,save,numberedName,capture,paste,copyBank,apply,base,excluded};

@@ -193,3 +193,9 @@ Basic now presents a single choice and its adjustments. Expanding the section sh
 A photographer preparing an indoor alternative to an everyday setup might want a complete starting point. A photographer moving a favorite monochrome look between two existing setups needs only one column. Both actions used to start with the same parameter dialog.
 
 The tab now has its own Create a copy action. The column buttons capture the 25 values at the time of copying. A later edit to the source leaves the copied values intact. Each paste keeps the destination name so the photographer can keep a familiar label for that PP number across shooting scenarios.
+
+## 2026-12-29 · Keeping the source name and showing what changes
+
+The first version kept the destination name on paste. In practice the photographer wanted to recognize the look that had just arrived. The editor now snapshots its name along with the parameters. The new copy receives a number in the destination tab, even when the values already match.
+
+A similar question came up in Memory Manager. Which rows disappear when the photographer returns to Basic? A blue plus beside the setting answers that for the whole row. Where the four memories use different styles or white balance presets, the plus belongs beside just the affected values.

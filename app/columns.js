@@ -27,12 +27,7 @@ function packageNames(w){
   return new Set([...tabs(w).map(t=>t.p),...packages(w)].map(p=>p.name.trim().toLowerCase()));
 }
 function copyName(w,p){
-  const used=packageNames(w);
-  const base=p.name.trim().replace(/\s+\(\d+\)$/,'')||'New package';
-  for(let i=2;;i++){
-    const suffix=' ('+i+')',name=base.slice(0,500-suffix.length).trimEnd()+suffix;
-    if(!used.has(name.toLowerCase()))return name;
-  }
+  return P.numberedName(p.name.trim()||'New package',packageNames(w));
 }
 function duplicatePackage(w,source,name){
   name=name.trim();
