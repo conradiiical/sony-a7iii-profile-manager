@@ -38,6 +38,28 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),prev
         assert.ok(await button.evaluate(el=>el.scrollWidth<=el.clientWidth),label);
       }
     }
+    const basicControls=async()=>{
+      for(const k of ['meter','raw','aspect','kelvin']){
+        const controls=p.locator('.sheet [data-field="'+k+'"]');
+        assert.equal(await controls.count(),4,k);
+        for(let n=1;n<=4;n++)assert.equal(await p.locator('#cell'+n+'-'+k).count(),1);
+        assert.equal(await controls.first().locator('xpath=ancestor::tr').locator('.advancedMark').count(),0);
+      }
+    };
+    await basicControls();
+    assert.ok(await p.isDisabled('#cell1-kelvin'));
+    await pick('cell1-meter',4);
+    await pick('cell1-raw',1);await pick('cell1-aspect',2);
+    await pick('cell1-wb',14);await pick('cell1-kelvin',62);
+    await pick('cell1-format',0);assert.ok(await p.isDisabled('#cell1-raw'));
+    await pick('cell1-wb',1);assert.ok(await p.isDisabled('#cell1-kelvin'));
+    await pick('cell1-format',2);await pick('cell1-wb',14);
+    assert.equal(await p.inputValue('#cell1-kelvin'),'62');
+    assert.equal(await p.inputValue('#cell1-raw'),'1');
+    assert.equal(await p.inputValue('#cell1-aspect'),'2');
+    assert.equal(await p.inputValue('#cell1-meter'),'4');
+    if(process.env.MANAGER_CAPTURE)await p.screenshot({path:process.env.MANAGER_CAPTURE+'basic.png'});
+    await pick('cell1-wb',1);await pick('cell1-meter',1);await pick('cell1-raw',0);await pick('cell1-aspect',1);
     assert.equal(await p.locator('.sectionMode').count(),7);
     assert.equal(await p.locator('.advancedMark,.inactiveToggle').count(),0);
     await act('sectionAdvanced:0');
@@ -57,7 +79,9 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),prev
     if(process.env.MANAGER_CAPTURE)await p.screenshot({path:process.env.MANAGER_CAPTURE+'section.png'});
     await act('sectionBasic:0');await act('sectionAdvanced:0');
     assert.ok(!await p.isChecked('#inactive0'));
-    await act('advancedAll');
+    await act('advancedAll');await basicControls();
+    await p.check('#inactive3');await wait();assert.ok(await p.isEnabled('#cell1-kelvin'));
+    await pick('cell1-kelvin',55);assert.equal(await p.inputValue('#cell1-wb'),'1');
     assert.equal(await p.locator('.sheet select[data-field*="_"][data-field^=p]').count(),0);
     assert.equal(await p.locator('#cell4-high').count(),1);
     await act('basic');await act('workspace');await ok();

@@ -156,10 +156,10 @@ const packagePairs=()=>[...w.packages].reverse().map(p=>[p.id,packageTitle(p)]);
 const expanded=new Set(),editInactive=new Set();
 let differences=false,mark=true,activeOnly=false,query='',packageOrigin=null,updateReady=false;
 const sections=[
-  ['Exposure',['mode','aperture','shutter','iso','ev']],
+  ['Exposure',['mode','aperture','shutter','iso','ev','meter']],
   ['Focus & drive',['focus','area','drive']],
-  ['Image quality',['format','quality','size']],
-  ['White balance',['wb','ab','gm']],
+  ['Image quality',['format','raw','quality','size','aspect']],
+  ['White balance',['wb','kelvin','ab','gm']],
   ['Picture Profile',['package','pp']],
   ['Creative Style',['box','style']],
   ['DRO / Auto HDR',['dr']],
@@ -301,7 +301,7 @@ function storedReason(k,s){
   const f=C.fields[k];
   if(f.wb&&f.wb!==s.wb)return 'Stored white balance';
   if(k==='priority'&&s.wb!==1)return 'Stored AWB priority';
-  if(k==='kelvin'&&s.wb!==14)return 'Stored color temperature';
+  if(k==='kelvin'&&s.wb!==14)return 'Choose Temperature / Filter for white balance';
   if(k==='manualCrop'&&s.crop)return 'Stored manual crop';
   return C.locked(k,s);
 }

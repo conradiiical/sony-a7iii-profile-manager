@@ -199,3 +199,7 @@ The tab now has its own Create a copy action. The column buttons capture the 25 
 The first version kept the destination name on paste. In practice the photographer wanted to recognize the look that had just arrived. The editor now snapshots its name along with the parameters. The new copy receives a number in the destination tab, even when the values already match.
 
 A similar question came up in Memory Manager. Which rows disappear when the photographer returns to Basic? A blue plus beside the setting answers that for the whole row. Where the four memories use different styles or white balance presets, the plus belongs beside just the affected values.
+
+## 2026-12-29 · Moving four controls into Basic
+
+The next review put metering mode, RAW file type, aspect ratio and white balance temperature on the short list. A photographer can now choose Spot without opening every exposure setting. Its size and point stay in Advanced. Kelvin stays visible when another white balance preset is active, so the photographer can check the value before switching.

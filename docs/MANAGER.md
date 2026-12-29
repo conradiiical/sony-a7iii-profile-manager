@@ -39,15 +39,19 @@ Exposure, Image quality, White balance, Creative Style, DRO / Auto HDR and Pictu
 
 **Check on camera** appears when a file cannot tell the manager the value. Face/Eye AF priority, the Face/Eye subject and exposure compensation have no verified mapping. A manual selection is a local reminder. **Face priority in Multi** is a separate decoded setting. **Keep existing** leaves an older draft’s missing lens or noise setting alone. **Unknown · check camera** flags an unrecognized code. Reading the original memory again retrieves supported values. New drafts start with Normal High ISO NR, Long exposure NR On and Auto for all three lens corrections.
 
+### Image quality
+
+In Basic, choose **RAW file type** for RAW or RAW + JPEG. JPEG alone keeps the saved RAW type visible and inactive. Choose **Aspect ratio** to switch between 3:2 and 16:9. The JPEG size display follows the ratio.
+
 ### Stored white balance
 
-In Basic, adjust the selected preset. Choose **Advanced** in **White balance**, then check **Edit inactive settings** in White balance to change the other presets without activating them. For example, keep Auto selected, set Cloudy to A2.5 and G1.75, then save. Switching to Cloudy later brings up those shifts. **Active** marks the settings in effect for each column.
+In Basic, choose **Temperature / Filter** for white balance to edit **Temperature** in Kelvin. Other presets leave the stored temperature visible and inactive. Choose **Advanced** in **White balance**, then check **Edit inactive settings** in White balance to change the other presets without activating them. For example, keep Auto selected, set Cloudy to A2.5 and G1.75, then save. Switching to Cloudy later brings up those shifts. **Active** marks the settings in effect for each column.
 
 Both axes run from 0 to 7 in each direction. Amber/Blue changes by 0.5 and Green/Magenta by 0.25. A local save preserves exact values. The simulation can apply the [14 fractional values confirmed in Rounds 52 and 53](FIELDS.md#white-balance-precision) on their tested axes. A2.5 on Cloudy qualifies. G1.75 there still requires manual review. Unknown readings stay unspecified. To check the confirmed combination, use Cloudy A2.5 and G1.5 while Auto is selected.
 
 ### Exposure and focus
 
-Select **Advanced** in **Exposure**. **Metering mode** offers Multi, Center, Spot, Entire Screen Avg. and Highlight.
+**Metering mode** in Basic offers Multi, Center, Spot, Entire Screen Avg. and Highlight. Select **Advanced** in **Exposure** to adjust the options for the selected mode.
 
 - **Multi** enables **Face priority in Multi**. This controls exposure metering independently of autofocus.
 - **Spot** enables **Spot metering size** (Standard or Large) and **Spot metering point** (Center or Focus Point Link). Linking follows the focus point without moving it.
