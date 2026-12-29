@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Create an independent shooting profile from a loaded column, with an editable numbered name, current edits, color, assigned package and active look. Verify the copy through the same checksum checks as Save profile.
+
 - Archive and restore named shooting profiles directly in Memory Manager. Keep pinned versions, edits, colors and Picture Profile packages. Support Undo and Redo.
 
 - Pick from 12 colors and 12 gradients in a shared swatch box for shooting profiles and Picture Profile packages. Keep existing custom colors and mark other colors in use. Exports with gradients use version 8.

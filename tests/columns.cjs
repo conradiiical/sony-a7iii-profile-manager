@@ -130,6 +130,31 @@ const C=require('../app/settings'),M=require('../app/media'),B=require('../app/c
   assert.throws(()=>L.setProfileArchived(hidden,L.id(),true),/no longer/);
   assert.deepEqual(hidden.drafts,pinned);
   assert.deepEqual(hidden.card,before);
+  // The visible version and edits win even when an archived profile has newer saves.
+  const fork=L.copy(hidden);
+  A.setColor(fork,2,'gradient-sunset');
+  A.selectPackage(fork,2,fork.packages[1]);L.edit(fork,fork.drafts[2],{pp:4,ab1:1,aperture:56});
+  const origin=L.copy(fork),expected=L.effective(fork,fork.drafts[2]);
+  assert.equal(A.profileCopyName(fork,2),'Family (2)');
+  for(const badName of [' ',' FAMILY '])assert.throws(()=>A.save(fork,2,badName,{asCopy:true}));
+  assert.deepEqual(fork,origin);
+  const variant=A.save(fork,2,A.profileCopyName(fork,2),{asCopy:true});
+  assert.notEqual(variant.profile,first.profile);assert.equal(variant.number,1);
+  assert.deepEqual(variant.settings,expected);assert.deepEqual(variant.bundle,origin.drafts[2].bundle);
+  assert.equal(A.color(fork,fork.drafts[2],2),'gradient-sunset');
+  assert.equal(A.profileCopyName(fork,2),'Family (3)');
+  assert.deepEqual(fork.revisions.slice(0,-1),origin.revisions);
+  for(const n of [1,3,4])assert.deepEqual(fork.drafts[n],origin.drafts[n]);
+  assert.deepEqual(fork.card,origin.card);assert.deepEqual(fork.packages,origin.packages);
+  assert.deepEqual(fork.prefs.archived,origin.prefs.archived);
+  A.setColor(fork,2,'#aabbcc');L.edit(fork,fork.drafts[2],{aperture:80});
+  const changedCopy=A.save(fork,2);assert.equal(changedCopy.number,2);
+  assert.equal(changedCopy.profile,variant.profile);
+  assert.deepEqual(L.latest(fork,first.profile),second);
+  assert.equal(A.color(fork,fork.drafts[1],1),'gradient-sunset');
+  const restoredCopy=await S.openArchive(await S.archive(fork));
+  assert.deepEqual(restoredCopy.revisions,fork.revisions);
+  assert.deepEqual(restoredCopy.drafts,fork.drafts);
   const hiddenBackup=await S.archive(hidden);
   for(const replace of [true,false]){
     const restored=(await S.merged(L.workspace(),hiddenBackup,{replace,positions:[1,2]})).out;
@@ -182,6 +207,7 @@ const C=require('../app/settings'),M=require('../app/media'),B=require('../app/c
       C.verifySave=require(settingsPath).verifySave;
       const failure=offset===53?/settings checksum/:/trailer checks/;
       assert.throws(()=>A.save(w,1),failure);
+      assert.throws(()=>A.save(w,1,'Copy',{asCopy:true}),failure);
       assert.throws(()=>P.save(w,saved),failure);
       assert.deepEqual(w,beforeFault);
     }

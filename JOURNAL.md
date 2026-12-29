@@ -225,3 +225,9 @@ The same two colors run across the top of a memory column and appear in its smal
 A profile can be in two places at once. M1 can hold the latest save while M2 uses an earlier version and a local adjustment. Archiving the profile now removes it from the choices for new assignments while leaving those two working copies alone.
 
 In the browser test, we archived the last named profile from M2, reloaded and restored it. M1 and M2 retained their different white balance adjustments. The other columns offered the latest save again. The test also compared the simulated card and the saved versions before and after the round trip.
+
+## 2026-12-29 · Keeping the original while trying a variation
+
+A photographer can now change one setting in a memory and save that variation under a new name. The copy uses the version actually loaded in the column. That distinction matters when another column has already saved newer settings.
+
+In an offline browser test the original kept f/4 while its copy reopened at f/5. We also checked a case where the settings were identical. The camera file contains neither the local name nor the chosen color, so Read cannot distinguish those two entries. It leaves the draft unnamed.

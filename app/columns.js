@@ -102,20 +102,27 @@ function read(w,s){
   if(hits.length===1)return L.pin(hits[0]);
   return {local:copy(s),rid:null,over:{},exception:false};
 }
-function save(w,n,name){
+function profileCopyName(w,n){
+  const source=baseRevision(w,w.drafts[n]);
+  check(source.profile,'Choose a saved shooting profile.');
+  return P.numberedName(source.name,new Set(w.revisions.map(r=>r.name.trim().toLowerCase())));
+}
+function save(w,n,name,{asCopy=false}={}){
   const d=w.drafts[n],r=baseRevision(w,d),s=effective(w,d),p=assigned(w,d);
   const tint=color(w,d,n);
-  name=(name??r.name).trim();
+  if(asCopy)check(r.profile,'Choose a saved shooting profile.');
+  name=(name??(asCopy?'':r.name)).trim();
   check(name,'Name this profile.');
-  if(d.local){
-    const existing=w.revisions.find(x=>x.name.toLowerCase()===name.toLowerCase());
+  if(d.local||asCopy){
+    const existing=w.revisions.find(x=>x.name.trim().toLowerCase()===name.toLowerCase());
     if(existing)throw Error(w.prefs.archived.includes(existing.profile)?
       'That name belongs to an archived shooting profile. Restore it from Archived or choose another name.':
       'That profile name is already in use. Choose another.');
   }
   const bundle=p||P.build('Current looks',L.labels(w,s),s);
   C.verifySave(s,n);
-  const next=L.save(w,{...r,name,bundle,includePP:true},s,r.profile||null,{preserveInactive:true});
+  const next=L.save(w,{...r,name,bundle,includePP:true},s,asCopy?null:r.profile||null,{preserveInactive:true});
+  if(asCopy)w.prefs.favorites[next.profile]=copy(w.prefs.favorites[r.profile]||[]);
   w.drafts[n]=L.pin(next);
   setColor(w,n,tint);
   return next;
@@ -135,4 +142,4 @@ function transfer(w,n){
     return {differences:C.keys.filter(k=>last.actual[k]!==s[k])};
   return null;
 }
-module.exports={setArchived,packageNames,copyName,duplicatePackage,sameSettings,transfer,profiles,packages,tabs,activate,color,setColor,assigned,modified,fresh,read,save,selectPackage,sameBank};
+module.exports={profileCopyName,setArchived,packageNames,copyName,duplicatePackage,sameSettings,transfer,profiles,packages,tabs,activate,color,setColor,assigned,modified,fresh,read,save,selectPackage,sameBank};

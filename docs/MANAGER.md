@@ -21,9 +21,17 @@ Each column is one memory, M1 through M4. The header stays in view as you scroll
 
 **Saved locally** includes the current drafts. **Edited** means the column differs from the library. Use **Save profile** to make the changes available in the other dropdowns. Undo and Redo cover draft edits and replacements. They never replay a simulated installation. Profile saves retain previous revisions internally.
 
+### Create a copy of a shooting profile
+
+Click **Create a copy** under a named shooting profile. Accept the proposed name, such as **Indoor Family (2)**, or enter a different one and press **Save**. Numbering skips existing and archived names. A copy of **Indoor Family (2)** starts at **Indoor Family (3)**. Cancel leaves the column alone. Save an unnamed draft first.
+
+The copy starts at version 1 and includes the loaded settings, current edits, color, active look and the assigned version of the Picture Profile package. It keeps all ten look names and settings. The package library stays unchanged. Only the selected column switches to the copy. A loaded earlier version or archived profile can be copied without updating or restoring the original.
+
+Undo returns the previous assignment and edits to the column. The saved copy stays in the library. If two saved profiles have identical settings, Read loads an unnamed draft until the match is unique. No copy operation writes to the card.
+
 ### Archive or restore a shooting profile
 
-Select a saved profile in a column. Click **Archive** beside **+ New profile** and confirm. This hides all saved versions of that shooting profile from new assignments and automatic matches on Read. The name stays reserved. Every memory already using it keeps its own version, edits, look and color. You can keep editing a loaded profile. Saving it leaves it archived.
+Select a saved profile in a column. Click **Archive** below the name and confirm. This hides all saved versions of that shooting profile from new assignments and automatic matches on Read. The name stays reserved. Every memory already using it keeps its own version, edits, look and color. You can keep editing a loaded profile. Saving it leaves it archived.
 
 Click **Restore** under an assigned profile or open **Archived** at the upper right of Memory Manager. The list shows each profile once, with its color and latest version. Restore returns that version to the dropdowns. Existing assignments keep their settings. Both actions support Undo and Redo.
 
