@@ -279,3 +279,11 @@ We picked M4 twice on the disposable card. Chrome confirmed the two handles refe
 The experimental writer now keeps the selected handle for one operation. The test checks it against a fresh lookup at each step, then compares both views after closing. Restore requires a fresh selection and a new backup. These operations run on test doubles and temporary files only.
 
 For reading, the manager can now follow the remaining Sony path from the card or any of the four folders. This lets someone who opens SETTING by mistake continue without starting over. We recommend PRIVATE for narrower access and keep the full path requirement for the experimental writer.
+
+## 29 December 2026 · When a perfect readback missed an edit
+
+Chrome kept the original visible while a new version waited in a temporary file. It even found a free name beside two existing swap files. Closing the tab before committing left the original intact on the test Mac.
+
+Then we let a separate Mac process edit the target just after the last comparison. We saw that edit reach disk. Chrome completed its save and read back exactly the bytes we had planned. The other change was gone. We repeated the test in a regular window and an Incognito window with the same outcome.
+
+We kept physical writes disabled. The [test report](docs/WRITE-TESTS.md) separates the external conflict from the cases where Chrome protected a file or the journal helped us recover.

@@ -122,6 +122,8 @@ Choose **Save** and return to Memory Manager. Select the saved package in each m
 
 ### Local qualification only
 
+[Mac save and interruption results](WRITE-TESTS.md) document a blocking conflict with outside writers. A second exclusive Chrome stream failed, but a separate program could still change the target. The browser then overwrote a late edit. Keep the workspace backup directory dedicated to this app. Avoid editing its JSON file in another program while automatic backup is connected.
+
 The default build excludes the transaction simulator and candidate writer. The in-memory browser lab is available to developers with `node tests/lab-preview.cjs` on a separate random loopback port. It rehearses confirmations, interruption and recovery using synthetic data. No lab feature can activate the candidate. Only the Node test harness drives the [candidate](../app/candidate.js), using test doubles and files generated in a fresh system temporary directory. No command accepts a target path.
 
 The experimental writer accepts only the full path starting at PRIVATE (or the observed lowercase private). It rejects card roots and shortcuts. During a permission-only trial, Chrome confirmed that two handles pointed to M4, yet the edit grant applied only to the separately picked handle. The harness reproduces that distinction. It checks the selected file against the path, uses that one handle for the operation and requires a fresh selection even for restoration. It stops if any folder or directory-derived file gains write access. It never requests a directory grant.
@@ -153,5 +155,7 @@ Use **Export workspace** under Backups before clearing browser data or changing 
 Existing sets, comparisons, profile revisions and extended tools are retained behind the simplified interface. There is no user-facing switch. A profile’s display color belongs to the local library and exports. It does not affect the image or simulated file.
 
 ## Tests
+
+`node tests/stream-recovery.cjs` closes disposable tabs during browser-private writes, reopens IndexedDB and checks the unresolved journal against every slot. It is included in `npm run test:chrome`. The physical writer remains unavailable.
 
 Run `npm test` for the Node suites. With Playwright resolvable by Node and desktop Chrome installed, run `npm run test:chrome`. That command builds the default app and tests the viewer, offline behavior, resilience and the new column workflow. It then runs `npm run test:retained` against a separate in-memory preview of the hidden workflows. The second preview leaves the six default assets intact. No private camera data is needed. The folder tests use a temporary disk directory with a test adapter and isolated Chrome file handles with a substituted picker. They exercise workspace recovery after clearing only the test origin. For a native dialog check, use a disposable computer folder and confirm that a change updates the file and Disconnect leaves it intact.

@@ -1,0 +1,37 @@
+# What happens when a save is interrupted?
+
+**Status on 29 December 2026** · Physical card writes and restores remain disabled. A second local program can update a file after the last comparison and lose its changes when Chrome commits. This happened in two tests. An exact match after saving cannot rule out that conflict.
+
+## Test on a Mac
+
+The native tests used Chrome 159.0.8154.113, macOS 27.0.1 and internal APFS storage. We ran once in an Incognito window and once in a regular window. Each run used a new randomly named 4,608-byte binary file, a single-file edit grant, and seven neighboring controls. The browser had no directory write grant. A separate local process inspected file contents and identity between operations. The controls included two existing swap filenames, a same-name file in a second folder and photo-like decoys.
+
+The tests used `createWritable({mode:'exclusive', keepExistingData:true})`. Chrome documents [the stream and close operation](https://developer.chrome.com/docs/capabilities/web-apis/file-system-access). The following details are observations on this setup.
+
+| Point observed | Result |
+|---|---|
+| Open stream | Chrome made a temporary sibling ending in `.2.crswap`. The existing `.crswap` and `.1.crswap` files stayed intact. |
+| Stage new bytes | The temporary file contained the new bytes. The target still contained the original. |
+| Try another exclusive Chrome stream | Chrome refused it with `NoModificationAllowedError`. |
+| Abort or stop the worker before close | The original remained and the temporary sibling disappeared. |
+| Complete close | The new bytes appeared at the target path. Its filesystem identifier changed. |
+| Stop the worker after close | The complete committed file remained. |
+| Close a regular tab with data staged | The observer saw the temporary file disappear. The target kept its original contents. |
+| Outside edit before the final comparison | A fresh read saw the outside change. Aborting preserved it. |
+| Outside edit between comparison and close | The outside edit succeeded. Chrome then replaced it with the planned bytes. Both runs showed the same conflict. |
+
+Across 25 and 30 observation points respectively, all seven controls in each run retained the same content, modification time and file identifier. At the end both disposable targets matched their starting bytes. No new temporary files remained. These results do not cover process crashes, power failure, removable media, ExFAT or a camera. Temporary naming and cleanup may differ on other systems.
+
+## Repeatable checks without a card
+
+Run `node tests/stream-recovery.cjs` with Playwright and Chrome available. The test uses a new browser context for each case, browser-private files and the manager’s IndexedDB storage module. It does not open a file picker. The experimental writer stays in Node and uses test doubles for identity, permission and environmental checks.
+
+1. Interrupt a tab after opening the stream, after staging, while close is outstanding and after close returns. Close the other observing tab and reopen the workspace.
+2. Verify the four files and the persisted operation. Before close, expect original bytes. After close returns, expect the complete plan. If close was dispatched without a result, compare against both and reject any third result.
+3. Block another operation until a fresh recovery review is acknowledged. Reconciliation must issue no new grant or write. A separate case checks that a competing browser stream is refused.
+
+Run `node tests/boundary.cjs` for controlled invalidation. Introduce a different but checksum-valid memory during permission, during staging, after commit and while the user reviews recovery. Verify that unexpected content stays unresolved. A separate case supplies a simulated loss of exclusive control at close. Even matching output must stay unverified when that observer reports a conflict.
+
+## Release decision
+
+The browser’s exclusive stream did not exclude the other Mac process. A second comparison, a backup and successful readback are useful, but none prevents this lost edit. The observer in automated tests cannot stand in for enforceable exclusion. Keep physical installation blocked until a proposed mechanism can demonstrate protection against independent edits and replacement of the target, including the last interval before commit. Prove it on disposable computer files first. The next approval for removable media is separate.

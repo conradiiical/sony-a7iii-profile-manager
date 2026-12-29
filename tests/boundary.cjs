@@ -174,6 +174,47 @@ async function setup(){
     await assert.rejects(h.run(w,store,restore,true),/Fresh file selection/);
     assert.deepEqual(events,['permit 4','open 4','stage 4','close 4']);
   }
+  // Independently valid competing edits must remain distinguishable from corruption.
+  for(const stage of ['grant','stream','committed','review']){
+    const {w,store,flags,events,files,h,fresh}=await setup();
+    const plan=await h.prepare(w,store,[4]);
+    const other=sample(4);other[409]=2;seal(other);M.original(other,4);
+    const compete=()=>{files[3].bytes=other.slice()};
+    if(stage==='grant')flags.onGrant=compete;
+    if(stage==='stream')flags.onWrite=compete;
+    if(stage==='committed')flags.afterClose=compete;
+    if(stage==='review')flags.afterClose=()=>{throw Error('Lost verification')};
+    await assert.rejects(h.run(w,store,plan,true));
+    if(stage==='grant')assert.deepEqual(events,['permit 4']);
+    if(stage==='stream')assert.deepEqual(events,['permit 4','open 4','stage 4','abort 4']);
+    const next=await fresh(),saved=await store.read(),history=events.slice();
+    if(stage==='review'){
+      const prior=await next.reconcile(saved,store);
+      assert.equal(prior.observed[4],'Matches plan');
+      compete();
+      await assert.rejects(next.acknowledge(saved,store,prior,true),/Fresh recovery/);
+    }
+    const result=await next.reconcile(saved,store);
+    assert.equal(result.observed[4],'Unexpected');
+    await assert.rejects(next.acknowledge(saved,store,result,true),/Unresolved/);
+    await assert.rejects(next.prepare(saved,store,[4]),/interrupted/);
+    assert.deepEqual(files[3].bytes,other);
+    assert.deepEqual(events,history);
+  }
+  // An external observer may report lost ownership even when readback matches.
+  // This is a simulated signal. No browser lock supplies that guarantee.
+  {
+    const {w,h,observer,store,flags,files,fresh}=await setup();
+    const plan=await h.prepare(w,store,[4]);
+    flags.beforeClose=()=>{observer.exclusive=()=>false};
+    await assert.rejects(h.run(w,store,plan,true),/Environment unqualified/);
+    assert.equal(pack(files[3].bytes),plan.plans[4].output);
+    const next=await fresh(),saved=await store.read(),result=await next.reconcile(saved,store);
+    assert.equal(result.recorded[4],'Attempted · unverified');
+    assert.equal(result.observed[4],'Matches plan');
+    await assert.rejects(next.acknowledge(saved,store,result,true),/Environment unqualified/);
+    assert.ok((await store.read()).cardOperation);
+  }
   for(let mask=1;mask<16;mask++){
     const {h,w,store,events,files,dirs,before}=await setup();
     if(mask%2===0)dirs[0].name='private';

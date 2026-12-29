@@ -47,6 +47,8 @@ Save checks the Sony checksums in a scratch file in memory, then verifies local 
 
 ## Local manager development
 
+**Physical memory writes remain disabled.** In a [local Chrome test](docs/WRITE-TESTS.md) another program could edit a file between the final check and Chrome’s commit. Both readbacks matched the planned output even though the other program’s changes were lost. Run `node tests/stream-recovery.cjs` for the separate browser-private interruption suite. No SD card is required.
+
 Use Node 22+ and desktop Chrome. Run `node tools/build-manager.cjs` and `node tools/preview.cjs`. Open http://127.0.0.1:47831/ in Chrome. The preview serves six static assets on loopback. Keep that address stable for local storage. Use `node tests/boundary.cjs` for the synthetic permission checks and `node tests/offline.cjs` with Playwright available. The camera folder is read-only. Only the separate [workspace backup module](app/folder.js) can write its own JSON file. Check the running build in Help or the sidebar.
 
 The [settings registry](app/settings.js) and [compiler](app/compiler.js) model drafts separately from tested mappings. The [library](app/library.js) includes untested starting points with independent look numbers. The [storage layer](app/storage.js) checks portable archives before merging. Run `npm test` and `npm run test:chrome` for the full test sequence, including numbered cross-tab paste, independent section views and undo. The browser suite tests interrupted cache updates, a cold offline restart, conflicts between windows and all 1,000 editable PP positions. The [walkthrough](docs/MANAGER.md) covers the release and its separate test harness.
