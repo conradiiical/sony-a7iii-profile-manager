@@ -121,6 +121,14 @@ Choose **Save** and return to Memory Manager. Select the saved package in each m
 6. When a proposed change has a verified backup, both change and restore previews warn about other editors. Use **Recheck originals** to compare all four slots, even for a single-slot proposal. A different file identity, digest or reported modification time stops the review and identifies the first affected slot. The app disconnects the source and keeps your drafts. Save any edits you need before reading a memory again.
 7. A disconnected source, changed entry or failed readback ends the review. Check the files, reconnect the source and make a new review. No retry, cleanup or restore runs automatically. This app cannot identify the physical medium from an identical folder tree.
 
+### Four-slot qualification
+
+Run `node tests/batch.cjs` for the selection matrix and `node tests/batch-ui.cjs` with Playwright and desktop Chrome for the isolated Memory Manager workflow. Both are part of the regular suites. The browser test serves an in-memory build on a new loopback origin, redirects the backup chooser to a private test directory and supplies generated memories. It has no native picker or service worker. The standard preview has no batch module, permission prompts for memory files or runtime override.
+
+In this test, enable automatic backup, read the desired slots and use **Review** to select one or more assigned slots. The active Picture Profile travels with the draft. You can include additional banks. Review lists manual settings and exact byte changes. Only changed files advance to individual selection and permission. One final confirmation names the files in order. Cancelling abandons the review. Check **Backups** to review a same-slot restore.
+
+After interruption, reconnect and use **Review recovery**. Compare recorded progress with all four current files. Keep the current files, review the unchanged remainder or select a restore of the matching outputs. Every retry or restore requires a new snapshot and confirmation. A missing file, unknown version, mismatched destination or damaged recovery record blocks guided changes. Keep the original backup and export the workspace before troubleshooting. See [scope and limits](WRITE-TESTS.md#round-a).
+
 ### Local qualification only
 
 [Mac save and interruption results](WRITE-TESTS.md) document a remaining risk from outside writers. A second exclusive Chrome stream failed, but a separate program could still change the target. The browser then overwrote a late edit. Keep the workspace backup directory dedicated to this app. Avoid editing its JSON file in another program while automatic backup is connected.

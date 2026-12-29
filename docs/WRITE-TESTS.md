@@ -2,6 +2,25 @@
 
 **Status on 29 December 2026** · Physical card writes and restores remain disabled. A second local program can update a file after the last comparison and lose its changes when Chrome commits. This happened in two tests. An exact match after saving cannot rule out that conflict.
 
+## Round A
+
+### What the camera confirmed
+
+In a supervised single-use browser session, the owner cancelled after granting M4 access and the independent inventory stayed unchanged. In a fresh session the manager kept the three-step amber adjustment and added two steps toward magenta. All four checks passed on the A7 III, including switching slots and cycling power. All four memories and the existing macOS metadata companion matched their pre-ejection copies on return. This tested one M4 change on one setup.
+
+### What the software confirmed
+
+- `node tests/batch.cjs` drives the [batch engine](../app/batch.js) and [picker adapter](../app/qualified-picker.js) with generated handles. It installs and restores all 15 nonempty subsets. It also checks empty, duplicate and unchanged selections, one-use approval, the write lock, a mix of shooting modes, active and extra Picture Profiles, and retention of manual values.
+- Decoys include an identical file from another tree, a mismatched internal slot, an additional extension, duplicate handles and 4,608-byte buffers with JPEG, TIFF, PNG or HEIF-like headers. The writer requires the fixed path, exact name, matching entry and validated contents. A checksum alone cannot establish provenance.
+- The manager stages and rereads all four originals in the local database. It also reopens a separate linked JSON backup, checks its identity, hash and exact expected archive, and requires independent confirmation of the destination, backup, approved plan, neighboring entries and temporary files. A stale, inaccessible, full or overlapping backup blocks progress. Browser tests model separation using distinct directories on one test origin. They do not establish physical separation.
+- Only the separately picked changed files can receive a grant. All grants precede a single final confirmation. The app journals attempts before stream creation, rechecks all slots before close and reopens the files for byte comparison, integrity checks and decoding after each close. A failed step stops later slots. Earlier writes may remain. The log records outcomes without retaining file grants or reusable approval.
+- `node tests/batch-ui.cjs` uses temporary Chrome storage. After M1 verifies and M2 closes, it discards the tab before M2 readback. A new tab distinguishes M1 verified, M2 matching the plan despite an unfinished check, M3 unselected and M4 pending. Only M4 is requested again. A separate restore returns all four to the exact starting bytes. The suite also checks denial, cancellation, a modeled full drive, keeping current files and one four-slot write. Six neighboring controls retain bytes and modification times, including a same-name file elsewhere, a photo-like decoy, a metadata sibling and a pre-existing swap name.
+- Other injected failures include lost permissions, failed progress storage, outside changes, a failed close, a swapped destination, a second interruption and damaged snapshots or receipts. An unexpected valid file and an invalid or inaccessible file both block guided replacement. Recovery never starts a write by itself. A retry uses the approved bytes from the journal, independent of later draft edits.
+
+### What remains
+
+The normal build omits the batch writer. The isolated test has no native card picker. Only test doubles supply the picker adapter's observer. A supervised multi-slot trial still needs independent evidence for the actual reader, off-card backup, file permissions, temporary entries, neighbors and camera recall. Simulated quota failures and closing a tab do not establish behavior on power loss or card removal. A separate program can still win a race after the final file check. Close other memory editors before a supervised trial.
+
 ## M4 write and restore on a disposable ExFAT card
 
 On 29 December 2026 a separate, owner-authorized local diagnostic ran two single-file Chrome sessions on a Mac with a USB reader. The public app still has no physical card writer.

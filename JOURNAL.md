@@ -313,3 +313,11 @@ The swap files disappeared as they had during cancellation. This time a hidden f
 The hidden Mac file stayed on the card for two camera visits. First the owner recalled the original centered white balance. Then a new browser save moved it three steps toward amber. M1 used Cloudy, so switching to M1 and back gave us a visible way to check which memory was active. M4 came back at A3 even after a power cycle. Its bytes and the hidden file matched the copies we had taken before that camera visit.
 
 For the next step we brought the test into the four-column manager. We can now rehearse a permission refusal, the wrong file, a changed neighbor and an interrupted commit without asking a photographer to move the card between devices. The new test keeps A3 and adds a magenta shift. Camera verification of that combination through the manager is still ahead.
+
+## 29 December 2026 · What happens if the second save stops halfway through?
+
+The camera kept the amber and magenta adjustments together. All four memories matched the copies from before ejection, right down to the last byte. That gave us a reason to try several slots in one review.
+
+For that experiment we used generated browser files. We closed a tab just after Chrome finished M2, before the manager could record that the new contents were correct. On reopening, the log called M2 unverified. The file itself already matched the planned result. M1 had finished, M3 was never selected and only M4 still needed the edit.
+
+That distinction changed the recovery screen. It shows the last recorded step beside what the manager can read now. The photographer can decide whether to keep the result, review the remaining changes or restore selected originals. We still need to test the multi-slot workflow on disposable hardware.

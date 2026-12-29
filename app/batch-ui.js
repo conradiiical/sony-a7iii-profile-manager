@@ -1,0 +1,75 @@
+'use strict';
+// Only compiled for isolated qualification. Use the manager's actual review and backup store.
+const M=require('./media'),C=require('./settings');
+const {check,slots}=M;
+function workflow(session,w,db,folder,{step,dialog,report,box,checked,detail,esc,warn,table,row,disconnect}){
+  const names=ns=>ns.map(n=>'M'+n).join(', ');
+  const selected=name=>checked(name).map(Number);
+  const note=id=>'<p>Verified M1–M4 backup · '+esc(new Date(w.backups.find(b=>b.id===id).date).toLocaleString())+
+    ' · '+esc(id)+'</p>';
+  function show(plan){
+    const {changed,targets}=plan;
+    const unchanged=targets.filter(n=>!changed.includes(n));
+    return '<p>Destination · '+esc(session.reader.location)+'</p><p>In order · '+(names(changed)||'None')+(unchanged.length?' · Already matches '+names(unchanged):'')+'</p>'+
+      (plan.backup?note(plan.backup):warn('No write available. Check for conflicts or unchanged files.'))+report(plan);
+  }
+  async function review(ns,options){
+    const test=await session.prepare(w,db,folder,ns,options);
+    const {plan}=test;
+    if(!plan.backup)return dialog('Review only',show(plan));
+    const summary=show(plan),files=names(plan.changed);
+    const confirm=()=>step(plan.kind+' · '+files,
+      warn('Close other memory editors. Concurrent saves can overwrite changes. Earlier files can stay changed if a later write fails.')+
+      box('approved',1,'I checked the destination, separate backup, changes and manual steps.')+
+      summary,(plan.kind==='Restore'?'Restore ':'Write ')+files,async()=>{
+        const status=await test.commit(checked('approved').length===1);
+        disconnect();
+        dialog('Readback verified',note(plan.backup)+
+          '<p>All four files were checked. Reconnect for another operation. Verify recall in the camera separately.</p>'+
+          report(plan,status));
+      },'approved');
+    function choose(i){
+      if(i===plan.changed.length)return confirm();
+      const n=plan.changed[i],file=M.filename(n);
+      step(i?'Select M'+n:'Review · '+files,
+        '<p>Select only '+file+' from the reviewed folder. Permission alone does not start a write.</p>'+summary,
+        'Select '+file,async()=>{
+          await test.pick(n);
+          step('Allow editing M'+n+'?', '<p>'+file+' matches the reviewed original. Grant file access only. You can cancel before the final confirmation.</p>',
+            'Allow M'+n+' only',async()=>{await test.grant(n);choose(i+1)});
+        });
+    }
+    choose(0);
+  }
+  function choose(n,restore){
+    const body=slots.map(i=>{
+      const d=w.drafts[i];
+      return box('destinations',i,'M'+i+(restore?' · Original slot':!d?' · No assignment':''),i===n,!restore&&!d)+
+        (restore||!d?'':detail('Additional Picture Profiles for M'+i,C.banks.map(b=>box('more'+i,b,'PP'+b)).join('')));
+    }).join('');
+    step(restore?'Restore original slots':'Select memory slots',
+      '<p>Review changes in M1–M4 order. You need a verified automatic folder backup. No files are edited during review.</p>'+body,
+      'Prepare review',()=>review(selected('destinations'),{restore,extras:Object.fromEntries(slots.map(i=>[i,selected('more'+i)]))}));
+  }
+  async function recover(){
+    const view=await session.inspect(w,db);
+    const body=table(['Slot','Last recorded','Current readback'],slots.map(n=>row(['M'+n,esc(view.status[n]),esc(view.states[n])])).join(''))+
+      '<p>Original snapshot · '+esc(view.backup)+'</p>';
+    if(!view.safe)return dialog('Recovery paused',body+warn('The destination or files do not match the operation. Reconnect the original card, check all four memories and keep your backup export. No retry or restore will run.'));
+    const choice=(key,title)=>'<label class="box"><input type="radio" name="resolution" value="'+key+'">'+title+'</label>';
+    step('Review interrupted operation',body+
+      '<p>Confirm this is the original destination. Nothing resumes automatically.</p>'+choice('keep','Keep the current files')+
+      (view.remaining.length?choice('remaining','Review remaining changes · '+names(view.remaining)):'')+
+      (view.restore.length?choice('restore','Review a restore')+view.restore.map(n=>box('undoSlots',n,'Restore M'+n)).join(''):''),
+      'Continue',async()=>{
+        const action=checked('resolution')[0];
+        if(action==='keep')return step('Keep current files?',body,'Keep files',async()=>{
+          await session.keep(w,db,view,true);disconnect();
+          dialog('Recovery closed','No memory files were written. Reconnect for a new review.');
+        });
+        return review(action==='remaining'?view.remaining:selected('undoSlots'),{view,action});
+      },'resolution');
+  }
+  return {choose,recover};
+}
+module.exports={workflow};

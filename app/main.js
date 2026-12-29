@@ -1,7 +1,10 @@
 'use strict';
 const W=require('./workflow'),buildID='__BUILD_ID__';
 const M=require('./media'),C=require('./settings'),L=require('./library'),S=require('./storage'),B=require('./compiler');
-const Card=require('./card');/* @trial */
+const Card=require('./card');/* @round */
+const Batch=require('./batch'),BatchUI=require('./batch-ui'),destination=require('./destination');
+const sessions=new WeakMap();
+/* @endRound *//* @trial */
 const Pilot=require('./pilot');
 /* @done */
 /* @lab */ const T=require('./transaction'); /* @end */
@@ -97,7 +100,7 @@ async function start(isDemo){
   if(!extended&&!w.packages.length)w.packages=L.starterPackages();
   S.validateRecords(w);if(first)await db.commit(w);
   folder=null;
-  /* @normal */if(!extended&&navigator.locks){
+  /* @withFolder */if(!extended&&navigator.locks){
     const store=db;
     // An empty, newly initialized workspace must never replace an older folder copy.
     if(first&&await store.read('folder'))await store.setFolder(null);
@@ -107,7 +110,7 @@ async function start(isDemo){
       if(key===undefined)await folder.sync(data);
     }};
     await folder.sync(w);
-  }/* @defaultEnd */
+  }/* @endFolder */
   draw();
 }
 function heading(title,sub,actions=''){
@@ -126,7 +129,8 @@ async function pickSource(){
   /* @normal */if(!window.showDirectoryPicker)return dialog('Folder access unavailable','Open this local app in desktop Chrome and choose your SD card or its PRIVATE folder.');/* @defaultEnd */
   try{
     /* @normal */const dir=await window.showDirectoryPicker({mode:'read',id:'sony-private'});/* @defaultEnd */
-    const selected=/* @trial */await Pilot.select()/* @otherwise */?? await Source.connect(dir)/* @done */;
+    /* @round */const session=await Batch.connect(destination),selected=session.reader;
+    sessions.set(selected,session);/* @endRound *//* @trial */const selected=await Pilot.select();/* @done *//* @normal */const selected=await Source.connect(dir);/* @defaultEnd */
     if(folder?.state.link)check(!await selected.overlaps(folder.state.link.dir),'Disconnect the overlapping backup folder before selecting this source.');
     source=selected;live=false;draw();
     const failed=Object.entries(source.errors);
@@ -155,11 +159,14 @@ function draw(focus){
   /* @trial */
   switcher='<strong>M4 test · Browser files only</strong>';
   if(w.cardOperation)interrupted='<div class="alert">M4 needs verification. Reconnect the same source. '+btn('verifyM4','Review recovery','',!source)+'</div>';
-  /* @done */app.innerHTML=`<header><div class="brand">${btn('collapse',icon('menu'),'quiet',false,'Toggle navigation')}<strong>α7 <b>III</b></strong><span>Profile Manager</span></div>${extended?'':sourceBar()}
+  /* @done *//* @round */
+  switcher='<strong>'+esc(destination.label)+'</strong>';
+  if(w.cardOperation)interrupted='<div class="alert">Reconnect the same source to check progress. '+btn('batchRecovery','Review recovery','',!source)+'</div>';
+  /* @endRound */app.innerHTML=`<header><div class="brand">${btn('collapse',icon('menu'),'quiet',false,'Toggle navigation')}<strong>α7 <b>III</b></strong><span>Profile Manager</span></div>${extended?'':sourceBar()}
    <div class="tools"><span id="status"></span>${switcher}${/* @lab */extended?btn('connect',icon('camera')+(live?'Simulated card':'Connect demo'),'primary'):/* @end */''}</div></header>
    <div class="layout ${extended?'':'simple'} ${w.prefs.collapsed?'mini':''}"><aside><nav>${each(Object.entries(nav),([k,[ic,title]])=>btn('page:'+k,icon(ic)+'<span>'+title+'</span>',page===k||k==='library'&&page==='studio'?'active':'',false,title))}</nav>
    <div class="lower"><div class="history">${each(['undo','redo'],k=>btn(k,icon(k), 'quiet',!w[k].length,k+' '+(w[k].at(-1)?.label||'')))}</div>
-   <small><span id="cache">${/* @trial */'Test session'/* @otherwise */?? offline?'● Offline ready':'Preparing offline cache'/* @done */}</span><br>Build ${buildID}</small></div></aside>
+   <small><span id="cache">${/* @shared */'Test session'/* @endShared *//* @normal */offline?'● Offline ready':'Preparing offline cache'/* @defaultEnd */}</span><br>Build ${buildID}</small></div></aside>
    <main><div id="update" class="alert" ${updateReady?'':'hidden'}>Update ready. Wait for Saved locally, close all manager tabs and installed windows, then reopen at this address. Keep site data.</div>${unsaved?'<div class="alert">Not saved. Storage failed or another window has newer data. '+btn('retry','Retry')+btn('pending','Export edits')+'</div>':''}
    ${interrupted}
    ${screens[page]()}</main></div>`;
@@ -1526,9 +1533,32 @@ function stopCardReview(e,title){
       '<p>Close other memory editors and select the card again. Save any drafts you want to keep before reloading M'+e.slot+'. Then start a new review.</p>');
   dialog(title,warn(e.message)+'<p>Check the files and reconnect the card for a new review. No card files were written.</p>');
 }
-function chooseReview(n,restore){
+/* @round */
+function batchStep(title,body,action,fn,required){
+  dialog(title,body,action,async()=>{
+    accept=refresh=null;
+    busy=true;
+    for(const button of modal.querySelectorAll('button,input'))button.disabled=true;
+    try{await fn()}
+    catch(e){
+      source=null;
+      const saved=await db.read().catch(()=>null);
+      if(saved)w=saved;
+      const progress=w.cardOperation;
+      dialog('Operation stopped',warn(e.message)+
+        (progress?.schema==='batch-1'?'<p>Last recorded · Verify these against the files before continuing.</p>'+
+          each(slots,n=>'<p>M'+n+' · '+esc(progress.status?.[n])+'</p>')+'<p>Snapshot · '+esc(progress.backup)+'</p>':'')+
+        '<p>Check Backups and reconnect the same destination. No automatic retry or rollback will run.</p>');
+    }finally{busy=false;draw()}
+  },!!required,required?()=>{modal.querySelector('[data-a="confirm"]').disabled=!checked(required).length}:null);
+}
+function batchUI(){
+  check(sessions.has(source),'Reconnect the destination.');
+  return BatchUI.workflow(sessions.get(source),w,db,folder,{step:batchStep,dialog,report,box,checked,detail,esc,warn,table,row,disconnect:()=>{source=null}});
+}
+/* @endRound */function chooseReview(n,restore){
   check(canReview(),'Reconnect the card with all four memories.');
-  const selected=restore?w.backups.find(b=>b.id===restore):null;
+  /* @round */return batchUI().choose(n,restore);/* @endRound */const selected=restore?w.backups.find(b=>b.id===restore):null;
   const s=restore?null:state(w.drafts[n]);
   const choices=restore?label('Restore to original slot',select('restoreSlot',positionPairs,1)):
     '<p><strong>'+esc(describe(w.drafts[n]))+'</strong> · '+(s.pp?'Active PP'+s.pp:'Picture Profile off')+'</p>'+
@@ -1863,7 +1893,7 @@ function handleClick(action){
   if(unsaved)throw Error('Retry or export unsaved edits before continuing.');
   if(modal.open)close();
   switch(a){
-    /* @trial */
+    /* @round */case 'batchRecovery':return batchUI().recover();/* @endRound *//* @trial */
     case 'verifyM4':return pilotRecovery();
     /* @done */case 'palette':return openPalette(arg);
     case 'tint':return chooseColor(arg,more);
@@ -2057,17 +2087,17 @@ document.addEventListener('click',e=>{
     actions.previousElementSibling.focus({preventScroll:true});
   }
   if(button&&editingName())document.activeElement.blur();
-  /* @trial */
+  /* @shared */
   if(button?.dataset.a==='confirm'){
     const callback=accept;
     if(!button.disabled&&callback)enqueue(()=>modal.open&&accept===callback&&callback());
     return;
   }
-  /* @done */if(button&&!button.disabled){const a=button.dataset.a;enqueue(()=>handleClick(a))}
+  /* @endShared */if(button&&!button.disabled){const a=button.dataset.a;enqueue(()=>handleClick(a))}
 });
-/* @trial */
+/* @shared */
 modal.addEventListener('cancel',e=>{if(busy)e.preventDefault();else close()});
-/* @done */modal.addEventListener('change',e=>{if(refresh)enqueue(()=>refresh(e.target))});
+/* @endShared */modal.addEventListener('change',e=>{if(refresh)enqueue(()=>refresh(e.target))});
 app.addEventListener('input',e=>{
   if(editingName()){
     const save=$('[data-a="savePackage"]');
