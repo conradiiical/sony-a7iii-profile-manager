@@ -169,8 +169,8 @@ function columnHead(n){
 function columnActions(){
   const rowFor=(name,body)=>'<tr class="slotActions"><th>'+name+'</th>'+each(slots,n=>'<td>'+body(n,w.drafts[n])+'</td>')+'</tr>';
   return rowFor('Local library',(n,d)=>btn('storeColumn:'+n,'Save profile','saveColumn',!d||!!C.conflicts(state(d)).length,'Save M'+n+' profile'))+
-    rowFor('Simulated SD card',(n,d)=>'<div class="cardActions">'+btn('readColumn:'+n,icon('down')+'Read M'+n,'',!!w.recovery)+
-      btn('writeColumn:'+n,icon('up')+'Write M'+n,'',!d||!!w.recovery||!!C.conflicts(state(d)).length)+'</div>');
+    rowFor('Simulated SD card',(n,d)=>'<div class="cardActions">'+btn('readColumn:'+n,icon('readCard')+'Read M'+n,'',!!w.recovery)+
+      btn('writeColumn:'+n,icon('writeCard')+'Write M'+n,'',!d||!!w.recovery||!!C.conflicts(state(d)).length)+'</div>');
 }
 function memoryHead(n){
   if(!extended)return columnHead(n);

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Show SD card arrows pointing out for Read and in for Write on M1–M4, including in compact desktop windows. Both actions remain simulated.
+
 - Simplify Memory Manager to four independent columns. Select, create and save a shooting profile in place. Keep only package and active look selection in the Picture Profile section.
 - Replace illustrations with local profile colors. Version 4 exports preserve colors and unnamed drafts. Versions 1–3 remain readable.
 - Give each column its own simulated Read and Write actions. Restore a name only on one exact saved settings match. Leave physical reads and writes disabled.

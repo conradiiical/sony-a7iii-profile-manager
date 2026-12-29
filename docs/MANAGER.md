@@ -22,6 +22,8 @@ Choose **Save package** and return to Memory Manager. Select the saved package i
 
 ## Rehearse a single slot
 
+The arrow points out of the SD card for Read and into it for Write. Both actions use simulated files. The number on each button identifies the memory.
+
 - **Read M1** loads the simulated file into M1. The app asks before replacing unsaved profile edits. A unique match against the latest available saved profiles restores the name and color. Every modeled value must agree, including inactive banks and unknown values. Unmapped bytes, names and colors are outside the comparison. If no profile or multiple profiles match, use **Save profile** to name the draft.
 - **Write M1** checks all four simulated files and reviews only M1. Review the included bank, retained banks, manual steps and untouched slots. A pending change gets a verified backup of all four positions before confirmation. Cancelling retains the backup. A blocked or unchanged review cannot write.
 - The library holds all ten banks. The simulation applies verified changes for the active bank and supported shooting settings. A successful readback can still require manual adjustments, including shutter speed. For that reason a later read may differ from the saved profile. Technical report shows the [mapping evidence](FORMAT.md), byte changes and hashes.

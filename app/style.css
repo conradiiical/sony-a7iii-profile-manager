@@ -299,13 +299,13 @@ html{scroll-padding-top:76px}
 .simple .slotActions th{font-weight:580}
 .saveColumn{background:#363a43;color:#fff;border-color:#585d67}
 .saveColumn:hover:not(:disabled){background:#454953}
-.cardActions button{gap:4px}
-.cardActions button .icon{font-size:.83rem}
+.cardActions{flex-wrap:wrap}
+.cardActions button{gap:4px;flex:1 0 max-content}
+.cardActions button .icon{width:20px;height:20px;stroke-width:1.9}
 .simple .sheet .field select{min-height:30px}
 .simple .packbar input{max-width:230px}
 @media(max-width:1150px){
  .simple .sheet .memory,.simple .sheet .slotActions td{padding-left:7px;padding-right:7px}
- .cardActions button .icon{display:none}
 }
 
 .simple .sheet .memory.selected{border-color:#33363d}

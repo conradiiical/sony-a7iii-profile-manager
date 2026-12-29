@@ -109,3 +109,9 @@ When I move Indoor Family from M1 to M3, I want to recognize it at a glance. The
 Reading a memory raised a harder question. What if two saved profiles share the same settings and have different names and colors? The camera file gives us no way to choose. The manager now checks all the settings it can decode, including inactive picture profiles. One exact match brings back the name and color. With two matches or none, the settings open as an unnamed draft.
 
 We tested the four columns individually in Chrome using simulated memories. Detailed edits to all ten looks live in a separate editor. The main screen only asks which package to use and which look to activate. Real card writing remains disabled.
+
+## 2026-12-28 · Which way does the arrow point?
+
+A tray with a down arrow could mean downloading a profile to the computer or putting one on a card. We used an SD card as the reference point. Read takes settings out of the card. Write puts settings into it. The number on each button still identifies the memory.
+
+We checked the icons in four desktop window sizes and exercised both actions for each simulated slot. Physical writing stays disabled.

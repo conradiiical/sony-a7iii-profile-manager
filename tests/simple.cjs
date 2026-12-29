@@ -24,6 +24,20 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),prev
     assert.deepEqual(await p.locator('nav button').allTextContents(),['Memory Manager','Picture Profiles','Backups','Settings','Help']);
     assert.equal(await p.locator('.memory').count(),4);
     assert.equal(await p.locator('.memory svg,.art,[data-a^="menu:"],[data-a=saveSet],[data-a=pair],[data-a=advanced]').count(),0);
+    // The arrow describes data flow relative to the card. Keep labels available to screen readers.
+    for(const width of [1100,1440]){
+      await p.setViewportSize({width,height:980});
+      for(let n=1;n<=4;n++)for(const action of ['read','write']){
+        const label=(action==='read'?'Read':'Write')+' M'+n;
+        const button=p.getByRole('button',{name:label,exact:true});
+        assert.equal(await button.getAttribute('data-a'),action+'Column:'+n);
+        const svg=button.locator('svg[aria-hidden="true"]');
+        assert.ok(await svg.isVisible(),label);
+        const shape=await svg.locator('path').getAttribute('d');
+        assert.ok(require('../app/art').icon(action+'Card').includes('d="'+shape+'"'),label);
+        assert.ok(await button.evaluate(el=>el.scrollWidth<=el.clientWidth),label);
+      }
+    }
     await act('advancedAll');
     assert.equal(await p.locator('.sheet select[data-field*="_"][data-field^=p]').count(),0);
     assert.equal(await p.locator('#cell4-high').count(),1);
