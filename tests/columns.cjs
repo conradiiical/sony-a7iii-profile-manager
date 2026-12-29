@@ -1,5 +1,5 @@
 'use strict';
-const assert=require('node:assert/strict');
+const assert=require('node:assert/strict'),Palette=require('../app/palette');
 const A=require('../app/columns'),L=require('../app/library'),S=require('../app/storage'),P=require('../app/packages');
 const C=require('../app/settings'),M=require('../app/media'),B=require('../app/compiler');
 (async()=>{
@@ -93,6 +93,34 @@ const C=require('../app/settings'),M=require('../app/media'),B=require('../app/c
   A.setColor(w,2,'#001122');assert.equal(A.color(w,w.drafts[1],1),'#001122');
   assert.deepEqual(B.review(w.card[1],1,slot(1)),planned);
   assert.throws(()=>A.setColor(w,1,'blue'));
+  assert.equal(Palette.solids.length,12);assert.equal(Palette.gradients.length,12);
+  assert.equal(new Set(Palette.choices.map(c=>c.id)).size,24);
+  const colors=L.copy(w);
+  for(const choice of Palette.choices){
+    A.setColor(colors,2,choice.id);
+    assert.equal(A.color(colors,colors.drafts[1],1),choice.id);
+    A.activate(colors,colors.packages[0],choice.id);
+    assert.equal(A.tabs(colors)[0].color,choice.id);
+    assert.deepEqual(B.review(colors.card[1],1,L.effective(colors,colors.drafts[1])),planned);
+  }
+  assert.deepEqual(colors.card,w.card);assert.deepEqual(colors.drafts,w.drafts);
+  for(const id of ['gradient-unknown','url(external)','linear-gradient(red,blue)','#abc #111']){
+    assert.throws(()=>A.setColor(colors,1,id),/color/);
+    assert.throws(()=>A.activate(colors,colors.packages[0],id),/color/);
+  }
+  assert.equal(Palette.describe('#09ABfe').start,'#09ABfe');
+  A.setArchived(colors,colors.packages[0].family,true);
+  const colorBundle=await S.archive(colors);
+  assert.equal(colorBundle.payload.version,8);
+  for(const replace of [true,false]){
+    const merged=(await S.merged(L.workspace(),colorBundle,{replace})).out;
+    assert.deepEqual(A.tabs(merged,true),A.tabs(colors,true));
+    assert.equal(merged.prefs.colors[first.profile],'gradient-graphite');
+  }
+  const savedColor=await S.archive(colors,'profile',second.id);
+  assert.equal((await S.openArchive(savedColor)).prefs.colors[first.profile],'gradient-graphite');
+  const sample=L.workspace();sample.drafts[1]=A.fresh();A.setColor(sample,1,'gradient-dawn');
+  assert.equal((await S.openArchive(await S.archive(sample))).drafts[1].color,'gradient-dawn');
   const bundle=await S.archive(w),single=await S.archive(w,'profile',second.id);
   for(const x of [bundle,single]){
     const merged=(await S.merged(L.workspace(),x)).out;

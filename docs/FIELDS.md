@@ -1,6 +1,6 @@
 # A7 III CAMPRO field notes
 
-Shooting profile names, package and look names, package archive status and user-selected shooting profile and package colors are local metadata. They have no CAMPRO offsets. The SD card arrows indicate transfer direction only and leave all field mappings unchanged. The manager compares decoded settings to recognize a saved profile. An unknown or ambiguous match stays unnamed.
+Shooting profile names, package and look names, package archive status and user-selected shooting profile and package colors or gradients are local metadata. Gradient identifiers refer to fixed pairs in [the palette](../app/palette.js). They have no CAMPRO offsets. The SD card arrows indicate transfer direction only and leave all field mappings unchanged. The manager compares decoded settings to recognize a saved profile. An unknown or ambiguous match stays unnamed.
 
 All offsets are zero-based hexadecimal from the beginning of the file. Values are decimal unless marked otherwise. We compare the region `0x0036–0x0FFF` inclusive to separate changes in shooting settings from changes elsewhere. This is a working comparison boundary. The first 54 bytes include the model, camera time, a `1.0` label, file name and varying bytes. The final 512 bytes at `0x1000–0x11FF` are reproducible additive checksums (see the [layout guide](FORMAT.md)). Preserve the complete file. The label alone does not establish firmware version.
 

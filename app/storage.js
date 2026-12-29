@@ -43,7 +43,7 @@ function validatePackage(p){
   shape(p.values,P.bankKeys);
   for(const k of P.bankKeys)check(valid(k,p.values[k])||p.values[k]===null,'Invalid PP parameter');
 }
-const validColor=v=>typeof v==='string'&&/^#[0-9a-f]{6}$/i.test(v);
+const {valid:validColor,isGradient}=require('./palette');
 function validateRecords(w){
   for(const p of w.packages){validatePackage(p);P.valid(p)}
   unique(w.packages.map(p=>p.id));
@@ -152,6 +152,13 @@ function upgradeMetering(w){
   return w;
 }
 const portable=['working','packages','workbench','packageTabs','revisions','sets','trials','studio','drafts','prefs','backups','history'];
+function colorVersion(data){
+  const hasBlend=ds=>Object.values(ds||{}).some(d=>isGradient(d.color));
+  if(Object.values(data.prefs.colors||{}).some(isGradient)||data.packageTabs.some(t=>isGradient(t.color))||
+    hasBlend(data.drafts)||hasBlend(data.working?.outside)||
+    data.sets.some(s=>hasBlend(s.drafts)||hasBlend(s.previous?.drafts)))return 8;
+  return data.packageTabs.some(t=>t.archived)?7:6;
+}
 async function archive(w,kind='workspace',rid){
   const data=Object.fromEntries(portable.map(k=>[k,copy(w[k])]));
   data.packageTabs??=[];
@@ -166,7 +173,7 @@ async function archive(w,kind='workspace',rid){
       if(w.prefs.colors?.[rev.profile])data.prefs.colors[rev.profile]=w.prefs.colors[rev.profile];
     }
   }
-  const version=data.packageTabs.some(t=>t.archived)?7:6;
+  const version=colorVersion(data);
   const payload={version,kind,model:'ILCE-7M3',data};
   const bundle={payload,sha256:await digest(payload)};
   await openArchive(bundle);
@@ -176,7 +183,7 @@ async function openArchive(bundle){
   shape(bundle,['payload','sha256']);
   const p=bundle.payload;
   shape(p,['version','kind','model','data']);
-  check([1,2,3,4,5,6,7].includes(p.version)&&p.model==='ILCE-7M3'&&['workspace','profile','backups'].includes(p.kind),'Unsupported archive');
+  check([1,2,3,4,5,6,7,8].includes(p.version)&&p.model==='ILCE-7M3'&&['workspace','profile','backups'].includes(p.kind),'Unsupported archive');
   check(await digest(p)===bundle.sha256,'Archive integrity mismatch');
   const data=copy(p.data);
   if(p.version<3)data.working=null;
@@ -186,7 +193,7 @@ async function openArchive(bundle){
   shape(data,portable);check(portable.every(k=>Object.hasOwn(data,k)));
   if(p.version<6)upgradeMetering(data);
   validateRecords(data);
-  check((p.version===7)===data.packageTabs.some(t=>t.archived),'Archive version does not match package visibility');
+  check(Math.max(6,p.version)===colorVersion(data),'Archive version does not match package visibility or colors');
   for(const b of p.data.backups)await verifySnapshot(b);
   if(p.kind!=='workspace')check(!data.packages.length&&!data.packageTabs.length&&!data.workbench&&!p.data.sets.length&&!p.data.trials.length&&!p.data.history.length&&!p.data.studio&&
     !Object.keys(p.data.drafts).length&&(p.kind==='backups'?!p.data.revisions.length:p.data.revisions.length===1&&!p.data.backups.length));

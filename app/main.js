@@ -1,7 +1,7 @@
 'use strict';
 const W=require('./workflow'),buildID='__BUILD_ID__';
 const M=require('./media'),C=require('./settings'),L=require('./library'),S=require('./storage'),B=require('./compiler'),T=require('./transaction');
-const Source=require('./source');
+const Source=require('./source'),Palette=require('./palette');
 let source=null,ppClip=null;
 const A=require('./columns'),extended='__EXTENDED__'==='true';
 const {icon}=require('./art'),{slots,check}=M,{copy,find,effective,same}=L;
@@ -128,8 +128,7 @@ function draw(focus){
    ${w.recovery?'<div class="alert">Simulated installation interrupted. '+btn('recover','Review recovery')+'</div>':''}
    ${screens[page]()}</main></div>`;
   status();
-  for(const picker of app.querySelectorAll('[data-tint]'))picker.closest('th').style.setProperty('--tint',picker.value);
-  for(const item of app.querySelectorAll('[data-swatch]'))item.style.setProperty('--tint',item.dataset.swatch);
+  paintSwatches(app);
   const currentTab=$('.packageTabs [aria-selected="true"]');
   if(currentTab)currentTab.scrollIntoView({block:'nearest',inline:'nearest'});
   if(search)for(const el of app.querySelectorAll('[data-search]'))el.hidden=!el.dataset.search.includes(search.toLowerCase());
@@ -170,6 +169,78 @@ function sectionKeys(i){
   return C.keys.filter(k=>i===1?['Focus','Drive'].includes(C.fields[k].group):C.fields[k].group===name);
 }
 function rowKey(k,s){return ['ab','gm'].includes(k)?k+s.wb:k}
+function paintSwatches(root){
+  for(const el of root.querySelectorAll('[data-swatch]')){
+    const {start,end}=Palette.describe(el.dataset.swatch);
+    el.style.setProperty('--tint',start);
+    el.style.setProperty('--end',end||start);
+    if(end)el.classList.add('blended');
+  }
+}
+function colorButton(target,value){
+  const id=target==='package'?'packageColor':'color'+target;
+  const label=(target==='package'?'Package color':'M'+target+' profile color')+' · '+Palette.describe(value).name;
+  return `<button type="button" id="${id}" class="colorButton" data-a="palette:${target}" data-swatch="${value}" aria-label="${label}" title="${label}" aria-haspopup="dialog" aria-expanded="false"><i></i></button>`;
+}
+function usedColors(target){
+  if(target==='package')return new Set(A.tabs(w).filter(t=>t.family!==bench().family).map(t=>t.color.toLowerCase()));
+  const current=rev(w.drafts[target])?.profile;
+  const used=A.profiles(w).filter(r=>r.profile!==current).map(r=>A.color(w,{rid:r.id},1));
+  for(const n of slots)if(n!==+target&&w.drafts[n]?.local)used.push(A.color(w,w.drafts[n],n));
+  return new Set(used.map(v=>v.toLowerCase()));
+}
+function openPalette(target){
+  const trigger=$(target==='package'?'#packageColor':'#color'+target);
+  if(trigger.popoverTargetElement?.matches(':popover-open'))return trigger.popoverTargetElement.hidePopover();
+  const current=Palette.describe(trigger.dataset.swatch),used=usedColors(target);
+  const menu=document.createElement('div');
+  menu.id='swatches';menu.popover='auto';menu.setAttribute('role','dialog');
+  menu.setAttribute('aria-label',target==='package'?'Package color':'M'+target+' profile color');
+  const group=(name,items)=>'<h3>'+name+'</h3><div class="swatchGrid">'+each(items,({name,id})=>{
+    const selected=current.id===id,taken=used.has(id);
+    const hint=name+(selected?' · Selected':'')+(taken?' · In use':'');
+    return `<button type="button" data-a="tint:${target}:${id}" data-swatch="${id}" class="${taken?'used':''}"
+      aria-pressed="${selected}" title="${hint}" aria-label="${hint}">${selected?icon('check'):''}</button>`;
+  })+'</div>';
+  menu.innerHTML=group('Solid colors',Palette.solids)+group('Gradients',Palette.gradients)+
+    '<div class="swatchKey"><span>'+esc(current.name)+'</span><small>In use</small></div>';
+  app.append(menu);paintSwatches(menu);
+  trigger.popoverTargetElement=menu;
+  trigger.setAttribute('aria-expanded','true');
+  menu.addEventListener('toggle',e=>{
+    if(e.newState!=='closed')return;
+    if(trigger.popoverTargetElement===menu){
+      trigger.popoverTargetElement=null;
+      trigger.setAttribute('aria-expanded','false');
+    }
+    menu.remove();
+  });
+  menu.showPopover({source:trigger});
+  const rect=trigger.getBoundingClientRect(),gap=8;
+  menu.style.left=Math.max(gap,Math.min(innerWidth-menu.offsetWidth-gap,rect.left+rect.width/2-menu.offsetWidth/2))+'px';
+  menu.style.top=Math.max(gap,Math.min(rect.bottom+gap,innerHeight-menu.offsetHeight-gap))+'px';
+  const buttons=[...menu.querySelectorAll('button')];
+  const caption=menu.querySelector('.swatchKey span');
+  const preview=e=>{const b=e.target.closest('button');if(b)caption.textContent=Palette.describe(b.dataset.swatch).name};
+  menu.addEventListener('pointerover',preview);
+  menu.addEventListener('focusin',preview);
+  menu.addEventListener('pointerleave',()=>caption.textContent=current.name);
+  menu.addEventListener('keydown',e=>{
+    const step={ArrowRight:1,ArrowLeft:-1,ArrowDown:6,ArrowUp:-6}[e.key];
+    if(!step)return;
+    e.preventDefault();
+    buttons[(buttons.indexOf(e.target)+step+buttons.length)%buttons.length].focus();
+  });
+  (menu.querySelector('[aria-pressed=true]')||buttons[0]).focus({preventScroll:true});
+  caption.textContent=current.name;
+}
+function chooseColor(target,value){
+  const trigger=$(target==='package'?'#packageColor':'#color'+target);
+  $('#swatches').hidePopover();trigger.focus({preventScroll:true});
+  if(trigger.dataset.swatch.toLowerCase()===value)return;
+  if(target==='package')return change('Package color',x=>A.activate(x,bench(),value));
+  return change(null,x=>A.setColor(x,+target,value));
+}
 function colorSelect(id,choices,current,attrs){
   return `<select class="colorSelect" id="${id}" ${attrs}><button type="button"><selectedcontent></selectedcontent></button>`+
     each(choices,([key,name,tint])=>`<option value="${esc(key)}" ${key===current?'selected':''} ${!key?'disabled':''}>${tint?'<i aria-hidden="true" data-swatch="'+esc(tint)+'"></i>':''}<span>${esc(name)}</span></option>`)+'</select>';
@@ -199,9 +270,9 @@ function columnHead(n){
   else if(!options.some(([id])=>id===r.id))options.unshift([r.id,r.name+' · Earlier save',A.color(w,d,n)]);
   const changed=A.modified(w,d);
   const summary=s?fmt('mode',s.mode).split(' · ')[0]+' / '+fmt('format',s.format):'Empty';
-  return `<th class="memory m${n} ${n===slot?'selected':''} ${d?'':'empty'}" scope="col">
+  return `<th class="memory m${n} ${n===slot?'selected':''} ${d?'':'empty'}" scope="col" ${d?'data-swatch="'+A.color(w,d,n)+'"':''}>
     <div class="coltop"><div class="slotId"><b>M${n}</b>${esc(summary)}</div>
-    ${d?'<input id="color'+n+'" data-tint="'+n+'" type="color" value="'+A.color(w,d,n)+'" title="Profile color · local only" aria-label="M'+n+' profile color">':''}</div>
+    ${d?colorButton(n,A.color(w,d,n)):''}</div>
     ${colorSelect('assign'+n,options,r?.id||'','data-assign="'+n+'" aria-label="M'+n+' shooting profile" '+(!profiles.length?'disabled':''))}
     <div class="colmeta">${btn('newColumn:'+n,'+ New profile','link')}<small>${changed?d.local?'Draft':'Edited':older?'Earlier save':''}</small></div></th>`;
 }
@@ -552,7 +623,7 @@ function tabBar(p,errors){
     '<div class="tabStrip"><div class="packageTabs" role="tablist" aria-label="Picture Profile packages">'+tabs+'</div>'+
     btn('newPackage','+','addTab',false,'New package')+'</div>'+
     '<section class="lookPanel" id="lookPanel" role="tabpanel" aria-labelledby="tab-'+p.family+'">'+
-    '<div class="bar packbar"><div class="tools"><input type="color" id="packageColor" value="'+(active?.color||'#ed9759')+'" title="Package color · local only" aria-label="Package color">'+
+    '<div class="bar packbar"><div class="tools">'+colorButton('package',active.color)+
     label('Name ',input('packName',p.name,'placeholder="Package name"'))+'</div><div class="tools">'+
     btn('archivePackage','Archive','quiet')+btn('copyPackage','Create a copy','',!!errors.length)+btn('savePackage','Save','primary',!!errors.length||!p.name.trim()||!active?.dirty)+'</div></div>';
 }
@@ -572,7 +643,7 @@ function archivedPackages(){
       '<span>'+esc(name)+(dirty?' <small>Draft</small>':'')+'</span>'+
       btn('restorePackage:'+family,'Restore','',false,'Restore '+name)+'</div>';
   }));
-  for(const dot of modal.querySelectorAll('[data-swatch]'))dot.style.setProperty('--tint',dot.dataset.swatch);
+  paintSwatches(modal);
 }
 async function restorePackage(family){
   await change('Restore package',x=>A.setArchived(x,family,false));
@@ -935,7 +1006,7 @@ function registration(reason){
 }
 function help(){
   if(!extended)return heading('Help','Profile Manager · Build '+buildID)+
-    panel('Create a profile','<p>Choose a saved shooting profile or select New profile in any column. Set the camera options, then use Save profile at the bottom. New profiles start in aperture priority with JPEG and the factory looks switched off. A color swatch identifies your profile across columns. Colors are saved locally and travel with your workspace export.</p>'+
+    panel('Create a profile','<p>Choose a saved shooting profile or select New profile in any column. Set the camera options, then use Save profile at the bottom. New profiles start in aperture priority with JPEG and the factory looks switched off. Click the color circle on a profile or package to choose one of 12 colors or 12 gradients. A check marks your selection. Dots mark colors already in use. Colors are saved locally and travel with your workspace export.</p>'+
       '<p>Basic shows only settings you can change in each memory. Blank cells keep the columns aligned. Choose Advanced in a section to see stored values. A blue + marks a setting that only appears in Advanced. A + in one memory applies to that column. Choose Edit inactive settings to adjust stored alternatives. All basic and All advanced switch all sections together.</p>'+
       '<p>The app keeps your working changes locally as you edit. Save profile updates the library. Saving checks the Sony file structure in memory and verifies the saved record against local storage. The final slot is checked again at write time. These checks do not test camera recall. Other columns keep their own settings until you select the saved profile again. Undo can recover a replaced draft.</p>')+
     panel('Choose a look','<p>Each Picture Profiles tab has its own color and ten looks. Use + for factory values or Create a copy for an independent tab. Copy parameters under a PP, then paste into one or more columns on any tab. A check mark confirms each paste. Copy another look at any time or choose Clear copy. Archive hides a tab from the editor and new assignments. Open Archived to restore it, including draft edits. Drafts stay with each tab. Choose Save, then pick it in Memory Manager and choose an active look, or Off. Package changes preserve the active number, exposure and white balance. Existing profiles keep their saved looks until you select a package again.</p>')+
@@ -1517,6 +1588,8 @@ function handleClick(action){
   if(unsaved)throw Error('Retry or export unsaved edits before continuing.');
   if(modal.open)close();
   switch(a){
+    case 'palette':return openPalette(arg);
+    case 'tint':return chooseColor(arg,more);
     case 'pickSource':return pickSource();
     case 'dropSource':source=null;live=false;break;
     case 'packageTab':return openTab(arg);
@@ -1675,6 +1748,7 @@ app.addEventListener('mousedown',e=>{
 });
 document.addEventListener('click',e=>{
   const button=e.target.closest('button[data-a]');
+  if(button?.classList.contains('colorButton'))e.preventDefault();
   if(button&&editingName())document.activeElement.blur();
   if(button&&!button.disabled){const a=button.dataset.a;enqueue(()=>handleClick(a))}
 });
@@ -1684,8 +1758,6 @@ app.addEventListener('input',e=>{
     const save=$('[data-a="savePackage"]');
     save.disabled=!$('#packName').value.trim()||!!$('.lookPanel .warn');
   }
-  if(e.target.id==='packageColor')$('.packageTabs [aria-selected="true"]')?.style.setProperty('--tint',e.target.value);
-  if(e.target.dataset.tint)e.target.closest('th').style.setProperty('--tint',e.target.value);
   if(e.target.id==='findSetting'){
     const pos=e.target.selectionStart;query=e.target.value;draw();
     $('#findSetting').setSelectionRange(pos,pos);$('.sheet').scrollTop=0;
@@ -1706,7 +1778,6 @@ app.addEventListener('change',e=>{
     if(name==='highlight'){mark=on;draw();return}
     if(name==='onlyDiff'){differences=on;draw();return}
     if(name==='includePP')return change('Include PP package',x=>x.studio.includePP=on);
-    if(data.tint)return change(null,x=>A.setColor(x,+data.tint,v));
     if(!extended&&data.assign)return replaceColumn(+data.assign,'Load profile',()=>{
       const r=find(w,v),n=+data.assign;
       return r.includePP===false?L.assignment(w,w.drafts[n],r,{},false).result:L.pin(r);
@@ -1719,7 +1790,6 @@ app.addEventListener('change',e=>{
     if(data.assign){slot=+data.assign;draw();return v==='choose'?chooseRev(undefined,true):assign(v)}
     if(data.package)return applyPackage(data.package,v);
     if(id==='packageVersion')return v&&switchPackage(v==='factory'?factoryDraft():w.packages.find(x=>x.id===v),packageOrigin);
-    if(id==='packageColor')return change('Package color',x=>A.activate(x,bench(),v));
     if(id==='packName')return editPackage('Rename package',p=>p.name=v);
     if(data.bankName)return editPackage('Name PP'+data.bankName,p=>p.names[+data.bankName-1]=v);
     if(data.ctx==='package')return editPackage('Edit '+data.field,p=>{

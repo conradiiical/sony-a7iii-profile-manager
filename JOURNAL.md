@@ -213,3 +213,9 @@ An aperture-priority memory can sit right beside a shutter-priority memory. Basi
 Copying one look turned every other Copy button into Paste. That made the first transfer easy and the second one harder. We put both actions side by side and marked each destination with a green check. The check follows the pasted name and 25 values, so changing a parameter or undoing a paste removes it.
 
 The tab strip also filled up as we tried variants. Archiving keeps the draft and saved versions together. In the browser test we archived a package after changing one of its looks. The assigned memory kept its earlier look and restoring the package brought back the unfinished edit. We also archived the last tab, reloaded and restored a draft that had never been saved as a package.
+
+## 2026-12-29 · Finding an unused color at a glance
+
+A shooting profile and a package both use color as a visual label. A photographer trying to distinguish four memories wanted a small set of distinct choices. The new box shows every choice together. A check marks the current selection and dots show what other profiles or packages already use.
+
+The same two colors run across the top of a memory column and appear in its small dropdown icon. We kept existing hand-picked colors intact. Tests checked all 24 labels against the same simulated camera settings and verified that the proposed camera changes stayed identical.

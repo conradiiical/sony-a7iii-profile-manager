@@ -2,6 +2,8 @@
 const C=require('./settings'),L=require('./library'),P=require('./packages');
 const {check}=require('./media');
 const {copy,baseRevision,effective}=L;
+const {valid:validColor}=require('./palette');
+// Keep the original defaults for older profiles without explicit assignments.
 const palette=['#ed9759','#57b5ac','#78a3ef','#bd93e3','#db7892','#d3ad47'];
 const profiles=w=>w.revisions.filter(r=>L.latest(w,r.profile)===r&&!w.prefs.archived.includes(r.profile));
 const packages=w=>w.packages.filter(p=>!w.packages.some(x=>p.family===x.family&&x.number>p.number));
@@ -56,7 +58,7 @@ function activate(w,selected,tint){
     list.push(active);
   }
   if(tint!==undefined){
-    check(/^#[0-9a-f]{6}$/i.test(tint),'Invalid package color');
+    check(validColor(tint),'Invalid package color');
     active.color=tint;
   }
   storeTabs(w,list,active);
@@ -75,7 +77,7 @@ function color(w,d,n){
   return w.prefs.colors?.[pid]||palette[[...new Set(w.revisions.map(r=>r.profile))].indexOf(pid)%palette.length];
 }
 function setColor(w,n,value){
-  check(/^#[0-9a-f]{6}$/i.test(value),'Invalid profile color');
+  check(validColor(value),'Invalid profile color');
   const d=w.drafts[n];
   if(d.local)d.color=value;
   else (w.prefs.colors??={})[baseRevision(w,d).profile]=value;

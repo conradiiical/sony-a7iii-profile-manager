@@ -4,7 +4,7 @@ process.chdir(__dirname+'/..');
 const read=f=>fs.readFileSync(f,'utf8');
 // The hidden tools are exercised separately in an in-memory test preview.
 function build(extended=false){
-const files=['columns','media','source','settings','packages','workflow','compiler','library','storage','transaction','art','main'];
+const files=['palette','columns','media','source','settings','packages','workflow','compiler','library','storage','transaction','art','main'];
 const sources={'../editor/web/a7iii/campro':read('editor/web/a7iii/campro.js'),'../docs/factory.json':'module.exports='+read('docs/factory.json')};
 for(const f of files)sources['./'+f]=read('app/'+f+'.js');
 sources['./main']=sources['./main'].replace('__EXTENDED__',String(extended));

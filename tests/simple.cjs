@@ -15,7 +15,14 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),prev
     const r=indexedDB.open('studio-personal');r.onsuccess=()=>{const q=r.result.transaction('local').objectStore('local').get('workspace');q.onsuccess=()=>{resolve(q.result);r.result.close()}};
   }));
   const ok=()=>act('confirm'),selected=id=>p.innerText('#'+id+' option:checked');
-  const tint=async(n,color)=>{await p.fill('#color'+n,color);await wait()};
+  const tint=async(n,color)=>{
+    await act('palette:'+n);
+    assert.equal(await p.locator('#swatches:popover-open .swatchGrid button').count(),24);
+    assert.equal(await p.locator('#swatches .blended').count(),12);
+    await act('tint:'+n+':'+color);
+    assert.equal(await p.locator('#swatches:popover-open').count(),0);
+  };
+  const colorOf=id=>p.getAttribute(id,'data-swatch');
   const confirmWrite=async()=>{await p.check('dialog input[name=confirm]');await ok();await p.waitForSelector('dialog:has-text("Simulated readback complete")');await act('close')};
   p.on('console',m=>{if(['warning','error'].includes(m.type()))errors.push(m.text())});
   try{
@@ -113,23 +120,32 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),prev
     assert.equal(await p.locator('#cell1-creative,#cell1-pp,#cell1-dr,.sheet tbody select:disabled').count(),0);
     await pick('cell1-effect',0);
     assert.ok(await p.isEnabled('#cell1-creative'));
-    await tint(1,'#ff8800');await pick('cell1-aperture',50);
+    await act('palette:1');await act('palette:1');
+    assert.equal(await p.locator('#swatches:popover-open').count(),0);
+    await tint(1,'#ed9759');await pick('cell1-aperture',50);
     await pick('package1',initial.packages[0].id);await pick('cell1-pp',4);
     await act('storeColumn:1');await p.fill('#columnName','Sun <warm>');await ok();
     assert.match(await p.innerText('#notice'),/Checksums verified/);
     const r=(await db()).revisions[0];assert.equal(r.name,'Sun <warm>');
     assert.equal(await selected('assign1'),r.name);await pick('assign2',r.id);
-    assert.equal(await p.inputValue('#color2'),'#ff8800');await tint(2,'#2377ab');
-    assert.equal(await p.inputValue('#color1'),'#2377ab');
+    assert.equal(await colorOf('#color2'),'#ed9759');await tint(2,'#78a3ef');
+    assert.equal(await colorOf('#color1'),'#78a3ef');
     const dot=async selector=>p.locator(selector+' i').evaluate(el=>getComputedStyle(el).backgroundColor);
     for(const n of [1,2,3,4]){
       await p.click('#assign'+n);
       const option='#assign'+n+' option[value="'+r.id+'"]';
       await p.waitForSelector(option+' i',{state:'visible'});
-      assert.equal(await dot(option),'rgb(35, 119, 171)');
+      assert.equal(await dot(option),'rgb(120, 163, 239)');
       await p.keyboard.press('Escape');
     }
-    assert.equal(await dot('#assign1 selectedcontent'),'rgb(35, 119, 171)');
+    assert.equal(await dot('#assign1 selectedcontent'),'rgb(120, 163, 239)');
+    await tint(1,'gradient-sunset');
+    assert.equal(await colorOf('#color2'),'gradient-sunset');
+    assert.match(await p.locator('#assign2 selectedcontent i').evaluate(el=>getComputedStyle(el).backgroundImage),/linear-gradient/);
+    await act('palette:1');assert.equal(await p.locator('#swatches [aria-pressed=true]').count(),1);
+    await p.keyboard.press('Escape');
+    assert.equal(await colorOf('#color1'),'gradient-sunset');
+    await tint(1,'#78a3ef');
     await pick('cell1-ab1',3);await act('storeColumn:1');
     const next=(await db()).revisions[1];assert.equal(next.profile,r.profile);assert.equal(next.settings.ab1,3);
     assert.equal(await p.inputValue('#cell2-ab1'),'0');
@@ -141,23 +157,26 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),prev
     assert.deepEqual(await tabs.allTextContents(),['Everyday Film','Indoor Film']);
     assert.equal(await p.locator('main .cardActions,main #packageVersion').count(),0);
     await act('newPackage');await fill('packName','Weekend');await fill('ppname2','Warm light');
-    await p.fill('#packageColor','#128abc');await wait();
+    await tint('package','gradient-ocean');
+    await act('palette:package');assert.equal(await p.locator('#swatches .used').count(),2);
+    await p.keyboard.press('Escape');
     assert.equal(await tabs.count(),3);
-    assert.equal(await dot('[role=tab][aria-selected=true]'),'rgb(18, 138, 188)');
+    const gradient=async selector=>p.locator(selector+' i').evaluate(el=>getComputedStyle(el).backgroundImage);
+    assert.match(await gradient('[role=tab][aria-selected=true]'),/linear-gradient.*42, 215, 189.*35, 81, 197/);
     await tabs.first().click();await wait();await fill('ppname1','Unfinished');
     await p.reload();await p.waitForSelector('#assign1');await act('page:packages');
     assert.equal(await p.inputValue('#ppname1'),'Unfinished');
     await tabs.first().press('End');await wait();
     assert.equal(await p.inputValue('#ppname2'),'Warm light');
-    assert.equal(await p.inputValue('#packageColor'),'#128abc');
+    assert.equal(await colorOf('#packageColor'),'gradient-ocean');
     assert.equal((await db()).packages.length,2);
     await pick('package-p2_10',-3);await act('savePackage');
     assert.match(await p.innerText('#notice'),/Checksums verified/);
     const pkg=(await db()).packages.at(-1);
     await act('page:home');await pick('package2',pkg.id);
-    assert.equal(await dot('#package2 selectedcontent'),'rgb(18, 138, 188)');
+    assert.match(await gradient('#package2 selectedcontent'),/linear-gradient/);
     await p.click('#package2');
-    assert.equal(await dot('#package2 option:checked'),'rgb(18, 138, 188)');
+    assert.match(await gradient('#package2 option:checked'),/linear-gradient/);
     await p.keyboard.press('Escape');
     assert.equal(await p.inputValue('#cell2-pp'),'4');await pick('cell2-pp',2);
     assert.match(await selected('cell2-pp'),/Warm light/);assert.equal(await p.inputValue('#cell2-ab1'),'3');
@@ -173,10 +192,11 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),prev
     assert.match(await selected('cell2-pp'),/Warm light/);
     await act('page:packages');await act('archivedPackages');
     assert.match(await p.innerText('dialog'),/Weekend/);
+    assert.match(await gradient('.archiveItem'),/linear-gradient/);
     await act('restorePackage:'+pkg.family);
     assert.equal(await tabs.count(),3);
     assert.equal(await p.inputValue('#ppname2'),'Amber');
-    assert.equal(await p.inputValue('#packageColor'),'#128abc');
+    assert.equal(await colorOf('#packageColor'),'gradient-ocean');
     assert.deepEqual((await db()).drafts,assignedBefore.drafts);
     await act('savePackage');
     assert.equal((await db()).packages.at(-1).names[1],'Amber');
@@ -184,7 +204,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),prev
     assert.match(await selected('cell2-pp'),/Warm light/);
     await pick('package2',(await db()).packages.at(-1).id);assert.match(await selected('cell2-pp'),/Amber/);
     await p.reload();await p.waitForSelector('#cell1-pp');
-    assert.equal(await p.inputValue('#color1'),'#2377ab');assert.match(await selected('cell2-pp'),/Amber/);
+    assert.equal(await colorOf('#color1'),'#78a3ef');assert.match(await selected('cell2-pp'),/Amber/);
     assert.deepEqual((await db()).card,initial.card);
     await act('readColumn:4');assert.match(await selected('assign4'),/Unnamed/);
     const status=async(a,n)=>p.innerText('[data-a="'+a+':'+n+'"]');
@@ -240,7 +260,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),prev
     await ok();await pick('mergeType','replace');await ok();await ok();
     assert.match(await selected('assign1'),/Unnamed/);assert.equal(await p.inputValue('#cell1-ab1'),'3');
     await act('page:packages');assert.equal(await tabs.count(),3);
-    assert.equal(await p.inputValue('#packageColor'),'#128abc');
+    assert.equal(await colorOf('#packageColor'),'gradient-ocean');
     await tabs.first().click();await wait();assert.equal(await p.inputValue('#ppname1'),'Unfinished');
     // Duplicate the current tab with unsaved edits. A bank clipboard stays local to this workspace.
     const snap=async name=>{if(process.env.MANAGER_CAPTURE)await p.screenshot({path:process.env.MANAGER_CAPTURE+name+'.png'})};

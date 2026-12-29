@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Pick from 12 colors and 12 gradients in a shared swatch box for shooting profiles and Picture Profile packages. Keep existing custom colors and mark other colors in use. Exports with gradients use version 8.
+
 - Keep Copy available beside Paste across all ten looks and show a check mark for each pasted destination.
 - Archive and restore package tabs with their edits, colors and saved versions. Preserve existing memory assignments. Workspace exports containing archived tabs use version 7.
 
