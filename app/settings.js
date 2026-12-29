@@ -1,6 +1,6 @@
 'use strict';
 const {check,validate,seal,fixture}=require('./media');
-const {readShift,shiftOffsets,testedShift}=require('../editor/web/a7iii/campro');
+const {ranges,spotKeys,focusNames,focusReading,readShift,shiftOffsets,testedShift}=require('../editor/web/a7iii/campro');
 const factory=require('../docs/factory.json');
 const fields={},defaults={},banks=Array.from({length:10},(_,i)=>i+1);
 const list=(values,start=0)=>Object.fromEntries(values.map((v,i)=>[i+start,String(v)]));
@@ -26,7 +26,7 @@ field('ev',exp,'Exposure compensation',Object.fromEntries(span(-15,15).map(i=>[i
 field('meter',exp,'Metering mode',{1:'Multi',3:'Center'},1,473,{manual:true});
 field('meterFace',exp,'Face priority in Multi',['Off','On'],1);
 field('focus','Focus','Focus mode',{2:'AF-S',3:'AF-C',4:'AF-A',6:'DMF'},3,722);
-field('area','Focus','Focus area',{1:'Wide',2:'Center',4:'Flexible Spot: M'},1,477,{copies:[479,1679,1687]});
+field('area','Focus','Focus area',focusNames,1,ranges.area[0],{order:[1,11,2,...spotKeys,12]});
 field('eyePriority','Focus','Face/Eye priority in AF',['Off','On'],1);
 field('eye','Focus','Face / Eye subject',['Human','Animal'],0);
 field('drive','Drive','Drive mode',['Single','Continuous · rate unknown','Continuous Lo','Continuous Mid','Continuous Hi','Continuous Hi+'],3,397,{manual:true});
@@ -157,10 +157,13 @@ function conflicts(s,relevant=banks){
   }
   return errors;
 }
+// Local column saves preserve dormant camera banks. Transfers and packages still check every bank.
+const saveConflicts=s=>conflicts(s,s.pp?[s.pp]:[]);
 function addresses(k){
   const f=fields[k],o=f.offset;
   if(o==null)return [];
   if(f.wb)return shiftOffsets(o);
+  if(k==='area')return [...ranges.area,...ranges.size];
   if(k==='dr')return [518,520];
   return [...span(o,o+(f.width||1)-1),...(f.copies||[])];
 }
@@ -172,7 +175,7 @@ function decoded(bytes,n){
     if(f.wb){s[k]=readShift(bytes,o);continue}
     if(k==='shutter')v=bytes[332]===1&&!bytes[333]?bytes[334]+256*bytes[335]:null;
     if(k==='aperture')v=(bytes[o]+256*bytes[o+1])/10;
-    if(k==='area'&&f.copies.some(j=>bytes[j]!==v))v=null;
+    if(k==='area')v=focusReading(bytes).key;
     if(k==='dr')v=bytes[520]?2:bytes[518]?1:0;
     if(k==='crop')v=v===2?1:v<=1?0:null;
     if(k==='drive'&&v>1)v=null;
@@ -194,6 +197,12 @@ function put(b,k,s){
     new DataView(b.buffer,b.byteOffset,b.byteLength).setInt16(at,(v-whole)*1000,true);
     return;
   }
+  if(k==='area'){
+    const size=spotKeys.indexOf(v);
+    for(const at of ranges.area)b[at]=size<0?v:4;
+    if(size>=0)for(const at of ranges.size)b[at]=size;
+    return;
+  }
   if(k==='aperture'||k==='shutter'){
     const view=new DataView(b.buffer,b.byteOffset,b.length);
     if(k==='aperture')view.setUint16(o,v*10,true);
@@ -204,6 +213,9 @@ function put(b,k,s){
 }
 function synthetic(n){
   const b=fixture(n),s={...defaults,mode:n,drive:0,high:29,threshold:7,p3_9:6,p7_1:5,p7_9:3};
+  b[3915]=1; // Training layout with explicit spot size
+  b[477]=1;
+  for(const at of ranges.size)b[at]=1;
   for(const k of keys)if(fields[k].offset!==null){
     if(fields[k].wb){
       const [whole,part]=addresses(k);
@@ -223,7 +235,7 @@ function verifySave(values,n=1){
   // The decoder independently verifies the timestamp, payload checksum and 256 trailer words.
   const result=decoded(seal(bytes),n).s;
   for(const k of Object.keys(values)){
-    if((fields[k].bank||fields[k].wb)&&values[k]!==null)check(result[k]===values[k],'Cannot verify '+fields[k].label);
+    if((fields[k].bank||fields[k].wb||k==='area')&&values[k]!==null)check(result[k]===values[k],'Cannot verify '+fields[k].label);
   }
 }
-module.exports={testedShift,verifySave,fields,keys,groups,defaults,banks,parameters,pk,bankKeys,format,valid,mp,locked,conflicts,jpegNeeded,addresses,decoded,put,synthetic};
+module.exports={saveConflicts,testedShift,verifySave,fields,keys,groups,defaults,banks,parameters,pk,bankKeys,format,valid,mp,locked,conflicts,jpegNeeded,addresses,decoded,put,synthetic};

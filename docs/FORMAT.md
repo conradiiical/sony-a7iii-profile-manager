@@ -24,7 +24,7 @@ A renamed M4 file still identifies itself as M4. Compare like fields across memo
 | 0x0036–0x0FFF | Working comparison region, including unmapped bytes |
 | 0x1000–0x11FF | 256 little-endian unsigned 16-bit check values |
 
-The empirical model below matches 212 archived files. It is limited to the observed layout. The camera may use additional checks. The [decoder](../editor/web/a7iii/campro.js) implements the reference reader.
+The empirical model below matches 216 archived files. It is limited to the observed layout. The camera may use additional checks. The [decoder](../editor/web/a7iii/campro.js) implements the reference reader.
 
 For a weighted header check, multiply successive input bytes by 1, 2, 4, 8, 16, 32, 64, 128 and repeat. Add the seed and keep the low byte. Using decimal offsets, the first check covers 21 through 32 with seed 52. The second covers 54 through 1111 with seed 0. These are fitted boundaries. Earlier files alone suggested a shorter span that later Detail experiments contradicted.
 
@@ -45,3 +45,5 @@ Use the [field table](FIELDS.md) and [JSON offsets](fields.json) for the rest. A
 ## Reproduce a finding safely
 
 Register two memories in camera with the same starting setup and one changed setting. Save copies locally. Repeat with the two choices reversed to separate a slot effect from a settings effect. Compare the body first, inspect the header and trailer separately and record the recalled menu values. An identical digest proves byte identity. It cannot prove how a camera interprets those bytes.
+
+Round 54 M2 changed only the three size bytes. M3 and M4 each changed only the three active area bytes. Applying those changes to the corresponding Round 53 files, reusing the new headers and recalculating the checks reproduced all three files byte for byte. M1 had 208 differences in the comparison region. Its Small size still needs a controlled comparison. No files from this experiment were written back by software.

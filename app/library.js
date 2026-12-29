@@ -1,6 +1,6 @@
 'use strict';
 const {check,slots,pack}=require('./media');
-const {defaults,keys,fields,banks,pk,bankKeys,jpegNeeded,conflicts,valid,synthetic}=require('./settings');
+const {defaults,keys,fields,banks,pk,bankKeys,jpegNeeded,conflicts,saveConflicts,valid,synthetic}=require('./settings');
 const settings=require('./settings');
 const P=require('./packages');
 const id=()=>crypto.randomUUID(),now=()=>new Date().toISOString();
@@ -60,10 +60,10 @@ function lamplight(){
   const s={...starter(9).settings,mode:4,aperture:40,shutter:40,format:0,high:29,pp:7,ab1:3,gm1:2};
   return {name:'Lamplight study',settings:s,source:references[4],notes:'Reconstruction with draft defaults outside the reference controls. Check shutter manually.',tags:'Night'};
 }
-function save(w,meta,settings,profile=null){
+function save(w,meta,settings,profile=null,{preserveInactive=false}={}){
   check(meta.name.trim()&&!flash.includes(meta.name.trim()),'Choose a profile name');
   const stored=meta.includePP===false?P.excluded(settings):copy(settings);
-  const problems=conflicts(stored);check(!problems.length,problems.join(' · '));
+  const problems=preserveInactive?saveConflicts(stored):conflicts(stored);check(!problems.length,problems.join(' · '));
   const r={id:id(),profile:profile||id(),number:1+(latest(w,profile)?.number||0),
     name:meta.name.trim(),tags:meta.tags||'',notes:meta.notes||'',source:meta.source||'',date:now(),settings:stored};
   if(meta.includePP===false)r.includePP=false;

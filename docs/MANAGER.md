@@ -27,9 +27,11 @@ In Basic, adjust the selected preset. Expand **White balance** or choose **Advan
 
 Both axes run from 0 to 7 in each direction. Amber/Blue changes by 0.5 and Green/Magenta by 0.25. A local save preserves exact values. The simulation can apply the [14 fractional values confirmed in Rounds 52 and 53](FIELDS.md#white-balance-precision) on their tested axes. A2.5 on Cloudy qualifies. G1.75 there still requires manual review. Unknown readings stay unspecified. To check the confirmed combination, use Cloudy A2.5 and G1.5 while Auto is selected.
 
-The editor recognizes **Flexible Spot: M** under Focus & drive and **16000** under Auto ISO maximum. A focus-area reading requires all four stored codes to agree. Mixed or unrecognized codes stay unspecified.
+**Focus & drive** lists Wide, Zone, Center, Flexible Spot S/M/L and Expand Flexible Spot. The manager also recognizes **16000** under Auto ISO maximum. Mixed area codes stay unspecified. Flexible Spot also requires three matching size codes. Other areas keep the target's stored size. The viewer shows that size in the focus note. Small is provisional and can be saved locally. Simulated size changes require a known Medium or Large starting size and destination. Changing area leaves the unresolved byte at `0x01DD` alone.
 
-If an earlier import missed Flexible Spot: M or fractional shifts, read the file again to recover them. Old local drafts lack the original bytes. Save any edits you need before replacing a draft.
+A camera memory can contain an inactive look that fails the editor’s Gamma and Color Mode checks. Save profile keeps that look with a warning. Selecting the conflicting look blocks the save. Resolve conflicts before saving a package or simulating a transfer.
+
+If an earlier import missed an area, spot size or fractional shifts, read the file again to recover them. Old local drafts lack the original bytes. Save any edits you need before replacing a draft.
 
 ### What Save verifies
 

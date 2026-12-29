@@ -3,6 +3,15 @@ const assert=require('node:assert/strict');
 const A=require('../app/columns'),L=require('../app/library'),S=require('../app/storage'),P=require('../app/packages');
 const C=require('../app/settings'),M=require('../app/media'),B=require('../app/compiler');
 (async()=>{
+  const imported=L.workspace(true),stored={...C.defaults,pp:0,p9_1:11,p9_9:11};
+  imported.drafts[1]=A.read(imported,stored);
+  assert.deepEqual(C.saveConflicts(stored),[]);
+  assert.deepEqual(A.save(imported,1,'Dormant bank').settings,stored);
+  await S.openArchive(await S.archive(imported));
+  assert.throws(()=>P.valid(imported.revisions.at(-1).bundle),/PP9/);
+  assert.ok(B.review(imported.card[1],1,stored).errors.some(x=>x.includes('PP9')));
+  imported.drafts[1]=A.read(imported,{...stored,pp:9});
+  assert.throws(()=>A.save(imported,1,'Active bank'),/PP9/);
   const w=L.workspace(true),before=L.copy(w.card);
   const slot=n=>L.effective(w,w.drafts[n]);
   w.drafts[1]=A.fresh();assert.equal(slot(1).format,0);assert.equal(slot(1).pp,0);

@@ -74,7 +74,7 @@ function save(w,n,name){
   if(d.local)check(!w.revisions.some(x=>x.name.toLowerCase()===name.toLowerCase()),'That profile name is already in use. Choose another.');
   const bundle=p||P.build('Current looks',L.labels(w,s),s);
   C.verifySave(s,n);
-  const next=L.save(w,{...r,name,bundle,includePP:true},s,r.profile||null);
+  const next=L.save(w,{...r,name,bundle,includePP:true},s,r.profile||null,{preserveInactive:true});
   w.drafts[n]=L.pin(next);
   setColor(w,n,tint);
   return next;

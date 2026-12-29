@@ -155,3 +155,11 @@ In Round 53 the photographer recalled each slot before making a change. A compar
 The eight predicted fractional locations matched, bringing the number of presets with directly observed fractions to six. The camera menu also identified Auto ISO maximum 16000 and Flexible Spot: M. All four focus-area bytes agreed, although their individual purposes still need testing.
 
 The fourth memory preserved its own earlier Daylight, Shade and Custom 1 values. The exact inactive menu readings were uncertain. A repeat check can compare Daylight in M1 and M4 before changing anything. This keeps the evidence for file storage separate from the evidence for camera recall.
+
+## 2026-12-29 · Finding focus size inside a single menu choice
+
+For two rounds, four bytes always agreed when the camera showed Flexible Spot M. In Round 54, choosing Zone or Expand Flexible Spot changed only three of them. Choosing Large left all four alone and changed a different group of three. The editor can keep the photographer’s single dropdown while treating area and size separately.
+
+The Small sample had 208 differences from its previous slot. The file resembled a much earlier setup, with Auto white balance and AF-S. We can read a likely Small and preserve it in the library. The next test needs a common baseline before we can trust that size for simulation.
+
+Testing that same sample exposed a second issue. A dormant PP9 combination prevented a local save even with Picture Profile Off. The manager now keeps it with a warning. Package and transfer checks still apply. Three isolated files matched offline reconstructions exactly, and the photographer confirmed the previously uncertain white balance readings on the camera.

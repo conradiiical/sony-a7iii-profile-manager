@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Separate the three active focus area bytes from the three Flexible Spot size bytes. Preserve `0x01DD`. Add Zone, Expand Flexible Spot and Large, with Small available locally pending verification.
+- Preserve inactive PP combinations during local shooting-profile saves with a warning. Keep active-look, package and transfer validation.
+- Extend private regression coverage to 216 backups. Confirm retained white balance adjustments on the camera. Physical writing stays disabled.
+
 - Confirm Auto ISO maximum 16000 and Flexible Spot: M. Leave conflicting focus codes unspecified.
 - Add the eight Round 53 fractional shifts for Daylight, Shade, Custom 1 and C.Temp./Filter to simulated transfers. Continue to keep untested values manual.
 - Verify the private viewer against 212 backups. Keep the browser source read-only.

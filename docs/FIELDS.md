@@ -4,7 +4,7 @@ Shooting profile names, package and look names, and user-selected shooting profi
 
 All offsets are zero-based hexadecimal from the beginning of the file. Values are decimal unless marked otherwise. We compare the region `0x0036–0x0FFF` inclusive to separate changes in shooting settings from changes elsewhere. This is a working comparison boundary. The first 54 bytes include the model, camera time, a `1.0` label, file name and varying bytes. The final 512 bytes at `0x1000–0x11FF` are reproducible additive checksums (see the [layout guide](FORMAT.md)). Preserve the complete file. The label alone does not establish firmware version.
 
-Across 212 archived files there are **195 distinct comparison regions and 333 byte positions that vary**. A setting can use multiple positions, and a changing byte can be an automatically calculated value. Equal comparison regions do not imply identical whole files.
+Across 216 archived files there are **199 distinct comparison regions and 336 byte positions that vary**. A setting can use multiple positions, and a changing byte can be an automatically calculated value. Equal comparison regions do not imply identical whole files.
 
 The Save check uses a scratch buffer with the Sony timestamp check, settings checksum and all 256 trailer checks. Unmapped and unknown values do not establish camera behavior. A separate digest comparison covers local record integrity. The scratch buffer is discarded. A write uses the target slot and verifies its checksums independently.
 
@@ -50,7 +50,9 @@ Round 52 verified Auto A0.5, B1.5, G0.25 and M0.75 plus inactive Cloudy A2.5 and
 | Auto ISO minimum | `0x027B` | 11 for 100, 17 for 400 | Tested, Round 3 |
 | ISO AUTO Min. SS | `0x049B` | 7 for 1/125 s, 10 for 1/1000 s. Code 6 likely 1/60 s | Tested except 6, Round 3 |
 | Focus mode | `0x02D2` | 2 AF-S, 4 AF-A, 3 AF-C, 6 DMF | Tested, Round 5 |
-| Focus area | `0x01DD`, `0x01DF`, `0x068F`, `0x0697` | 1 Wide, 2 Center, 4 Flexible Spot: M. Original M2 has 12 (unknown) | Code 4 confirmed by the camera menu and Rounds 52–53. All four bytes agree. Their individual roles are unknown |
+| Active focus area | `0x01DF`, `0x068F`, `0x0697` | 1 Wide, 2 Center, 4 Flexible Spot, 11 Zone, 12 Expand Flexible Spot | Require three equal values. Round 54 isolates 11 and 12 for stills. Original M2 code 12 is an inference for a possible movie memory |
+| Flexible Spot size | `0x01F3`, `0x06A5`, `0x06A7` | 0 S (provisional), 1 M, 2 L | Require three equal values for area 4. Preserve size under other areas. Only M and L are eligible for simulated size changes |
+| Separate value | `0x01DD` | 1, 4, 4, 4 in Round 54 | Raw reference only. Purpose unresolved. Preserve unchanged |
 | Drive | `0x018D` | 0 Single, 1 observed with Continuous Hi | Tested, Round 2. Other burst rates unresolved |
 | White balance mode | `0x0197` | 1 Auto, 2 Daylight, 3 Cloudy, 4 Shade, 5 Fluor. Cool White, 6 Fluor. Day White, 7 Fluor. Daylight, 8 Fluor. Warm White, 9 Incandescent, 10 Flash, 11 Custom 1, 12 Custom 2, 13 Custom 3, 14 C.Temp./Filter, 18 Underwater Auto | Tested, Rounds 2, 6, 11, 20, 21, 24 and 25 |
 | Priority Set in AWB | `0x05CE` | 1 Standard, 2 Ambience, 3 White | Round 26. Stored when another WB preset is selected. Camera recall outcome unreported |

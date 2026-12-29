@@ -1,4 +1,5 @@
 'use strict';
+const {focusReading,spotKeys}=require('../editor/web/a7iii/campro');
 const {check,validate,seal,unpack,pack}=require('./media');
 const {testedShift,fields,keys,valid,locked,conflicts,addresses,decoded,put,pk}=require('./settings');
 const manual={
@@ -15,6 +16,7 @@ const manual={
 function eligible(k,v){
   const f=fields[k];
   if(v==null||f.manual||f.offset===null)return false;
+  if(k==='area'&&v===40)return false;
   if(k==='high'&&v===32||k==='threshold'&&[0,6].includes(v))return false;
   if(f.wb&&!Number.isInteger(v))return testedShift(f.offset,v);
   if(f.wb&&Math.abs(v)>3)return false;
@@ -43,6 +45,12 @@ function review(encoded,n,s,extras=[]){
     if(!diff)continue;
     if(f.bank&&!included.has(f.bank)||reason){
       row.state='Retained';row.note=reason||'Bank outside selection';continue;
+    }
+    if(k==='area'&&spotKeys.includes(request)){
+      const {size}=focusReading(bytes);
+      if(!eligible(k,request)||![1,2].includes(size)){
+        row.state='Manual';row.note='Check Flexible Spot size on camera. Small or unknown size needs verification.';continue;
+      }
     }
     // Clearing or replacing an inferred remainder would also change unverified bytes.
     if(f.wb&&(!eligible(k,request)||(old!=null&&!Number.isInteger(old)&&!testedShift(f.offset,old)))){

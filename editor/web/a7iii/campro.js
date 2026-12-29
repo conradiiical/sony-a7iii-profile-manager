@@ -1,6 +1,6 @@
 'use strict';
 // Offsets apply only to the ILCE-7M3 layout in the tested research files.
-const ranges = {area:[0x1dd,0x1df,0x68f,0x697], kelvin:[0x709,0x70f,0x715]};
+const ranges = {area:[0x1df,0x68f,0x697], size:[0x1f3,0x6a5,0x6a7], kelvin:[0x709,0x70f,0x715]};
 const hex = n=>'0x'+n.toString(16).toUpperCase().padStart(4,'0');
 // Empirical checks for the 4,608-byte A7 III files. A match does not prove recall.
 function checkProfile(bytes){
@@ -53,6 +53,22 @@ function readShift(bytes,offset){
   const value=whole+part/1000;
   return Math.abs(value)<=7?value:null;
 }
+// Keep the historical manager choice 4 for Medium. 40 and 42 are UI keys only.
+const spotKeys=[40,4,42];
+const focusNames={1:'Wide',2:'Center',4:'Flexible Spot: M',11:'Zone',12:'Expand Flexible Spot',40:'Flexible Spot: S',42:'Flexible Spot: L'};
+function focusReading(bytes){
+  const common=offsets=>offsets.every(i=>bytes[i]===bytes[offsets[0]])?bytes[offsets[0]]:null;
+  const area=common(ranges.area),raw=common(ranges.size);
+  // Older training cards left unused size bytes zeroed. Their only spot choice was M.
+  const legacy=raw===0&&bytes[3915]===0&&String.fromCharCode(...bytes.subarray(3900,3913))==='TRAINING ONLY';
+  const size=legacy?1:raw;
+  const key=area===4?(spotKeys[size]??null):[1,2,11,12].includes(area)?area:null;
+  const value=focusNames[key]??(area===null?'Mixed codes':area===4?'Unknown spot size':'Code '+area);
+  const grade=key===null?'Unknown':bytes[379]===1?'Inferred':key===40?'Supported':'Tested';
+  const note='Stored Flexible Spot size · '+(['S','M','L'][size]??'unknown')+
+    ' · 0x01DD is separate and unresolved ('+bytes[477]+')'+(key===40?' · Small awaits an isolated test':'');
+  return {key,value,grade,note,size};
+}
 function parseProfile(bytes, expectedSlot) {
   const text = (pos,length)=>String.fromCharCode(...bytes.subarray(pos,pos+length));
   const stamp = text(18,15), match = /^CAMPRO0([1-4])\.DAT$/.exec(text(38,12));
@@ -80,9 +96,8 @@ function parseProfile(bytes, expectedSlot) {
   choice('Auto ISO','Maximum',0x279,{29:'6400',32:'≈ 12800',33:'16000',35:'25600'},bytes[0x279]===32?'Inferred':'Tested',inactive);
   choice('Auto ISO','Minimum shutter',0x49b,{6:'≈ 1/60 s',7:'1/125 s',10:'1/1000 s'},bytes[0x49b]===6?'Inferred':'Tested',auto&&[1,2].includes(mode)?'':'Stored only');
   choice('Focus & drive','Focus mode',0x2d2,{2:'AF-S',3:'AF-C',4:'AF-A',6:'DMF'});
-  const area=ranges.area.map(i=>bytes[i]), areaName={1:'Wide',2:'Center',4:'Flexible Spot: M'}[area[0]];
-  const agree=new Set(area).size===1;
-  field('Focus & drive','Focus area',ranges.area,agree?(areaName??'Code '+area[0]):'Mixed codes',agree&&areaName?'Tested':'Unknown');
+  const focus=focusReading(bytes);
+  field('Focus & drive','Focus area',[...ranges.area,...ranges.size,477],focus.value,focus.grade,focus.note);
   choice('Focus & drive','Drive',0x18d,{0:'Single',1:'Continuous'},'Tested',bytes[0x18d]===1?'Hi observed · rate unverified':'');
   const kelvinCode=bytes[0x1d5], wb=bytes[0x197];
   const wbNames={
@@ -327,4 +342,4 @@ function parseProfile(bytes, expectedSlot) {
   return {bytes,slot:+match[1],stamp,fields,issues:checkProfile(bytes)};
 }
 
-if (typeof module !== 'undefined' && module.exports) module.exports = {parseProfile,checkProfile,readShift,shiftOffsets,testedShift};
+if (typeof module !== 'undefined' && module.exports) module.exports = {ranges,spotKeys,focusNames,focusReading,parseProfile,checkProfile,readShift,shiftOffsets,testedShift};

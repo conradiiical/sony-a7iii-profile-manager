@@ -204,7 +204,7 @@ function columnHead(n){
 }
 function columnActions(){
   const rowFor=(name,body)=>'<tr class="slotActions"><th>'+name+'</th>'+each(slots,n=>'<td>'+body(n,w.drafts[n])+'</td>')+'</tr>';
-  return rowFor('Local library',(n,d)=>btn('storeColumn:'+n,'Save profile','saveColumn',!d||!!C.conflicts(state(d)).length,'Save M'+n+' profile'))+
+  return rowFor('Local library',(n,d)=>btn('storeColumn:'+n,'Save profile','saveColumn',!d||!!C.saveConflicts(state(d)).length,'Save M'+n+' profile'))+
     rowFor(source?'SD card · Read only':'Simulated SD card',(n,d)=>{
       if(source){
         const err=source.errors[n],loaded=d&&source.loaded[n]&&A.sameSettings(source.loaded[n],state(d));
@@ -354,6 +354,8 @@ function home(){
   const advanced=expanded.size===sections.length;
   const warnings=each(filled,n=>{
     const s=states[n-1],errors=C.conflicts(s);
+    if(!extended&&errors.length&&!C.saveConflicts(s).length)
+      return warn('M'+n+' · Save locally with inactive looks. Resolve before transfer · '+errors.join(' · '));
     return errors.length?warn('M'+n+' · '+errors.join(' · '))+(s.iso===0&&s.low!=null&&s.high!=null&&s.low>s.high?btn('jumpField:'+n+':low','Edit M'+n+' ISO limits'):'')+(C.jpegNeeded(s)&&s.format!==0?btn('exception:'+n,'Review temporary JPEG only · M'+n):''):'';
   });
   if(!extended)return heading('Memory Manager',demo?'Exploring examples · '+btn('workspace','Switch to my workspace','link'):'Choose a profile or start a new one. Changes stay on this computer.',
@@ -585,7 +587,7 @@ function control(k,s,d,ctx,compact=false){
   const owner=d?packageOf(d):ctx==='studio'?w.studio.bundle:ctx==='package'?bench():ctx==='trial'?find(w,trial().rid)?.bundle:null;
   const id=ctx+'-'+k,caption=esc(keyName(k)),manual=!B.eligible(k,s[k])||f.bank;
   const sizes=v=>C.mp({...s,size:v,crop:0,manualCrop:0})+' MP full frame · '+C.mp({...s,size:v,crop:0,manualCrop:1})+' MP APS-C';
-  const pairs=Object.keys(f.options).map(Number).sort((a,b)=>a-b).map(v=>[v,k==='pp'?ppTitle(v,owner,s,extended||!ctx.startsWith('cell')):k==='size'?fmt(k,v)+' · '+(s.crop?'Auto':C.mp({...s,size:v})+' MP'):fmt(k,v),
+  const pairs=(f.order||Object.keys(f.options).map(Number).sort((a,b)=>a-b)).map(v=>[v,k==='pp'?ppTitle(v,owner,s,extended||!ctx.startsWith('cell')):k==='size'?fmt(k,v)+' · '+(s.crop?'Auto':C.mp({...s,size:v})+' MP'):fmt(k,v),
     k==='dr'&&v===2&&(s.format!==0||!!s.pp||s.drive!==0)||k==='effect'&&v===10&&s.drive!==0||k==='drive'&&v>0&&(s.dr===2||s.effect===10)]);
   if(s[k]==null)pairs.unshift(['','Unspecified',true]);
   const hint=reason||(!compact&&k==='size'?s.crop?sizes(s.size):C.mp(s)+' MP':k==='manualCrop'&&s.crop?'Remembered until Shooting is Manual':!compact&&manual?'Verify manually':'');
@@ -1278,7 +1280,7 @@ function transferColumn(n,write){
   const d=w.drafts[n],r=rev(d);
   if(!A.modified(w,d))return proceed();
   const op=write?'Write':'Read',old=!d.local&&L.latest(w,r.profile)!==r;
-  const errors=C.conflicts(state(d));
+  const errors=C.saveConflicts(state(d));
   dialog('Save changes before '+(write?'writing':'reading')+' M'+n+'?',
     (d.local?label('Profile name',input('columnName','','placeholder="Required only to save" autofocus')):
       '<p>Save updates <strong>'+esc(r.name)+'</strong> in your local library.</p>')+

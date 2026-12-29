@@ -13,18 +13,55 @@ for(const code of [32,33,255]){
   assert.deepEqual(L.save(w,{name:'Test '+code},s).settings,s);
 }
 assert.ok(C.conflicts({...initial,iso:0,low:29,high:17}).length);
-const areaOffsets=[477,479,1679,1687];
+const areaOffsets=[479,1679,1687],sizes=[499,1701,1703];
 const focusPlan=B.review(M.pack(base),1,{...initial,area:4,high:33});
 assert.deepEqual(focusPlan.errors,[]);
-assert.deepEqual(focusPlan.changes.filter(([i])=>i>53&&i<4096).map(([i])=>i),[477,479,633,1679,1687]);
+assert.deepEqual(focusPlan.changes.filter(([i])=>i>53&&i<4096).map(([i])=>i),[479,633,1679,1687]);
 const focused=M.unpack(focusPlan.output),decoded=C.decoded(focused,1);
 assert.equal(decoded.s.area,4);
 assert.equal(decoded.s.high,33);
 assert.equal(C.format('area',4),'Flexible Spot: M');
 assert.equal(C.format('high',33),'16000');
-assert.deepEqual(areaOffsets.map(i=>focused[i]),[4,4,4,4]);
+assert.deepEqual(areaOffsets.map(i=>focused[i]),[4,4,4]);
+assert.equal(focused[477],1);
+assert.ok(!C.addresses('area').includes(477));
+const large=B.review(focusPlan.output,1,{...decoded.s,area:42});
+assert.deepEqual(large.errors,[]);
+assert.deepEqual(large.changes.filter(([i])=>i>=54&&i<4096).map(([i])=>i),sizes);
+for(const [key,label] of [[11,'Zone'],[12,'Expand Flexible Spot'],[42,'Flexible Spot: L'],[4,'Flexible Spot: M'],[40,'Flexible Spot: S']]){
+  const s={...decoded.s,area:key},plan=B.review(large.output,1,s);
+  C.verifySave(s);
+  assert.deepEqual(plan.errors,[]);
+  assert.equal(plan.rows.area.state,key===40?'Manual':key===42?'Matched':'Change');
+  const b=M.unpack(plan.output);
+  assert.equal(b[477],1);
+  assert.deepEqual(sizes.map(i=>b[i]),Array(3).fill(key===4?1:2));
+  if(key===40){
+    assert.equal(plan.output,large.output);
+    C.put(b,'area',s);M.seal(b);
+    assert.equal(B.review(M.pack(b),1,decoded.s).rows.area.state,'Manual');
+  }
+  const {file,s:read}=C.decoded(b,1);
+  assert.equal(read.area,key);
+  assert.equal(file.fields[8].value,label);
+  assert.equal(file.fields[8].grade,key===40?'Supported':'Tested');
+}
+const legacy=focused.slice();
+for(const at of [...sizes,3915])legacy[at]=0;
+assert.equal(C.decoded(M.seal(legacy),1).s.area,4);
+legacy[3900]=0;
+assert.equal(C.decoded(M.seal(legacy),1).s.area,40);
+for(const codes of [[0,1,0],[3,3,3]]){
+  const b=focused.slice();
+  sizes.forEach((i,k)=>b[i]=codes[k]);
+  assert.equal(C.decoded(M.seal(b),1).s.area,null);
+  assert.equal(B.review(M.pack(b),1,decoded.s).rows.area.state,'Manual');
+  areaOffsets.forEach(i=>b[i]=11);
+  assert.equal(C.decoded(M.seal(b),1).s.area,11);
+  assert.equal(B.review(M.pack(b),1,decoded.s).rows.area.state,'Manual');
+}
 assert.equal(B.review(focusPlan.output,1,initial).output,M.pack(base));
-for(const codes of [[4,4,4,1],[12,12,12,12]]){
+for(const codes of [[4,4,1],[40,40,40],[42,42,42]]){
   const mixed=base.slice();
   areaOffsets.forEach((i,k)=>mixed[i]=codes[k]);
   assert.equal(C.decoded(M.seal(mixed),1).s.area,null);
