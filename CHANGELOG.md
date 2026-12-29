@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Rename a shooting profile across assigned memories and saved versions in one step. Undo and Redo preserve slot edits. Larger two-line selectors and two rows of controls make room for longer names and profile actions. Keep profile colors visible during editing and remove the orange highlight on the last column touched.
+
 - Create an independent shooting profile from a loaded column, with an editable numbered name, current edits, color, assigned package and active look. Verify the copy through the same checksum checks as Save profile.
 
 - Archive and restore named shooting profiles directly in Memory Manager. Keep pinned versions, edits, colors and Picture Profile packages. Support Undo and Redo.

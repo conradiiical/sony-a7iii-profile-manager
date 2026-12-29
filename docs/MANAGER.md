@@ -21,6 +21,14 @@ Each column is one memory, M1 through M4. The header stays in view as you scroll
 
 **Saved locally** includes the current drafts. **Edited** means the column differs from the library. Use **Save profile** to make the changes available in the other dropdowns. Undo and Redo cover draft edits and replacements. They never replay a simulated installation. Profile saves retain previous revisions internally.
 
+Each header keeps the assigned color or gradient as you move between columns. Only the control in focus gets a keyboard outline. **Edited** marks a changed profile, and a reset arrow beside a setting restores the saved value.
+
+### Rename a shooting profile
+
+Choose **Rename** below a saved profile in M1–M4. The dialog lists the affected slots. Type the new name and press Enter or choose **Rename**. Choose **Cancel** to leave it unchanged. Use a distinct name, including when another profile is archived.
+
+All versions of the same shooting profile share the new name. Each slot keeps its version, edits and assigned looks. The color stays with the profile. Rename works on archived profiles still loaded in a column. Undo and Redo also work after a reload. Use **Save profile** first to name an unnamed draft.
+
 ### Create a copy of a shooting profile
 
 Click **Create a copy** under a named shooting profile. Accept the proposed name, such as **Indoor Family (2)**, or enter a different one and press **Save**. Numbering skips existing and archived names. A copy of **Indoor Family (2)** starts at **Indoor Family (3)**. Cancel leaves the column alone. Save an unnamed draft first.

@@ -293,15 +293,16 @@ function columnHead(n){
   const archive=r?.profile?(archived?
     btn('restoreColumnProfile:'+n,'Restore','link',false,'Restore '+r.name+' from M'+n):
     btn('archiveProfile:'+n,'Archive','link',false,'Archive M'+n+' shooting profile')):'';
+  const rename=r?.profile?btn('renameProfile:'+n,'Rename','link',false,'Rename M'+n+' shooting profile'):'';
   const duplicate=r?.profile?btn('copyProfile:'+n,'Create a copy','link',!!C.saveConflicts(s).length,'Create a copy of M'+n+' shooting profile'):'';
   const changed=A.modified(w,d);
   const summary=s?fmt('mode',s.mode).split(' · ')[0]+' / '+fmt('format',s.format):'Empty';
-  return `<th class="memory m${n} ${n===slot?'selected':''} ${d?'':'empty'}" scope="col" ${d?'data-swatch="'+A.color(w,d,n)+'"':''}>
+  return `<th class="memory m${n}${d?'':' empty'}" scope="col" ${d?'data-swatch="'+A.color(w,d,n)+'"':''}>
     <div class="coltop"><div class="slotId"><b>M${n}</b>${esc(summary)}</div>
     ${changed?'<small>'+(d.local?'Draft':'Edited')+'</small>':''}
     ${d?colorButton(n,A.color(w,d,n)):''}</div>
-    ${colorSelect('assign'+n,options,archived?'':r?.id||'','data-assign="'+n+'" aria-label="M'+n+' shooting profile" '+(archived?'title="'+esc(r.name)+' · Archived" ':'')+(!profiles.length?'disabled':''))}
-    <div class="colmeta">${btn('newColumn:'+n,'<span>+ New<span class="profileWord"> profile</span></span>','link',false,'New profile in M'+n)}${duplicate}${archive}</div></th>`;
+    ${colorSelect('assign'+n,options,archived?'':r?.id||'','data-assign="'+n+'" aria-label="M'+n+' shooting profile" '+(r?.profile?'title="'+esc(r.name)+(archived?' · Archived':'')+'" ':'')+(!profiles.length?'disabled':''))}
+    <div class="colmeta">${btn('newColumn:'+n,'+ New profile','link',false,'New profile in M'+n)}${rename}${duplicate}${archive}</div></th>`;
 }
 function columnActions(){
   const rowFor=(name,body)=>'<tr class="slotActions"><th>'+name+'</th>'+each(slots,n=>'<td>'+body(n,w.drafts[n])+'</td>')+'</tr>';
@@ -1038,7 +1039,7 @@ function help(){
   if(!extended)return heading('Help','Profile Manager · Build '+buildID)+
     panel('Create a profile','<p>Choose a saved shooting profile or select New profile in any column. Set the camera options, then use Save profile at the bottom. New profiles start in aperture priority with JPEG and the factory looks switched off. Click the color circle on a profile or package to choose one of 12 colors or 12 gradients. A check marks your selection. Dots mark colors already in use. Colors are saved locally and travel with your workspace export.</p>'+
       '<p>Basic shows only settings you can change in each memory. Blank cells keep the columns aligned. Choose Advanced in a section to see stored values. A blue + marks a setting that only appears in Advanced. A + in one memory applies to that column. Choose Edit inactive settings to adjust stored alternatives. All basic and All advanced switch all sections together.</p>'+
-      '<p>The app keeps your working changes locally as you edit. Save profile updates the library. Create a copy saves a named profile and its current edits under a new name in the same column. Archive hides a saved shooting profile from new assignments. Existing columns keep their settings. Choose Archived in Memory Manager to restore it. Saving checks the Sony file structure in memory and verifies the saved record against local storage. The final slot is checked again at write time. These checks do not test camera recall. Other columns keep their own settings until you select the saved profile again. Undo can recover a replaced draft.</p>')+
+      '<p>The app keeps your working changes locally as you edit. Save profile updates the library. Rename changes the name across all versions and slots without saving edits. Create a copy saves a named profile and its current edits under a new name in the same column. Archive hides a saved shooting profile from new assignments. Existing columns keep their settings. Choose Archived in Memory Manager to restore it. Saving checks the Sony file structure in memory and verifies the saved record against local storage. The final slot is checked again at write time. These checks do not test camera recall. Other columns keep their own settings until you select the saved profile again. Undo can recover a replaced draft.</p>')+
     panel('Choose a look','<p>Each Picture Profiles tab has its own color and ten looks. Use + for factory values or Create a copy for an independent tab. Copy parameters under a PP, then paste into one or more columns on any tab. A check mark confirms each paste. Copy another look at any time or choose Clear copy. Archive hides a tab from the editor and new assignments. Open Archived to restore it, including draft edits. Drafts stay with each tab. Choose Save, then pick it in Memory Manager and choose an active look, or Off. Package changes preserve the active number, exposure and white balance. Existing profiles keep their saved looks until you select a package again.</p>')+
     panel('Select a source','<p>Choose Select PRIVATE and open the PRIVATE folder on your card. Only CAMPRO01–04.DAT under SONY/SETTING/7M3N are read. Use Read in a column to load it into this local workspace. The folder stays connected across pages until you disconnect, switch workspace or reload. Physical writes are disabled.</p>')+
     panel('Rehearse with a simulated card','<p>Read loads one simulated memory. A single exact match across all modeled settings restores a saved name. Otherwise, save the loaded settings under a new name. Missing values are left alone.</p>'+
@@ -1532,6 +1533,20 @@ async function saveColumn(n,name,asCopy=false){
   await verifyStored(saved,'revisions');
   return saved;
 }
+function renameShootingProfile(n){
+  const {profile}=rev(w.drafts[n]);
+  const assigned=slots.filter(i=>rev(w.drafts[i])?.profile===profile).map(i=>'M'+i).join(', ');
+  dialog('Rename shooting profile',label('Profile name',input('renameProfileName',L.latest(w,profile).name,'autofocus'))+
+    '<p>This name applies to all saved versions and to '+assigned+'. Settings and unsaved edits stay as they are.</p>',
+    'Rename',async()=>{
+      const name=value('renameProfileName').trim();
+      await change(null,x=>L.renameProfile(x,profile,name));
+      await verifyStored(L.latest(w,profile),'revisions');
+      $('#assign'+n)?.focus({preventScroll:true});
+      toast('Profile name saved · '+name);
+    });
+  $('#renameProfileName').select();
+}
 function copyShootingProfile(n){
   dialog('Create a copy',label('Profile name',input('copyName',A.profileCopyName(w,n),'autofocus'))+
     '<p>Save the settings currently in M'+n+', including edits, color, Picture Profile package and active look. Only M'+n+' will switch to the new profile. The original stays unchanged.</p>',
@@ -1659,6 +1674,7 @@ function handleClick(action){
     case 'localPackage':return applyPackage(packageOrigin,null,copy(bench()));
     case 'newColumn':return replaceColumn(n,'New profile',A.fresh);
     case 'storeColumn':return storeColumn(n);
+    case 'renameProfile':return renameShootingProfile(n);
     case 'copyProfile':return copyShootingProfile(n);
     case 'readColumn':return transferColumn(n,false);
     case 'writeColumn':return transferColumn(n,true);
@@ -1860,7 +1876,7 @@ app.addEventListener('change',e=>{
   });
 });
 document.addEventListener('keydown',e=>{
-  if(e.key==='Enter'&&modal.open&&e.target.id==='copyName'){
+  if(e.key==='Enter'&&modal.open&&['copyName','renameProfileName'].includes(e.target.id)){
     e.preventDefault();return enqueue(()=>handleClick('confirm'));
   }
   if(e.target.matches('.packageTabs [role=tab]')&&['ArrowLeft','ArrowRight','Home','End'].includes(e.key)){

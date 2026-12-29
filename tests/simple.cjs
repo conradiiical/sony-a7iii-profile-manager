@@ -30,6 +30,18 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),prev
     assert.equal(p.url(),url);assert.match(await p.title(),/Profile Manager/);
     assert.deepEqual(await p.locator('nav button').allTextContents(),['Memory Manager','Picture Profiles','Backups','Settings','Help']);
     assert.equal(await p.locator('.memory').count(),4);
+    const headerThemes=()=>p.locator('.memory').evaluateAll(headers=>headers.map(el=>{
+      const style=getComputedStyle(el);
+      return [style.backgroundImage,style.boxShadow,el.dataset.swatch];
+    }));
+    const themes=await headerThemes();
+    assert.ok(themes.every(([image,shadow])=>image.includes('linear-gradient')&&shadow==='none'));
+    await p.focus('#cell2-aperture');await pick('cell2-aperture',40);
+    assert.deepEqual(await headerThemes(),themes);
+    assert.equal(await p.locator('.memory.selected').count(),0);
+    assert.equal(await p.innerText('.memory.m2 .coltop small'),'Edited');
+    assert.equal(await p.locator('#cell2-aperture').evaluate(el=>el===document.activeElement),true);
+    await act('undo');assert.deepEqual(await headerThemes(),themes);
     assert.equal(await p.locator('.memory svg,.art,[data-a^="menu:"],[data-a=saveSet],[data-a=pair],[data-a=advanced]').count(),0);
     // The arrow describes data flow relative to the card. Keep labels available to screen readers.
     for(const width of [1100,1440]){
@@ -106,6 +118,20 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),prev
     await act('basic');
     const sourceId=await p.inputValue('#assign1');
     await pick('assign2',sourceId);await pick('cell1-aperture',50);await tint(1,'gradient-ocean');
+    assert.ok(await p.locator('#assign1 selectedcontent span').evaluate(el=>parseFloat(getComputedStyle(el).fontSize)>=17));
+    await act('renameProfile:1');assert.equal(await p.inputValue('#renameProfileName'),'Indoor Family');
+    await p.fill('#renameProfileName','Discard');await act('close');assert.equal(await selected('assign1'),'Indoor Family');
+    await act('renameProfile:1');await p.fill('#renameProfileName','  ');await ok();assert.match(await p.innerText('#error'),/Name/);
+    await p.fill('#renameProfileName',' sunny FAMILY ');await ok();assert.match(await p.innerText('#error'),/already/);
+    await p.fill('#renameProfileName',' Window <light> ');await p.press('#renameProfileName','Enter');await wait();
+    for(const n of [1,2]){
+      assert.equal(await p.inputValue('#assign'+n),sourceId);assert.equal(await selected('assign'+n),'Window <light>');
+      assert.equal(await colorOf('#color'+n),'gradient-ocean');
+    }
+    assert.equal(await p.inputValue('#cell1-aperture'),'50');assert.equal(await p.inputValue('#cell2-aperture'),'40');
+    await act('undo');assert.equal(await selected('assign2'),'Indoor Family');
+    await act('redo');assert.equal(await selected('assign1'),'Window <light>');
+    await act('undo');
     await act('copyProfile:1');assert.equal(await p.inputValue('#copyName'),'Indoor Family (2)');
     await act('close');assert.equal(await p.inputValue('#assign1'),sourceId);
     await act('copyProfile:1');await p.fill('#copyName','  ');await ok();assert.match(await p.innerText('#error'),/Name/);
@@ -143,7 +169,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),prev
     assert.equal(await p.locator('#cell1-creative,#cell1-pp,#cell1-dr,.sheet tbody select:disabled').count(),0);
     await pick('cell1-effect',0);
     assert.ok(await p.isEnabled('#cell1-creative'));
-    assert.equal(await p.locator('[data-a^="archiveProfile:"],[data-a^="copyProfile:"]').count(),0);
+    assert.equal(await p.locator('[data-a^="archiveProfile:"],[data-a^="copyProfile:"],[data-a^="renameProfile:"]').count(),0);
     await act('palette:1');await act('palette:1');
     assert.equal(await p.locator('#swatches:popover-open').count(),0);
     await tint(1,'#ed9759');await pick('cell1-aperture',50);

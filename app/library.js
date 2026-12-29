@@ -129,6 +129,32 @@ function remembered(w){return copy({drafts:w.drafts,studio:w.studio,trials:w.tri
 function pushUndo(w,record){
   w.undo=[...w.undo.slice(-49),record];w.redo=[];
 }
+function checkProfileName(w,name,except=null){
+  check(name,'Name this profile.');
+  check(!flash.includes(name),'Choose a different profile name.');
+  const existing=w.revisions.find(x=>x.profile!==except&&x.name.trim().toLowerCase()===name.toLowerCase());
+  if(existing)throw Error(w.prefs.archived.includes(existing.profile)?
+    'That name belongs to an archived shooting profile. Restore it from Archived or choose another name.':
+    'That profile name is already in use. Choose another.');
+}
+// A name is shared by every save of the profile. Leave pinned settings and draft edits alone.
+function swapNames(w,{profile,name,exceptions=[]}){
+  const current=latest(w,profile);
+  check(current,'Shooting profile is no longer available.');
+  const previous={profile,name:current.name,exceptions:[]},restore=new Map(exceptions);
+  for(const r of w.revisions)if(r.profile===profile){
+    if(r.name!==previous.name)previous.exceptions.push([r.id,r.name]);
+    r.name=restore.get(r.id)??name;
+  }
+  return previous;
+}
+function renameProfile(w,profile,name){
+  name=name.trim();
+  if(latest(w,profile)?.name===name)return;
+  checkProfileName(w,name,profile);
+  const rename=swapNames(w,{profile,name});
+  pushUndo(w,{label:'Rename shooting profile',rename});
+}
 // Visibility is independent of pinned versions, working edits and package history.
 function setProfileArchived(w,profile,archived){
   check(latest(w,profile)&&w.prefs.archived.includes(profile)!==archived,'Shooting profile is no longer available.');
@@ -152,6 +178,9 @@ function action(w,label,change){
 function undo(w,forward=false){
   const from=forward?w.redo:w.undo,to=forward?w.undo:w.redo;
   const entry=from.pop();check(entry,'No history');
+  if(entry.rename){
+    to.push({...entry,rename:swapNames(w,entry.rename)});return;
+  }
   if(entry.archiveProfile){
     toggleProfile(w,entry.archiveProfile);to.push(entry);return;
   }
@@ -205,4 +234,4 @@ function workspace(demo=false){
   }
   return w;
 }
-module.exports={setProfileArchived,starterPackages,baseRevision,labels,tone,alias,blank,id,now,copy,same,names,references,starters,flash,starter,lamplight,save,find,latest,pin,effective,edit,assignment,action,undo,setOf,remap,selectedSettings,subset,workspace};
+module.exports={renameProfile,checkProfileName,setProfileArchived,starterPackages,baseRevision,labels,tone,alias,blank,id,now,copy,same,names,references,starters,flash,starter,lamplight,save,find,latest,pin,effective,edit,assignment,action,undo,setOf,remap,selectedSettings,subset,workspace};

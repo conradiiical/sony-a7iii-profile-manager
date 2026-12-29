@@ -231,3 +231,9 @@ In the browser test, we archived the last named profile from M2, reloaded and re
 A photographer can now change one setting in a memory and save that variation under a new name. The copy uses the version actually loaded in the column. That distinction matters when another column has already saved newer settings.
 
 In an offline browser test the original kept f/4 while its copy reopened at f/5. We also checked a case where the settings were identical. The camera file contains neither the local name nor the chosen color, so Read cannot distinguish those two entries. It leaves the draft unnamed.
+
+## 29 December 2026 · One name across four memories
+
+Two slots can use the same shooting profile while keeping different apertures or even different saved versions. Rename now follows the shared profile identifier. Create a copy still gives one column its own independent profile. The dialog identifies the affected slots before the photographer confirms the name.
+
+In a simulated workspace, M1 kept an unsaved f/5 and M2 kept f/4 under the same new name after an offline restart. Desktop checks also caught a smaller font inherited from the selector’s inner button. The larger title now wraps to two lines above the four profile actions. The orange stripe used to follow the last column touched and cover the assigned color. Each action already names its target, so we removed the stripe and kept focus on the control itself. No camera files were involved.

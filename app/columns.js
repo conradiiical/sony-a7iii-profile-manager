@@ -112,13 +112,7 @@ function save(w,n,name,{asCopy=false}={}){
   const tint=color(w,d,n);
   if(asCopy)check(r.profile,'Choose a saved shooting profile.');
   name=(name??(asCopy?'':r.name)).trim();
-  check(name,'Name this profile.');
-  if(d.local||asCopy){
-    const existing=w.revisions.find(x=>x.name.trim().toLowerCase()===name.toLowerCase());
-    if(existing)throw Error(w.prefs.archived.includes(existing.profile)?
-      'That name belongs to an archived shooting profile. Restore it from Archived or choose another name.':
-      'That profile name is already in use. Choose another.');
-  }
+  if(d.local||asCopy)L.checkProfileName(w,name);
   const bundle=p||P.build('Current looks',L.labels(w,s),s);
   C.verifySave(s,n);
   const next=L.save(w,{...r,name,bundle,includePP:true},s,asCopy?null:r.profile||null,{preserveInactive:true});
