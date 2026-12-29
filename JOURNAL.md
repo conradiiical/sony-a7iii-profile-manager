@@ -293,3 +293,11 @@ We kept physical writes disabled. The [test report](docs/WRITE-TESTS.md) separat
 The backup covers all four memories. If M2 changes while we are reviewing M4, the backup no longer describes the card in front of us. The preview now tells the photographer which slot changed and asks for a fresh connection. The draft stays in the editor.
 
 We tested that sequence with generated files in Chrome. In a separate rehearsal we changed M2 while processing M1. The test writer stopped before requesting permission for M4. We also added a short warning about leaving another memory editor open, since an edit made just before the save completes can still go unseen. The physical writer remains disabled.
+
+## 29 December 2026 · Two temporary files on the card
+
+The internal Mac drive had led us to expect one temporary file. On the disposable ExFAT card the observer stopped as soon as it found a second name. We cancelled and checked every original before looking more closely.
+
+Beside the temporary copy of M4 was a smaller AppleDouble metadata file. Both appeared when Chrome opened the stream. Both disappeared after cancellation, including when the stream had already received a copy of the original bytes. The folder timestamp changed. Every existing file kept the same contents and modification time.
+
+That gives us a precise check for this card and browser. A successful cancellation still leaves a separate question for a future trial. What remains after a completed save?

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Document picker cancellation and two aborted browser streams on a disposable ExFAT card. No release code changed.
+
 - Warn about other memory editors before proposed writes and restores. Name the changed slot, disconnect a stale source and retain drafts. Test that a conflict also stops later slots in the isolated writer.
 
 - Add browser-private stream interruption tests with IndexedDB recovery, concurrent browser writers, checksum-valid competing edits and stale recovery decisions. Document the outside edit lost in two Mac tests. Physical card writes remain disabled.

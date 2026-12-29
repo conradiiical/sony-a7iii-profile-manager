@@ -2,6 +2,21 @@
 
 **Status on 29 December 2026** · Physical card writes and restores remain disabled. A second local program can update a file after the last comparison and lose its changes when Chrome commits. This happened in two tests. An exact match after saving cannot rule out that conflict.
 
+## Cancellation on a disposable ExFAT card
+
+On 29 December 2026 a separate local diagnostic used Chrome on macOS and a USB card reader. The release still has no card writer. We compared all four memories to verified off-card backups, cancelled a file picker and confirmed there was no edit grant. We then selected the existing M4 separately. Only its picked handle received edit permission. The folder and the handles reached through it still required a prompt.
+
+The first attempt stopped because the observer expected one temporary file. A second opening identified a second temporary entry. Both streams were aborted and the original files were verified. The final run allowed exactly the following pair while a stream was open.
+
+| Temporary entry | Observed contents |
+|---|---|
+| `CAMPRO04.DAT.crswap` | 4,608 bytes identical to the original M4 |
+| `._CAMPRO04.DAT.crswap` | 4,096 bytes with an AppleDouble header |
+
+We aborted once immediately after checking the open stream and again after staging the **same original bytes**. Chrome removed both temporary entries after each abort. No existing file was deleted, replaced or edited. The observer checked the contents, file identifiers, sizes and modification times of all 14 existing files. The only lasting difference in the inventory was the modification time of the containing `7M3N` directory.
+
+To check this result independently, compare the complete inventory at selection, during each stream and after abort. Require both temporary paths to be absent at the start and end. Treat other names or changes as unverified and stop. Do not clean up files on the card. This is evidence for cancellation on one setup. A completed save, power loss, unexpected removal and camera recall remain untested by this trial.
+
 ## Test on a Mac
 
 The native tests used Chrome 159.0.8154.113, macOS 27.0.1 and internal APFS storage. We ran once in an Incognito window and once in a regular window. Each run used a new randomly named 4,608-byte binary file, a single-file edit grant, and seven neighboring controls. The browser had no directory write grant. A separate local process inspected file contents and identity between operations. The controls included two existing swap filenames, a same-name file in a second folder and photo-like decoys.
@@ -40,4 +55,4 @@ The test writer checks permission before making its final comparison through the
 
 ## Release decision
 
-The browser’s exclusive stream did not exclude the other Mac process. A second comparison, a backup and successful readback are useful, but none prevents this lost edit. The observer in automated tests cannot stand in for enforceable exclusion. For a single user, warn before saving and stop at the first detected conflict. This leaves a risk of losing an edit made to the same file in the final interval. Neither the warning nor these tests establish safe writes on removable media. Physical installation and restoration remain disabled. A disposable card trial requires separate approval.
+The browser’s exclusive stream did not exclude the other Mac process. A second comparison, a backup and successful readback are useful, but none prevents this lost edit. The observer in automated tests cannot stand in for enforceable exclusion. For a single user, warn before saving and stop at the first detected conflict. This leaves a risk of losing an edit made to the same file in the final interval. Neither the warning nor these tests establish safe writes on removable media. Physical installation and restoration remain disabled. Any trial that commits a change requires separate approval.
