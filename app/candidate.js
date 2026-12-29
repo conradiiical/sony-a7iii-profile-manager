@@ -1,57 +1,12 @@
 'use strict';
 // Excluded from both browser bundles. No live qualification provider or activation switch.
 const M=require('./media'),Card=require('./card'),L=require('./library');
-const {check,slots,path,filename,original,equal,digest,pack,unpack}=M;
+const {check,slots,filename,original,equal,digest,pack,unpack}=M;
 const {same,copy}=L;
 const access={mode:'readwrite'};
 function physicalReader(){throw Error('Physical reader unavailable · qualification required')}
 
-async function resolveFour(root){
-  let dir=root;
-  const entries=[];
-  for(const [index,name] of path.entries()){
-    if(index)dir=await dir.getDirectoryHandle(name,{create:false});
-    check(dir.kind==='directory'&&(dir.name===name||(!index&&dir.name==='private')),'Wrong directory');
-    check(await dir.queryPermission(access)==='prompt','Unqualified directory permissions');
-  }
-  for(const n of slots){
-    const f=await dir.getFileHandle(filename(n),{create:false});
-    check(f.kind==='file'&&f.name===filename(n),'Wrong file');
-    // In the observed permission test only the separately picked file has a grant.
-    check(await f.queryPermission(access)==='prompt','Unexpected folder-derived file permission');
-    for(const other of entries)check(!await f.isSameEntry(other),'Duplicate handle');
-    entries.push(f);
-  }
-  return entries;
-}
-async function bytes(handle,n){
-  const file=await handle.getFile();
-  check(file.name===filename(n)&&file.size===4608,'Wrong file or size');
-  const b=new Uint8Array(await file.arrayBuffer());
-  original(b,n);
-  return b;
-}
-async function verifiedState(w,store){
-  check(same(w,await store.read()),'Workspace changed. Stop and review.');
-}
-async function persist(w,store,next){
-  await store.commit(next);
-  await verifiedState(next,store);
-  Object.assign(w,next);
-}
-async function record(w,store,update){
-  const next=copy(w);
-  update(next.cardOperation);
-  const {hash,...data}=next.cardOperation;
-  next.cardOperation.hash=await digest(data);
-  await persist(w,store,next);
-}
-async function conclude(w,store,outcome){
-  const next=copy(w);
-  (next.cardLog??=[]).push({...next.cardOperation,outcome,ended:L.now()});
-  next.cardOperation=null;
-  await persist(w,store,next);
-}
+const {resolveFour,bytes,verifiedState,persist,record,conclude}=require('./write-checks');
 
 // Run against Node test doubles only. The release has no permission or write entry point.
 // The injected observer must attest the environment and compare unrelated files independently.

@@ -129,7 +129,13 @@ The default build excludes the transaction simulator and candidate writer. The i
 
 The experimental writer accepts only the full path starting at PRIVATE (or the observed lowercase private). It rejects card roots and shortcuts. During a permission-only trial, Chrome confirmed that two handles pointed to M4, yet the edit grant applied only to the separately picked handle. The harness reproduces that distinction. It checks the selected file against the path, uses that one handle for the operation and requires a fresh selection even for restoration. It stops if any folder or directory-derived file gains write access. It never requests a directory grant.
 
-The candidate binds confirmation to a single reviewed plan and checks permission scope, destination identity, backup proof and unrelated entries. It records attempted slots before opening a stream and reopens and compares all four files after each close. An interruption requires a new scan and explicit acknowledgement. The test harness supplies evidence for off-device storage and exclusive access. A separate [single-file trial](WRITE-TESTS.md) verified M4 write and restore on one card. A hidden metadata file remained. Concurrent access, interrupted physical recovery, camera recall and general release safety remain unqualified.
+The candidate binds confirmation to a single reviewed plan and checks permission scope, destination identity, backup proof and unrelated entries. It records attempted slots before opening a stream and reopens and compares all four files after each close. An interruption requires a new scan and explicit acknowledgement. The test harness supplies evidence for off-device storage and exclusive access. A separate [single-file trial](WRITE-TESTS.md) verified M4 write and restore on one card. The camera recalled both versions with the hidden metadata file present. Concurrent access, interrupted physical recovery and general release safety remain unqualified.
+
+### Isolated M4 integration test
+
+Run `node tests/m4-ui.cjs` with Playwright and Chrome. This builds a separate copy of Memory Manager in memory and opens generated files in temporary browser storage. The test controls permission responses. No real folder or file picker is used. Neither the normal build nor the simulator contains the [M4 test flow](../app/pilot.js).
+
+Read M4, keep Auto WB at A3, change the Green/Magenta shift from center to M2, and choose Review. The test requires a verified four-file backup, a separate selection of CAMPRO04.DAT, permission for that file alone and one final confirmation. Another setting, an additional Picture Profile or a different slot stays in preview. The test compares all four memories after close. An interrupted operation blocks another attempt until a fresh read is reviewed. Unexpected contents remain blocked. See [test boundaries](WRITE-TESTS.md#memory-manager-rehearsal).
 
 ## Automatic folder backup
 

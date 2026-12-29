@@ -1,7 +1,9 @@
 'use strict';
 const W=require('./workflow'),buildID='__BUILD_ID__';
 const M=require('./media'),C=require('./settings'),L=require('./library'),S=require('./storage'),B=require('./compiler');
-const Card=require('./card');
+const Card=require('./card');/* @trial */
+const Pilot=require('./pilot');
+/* @done */
 /* @lab */ const T=require('./transaction'); /* @end */
 const Source=require('./source'),Palette=require('./palette');
 const Folder=require('./folder');
@@ -95,7 +97,7 @@ async function start(isDemo){
   if(!extended&&!w.packages.length)w.packages=L.starterPackages();
   S.validateRecords(w);if(first)await db.commit(w);
   folder=null;
-  if(!extended&&navigator.locks){
+  /* @normal */if(!extended&&navigator.locks){
     const store=db;
     // An empty, newly initialized workspace must never replace an older folder copy.
     if(first&&await store.read('folder'))await store.setFolder(null);
@@ -105,7 +107,7 @@ async function start(isDemo){
       if(key===undefined)await folder.sync(data);
     }};
     await folder.sync(w);
-  }
+  }/* @defaultEnd */
   draw();
 }
 function heading(title,sub,actions=''){
@@ -121,10 +123,10 @@ function sourceBar(){
 }
 async function pickSource(){
   check(!w.recovery,'Resolve the interrupted operation in the original workspace first.');
-  if(!window.showDirectoryPicker)return dialog('Folder access unavailable','Open this local app in desktop Chrome and choose your SD card or its PRIVATE folder.');
+  /* @normal */if(!window.showDirectoryPicker)return dialog('Folder access unavailable','Open this local app in desktop Chrome and choose your SD card or its PRIVATE folder.');/* @defaultEnd */
   try{
-    const dir=await window.showDirectoryPicker({mode:'read',id:'sony-private'});
-    const selected=await Source.connect(dir);
+    /* @normal */const dir=await window.showDirectoryPicker({mode:'read',id:'sony-private'});/* @defaultEnd */
+    const selected=/* @trial */await Pilot.select()/* @otherwise */?? await Source.connect(dir)/* @done */;
     if(folder?.state.link)check(!await selected.overlaps(folder.state.link.dir),'Disconnect the overlapping backup folder before selecting this source.');
     source=selected;live=false;draw();
     const failed=Object.entries(source.errors);
@@ -150,11 +152,14 @@ function draw(focus){
   switcher=btn('workspace',demo?'Demo mode':'Local workspace','badge',false,'Switch workspace · '+(demo?'Demo mode':'Local workspace'));
   if(w.recovery)interrupted='<div class="alert">Simulated installation interrupted. '+btn('recover','Review recovery')+'</div>';
   /* @end */
-  app.innerHTML=`<header><div class="brand">${btn('collapse',icon('menu'),'quiet',false,'Toggle navigation')}<strong>α7 <b>III</b></strong><span>Profile Manager</span></div>${extended?'':sourceBar()}
+  /* @trial */
+  switcher='<strong>M4 test · Browser files only</strong>';
+  if(w.cardOperation)interrupted='<div class="alert">M4 needs verification. Reconnect the same source. '+btn('verifyM4','Review recovery','',!source)+'</div>';
+  /* @done */app.innerHTML=`<header><div class="brand">${btn('collapse',icon('menu'),'quiet',false,'Toggle navigation')}<strong>α7 <b>III</b></strong><span>Profile Manager</span></div>${extended?'':sourceBar()}
    <div class="tools"><span id="status"></span>${switcher}${/* @lab */extended?btn('connect',icon('camera')+(live?'Simulated card':'Connect demo'),'primary'):/* @end */''}</div></header>
    <div class="layout ${extended?'':'simple'} ${w.prefs.collapsed?'mini':''}"><aside><nav>${each(Object.entries(nav),([k,[ic,title]])=>btn('page:'+k,icon(ic)+'<span>'+title+'</span>',page===k||k==='library'&&page==='studio'?'active':'',false,title))}</nav>
    <div class="lower"><div class="history">${each(['undo','redo'],k=>btn(k,icon(k), 'quiet',!w[k].length,k+' '+(w[k].at(-1)?.label||'')))}</div>
-   <small><span id="cache">${offline?'● Offline ready':'Preparing offline cache'}</span><br>Build ${buildID}</small></div></aside>
+   <small><span id="cache">${/* @trial */'Test session'/* @otherwise */?? offline?'● Offline ready':'Preparing offline cache'/* @done */}</span><br>Build ${buildID}</small></div></aside>
    <main><div id="update" class="alert" ${updateReady?'':'hidden'}>Update ready. Wait for Saved locally, close all manager tabs and installed windows, then reopen at this address. Keep site data.</div>${unsaved?'<div class="alert">Not saved. Storage failed or another window has newer data. '+btn('retry','Retry')+btn('pending','Export edits')+'</div>':''}
    ${interrupted}
    ${screens[page]()}</main></div>`;
@@ -1069,7 +1074,7 @@ function trials(){
       '<div class="fields">'+each(C.bankKeys(bank),k=>control(k,v.settings,null,'trial'))+'</div>'+detail('Shooting and other color settings',editGroups(v.settings,null,'trial',C.groups.filter(g=>!['White balance','Picture Profile'].includes(g)))));
 }
 function folderPanel(){
-  if(extended)return '';
+  /* @trial */return '';/* @done */if(extended)return '';
   const {link,error}=folder?.state||{},space=demo?'Demo':'Local';
   const supported=folder&&typeof window.showDirectoryPicker==='function';
   const actions=link?btn('folderSync',error?'Reconnect and retry':'Back up now',error?'primary':'')+btn('folderOff','Disconnect'):
@@ -1546,7 +1551,9 @@ async function cardTask(n,restore,extra){
     const p=plan.plans[n];
     const result=plan.backup?'Verified M1–M4 backup · '+plan.backup.slice(0,8):
       p.errors.length?'Blocked · no backup created':'No changes · no new backup needed';
-    dialog((restore?'Restore preview':'Change preview')+' · M'+n,
+    /* @trial */
+    if(!extra.length&&Pilot.eligible(reader,plan))return await pilotDialog(reader,plan);
+    /* @done */dialog((restore?'Restore preview':'Change preview')+' · M'+n,
       '<p>'+esc(reader.location)+'/'+M.filename(n)+'</p><p>'+result+'</p>'+
       warn('Read only. Physical writes and restores are disabled.')+memoryWarning(plan)+
       (folder?.state.error?warn('Automatic folder backup paused. Check Backups before continuing.'):'')+
@@ -1565,7 +1572,49 @@ async function cardTask(n,restore,extra){
     stopCardReview(e,'Review stopped');
   }finally{busy=false;draw()}
 }
-function download(bundle){
+/* @trial */
+function pilotStep(title,body,action,fn){
+  dialog(title,body,action,async()=>{
+    // Consume the action before the first await. A second click cannot confirm a later step.
+    accept=null;
+    busy=true;
+    for(const button of modal.querySelectorAll('button'))button.disabled=true;
+    try{await fn()}
+    catch(e){
+      source=null;
+      dialog('M4 test stopped',warn(e.message)+
+        '<p>Reconnect and check the four memories. No automatic retry or restore will run.</p>');
+    }finally{busy=false;draw()}
+  });
+}
+async function pilotDialog(reader,plan){
+  const trial=await Pilot.prepare(w,db,reader,plan);
+  const summary='<p><strong>M4 · Auto white balance</strong></p>'+
+    '<p>Amber stays at A3. Green/Magenta moves from 0 to M2. M1–M3 stay unchanged.</p>'+
+    '<p>Verified M1–M4 backup · '+esc(plan.backup.slice(0,8))+'</p>';
+  const confirm=()=>pilotStep('Write M4 only?',summary+memoryWarning(plan)+
+    '<p>Test file · '+esc(reader.location)+'/CAMPRO04.DAT</p>','Write M4 only',async()=>{
+      await trial.commit(true);
+      source=null;
+      dialog('M4 verified','<p>Auto WB · A3 · M2. All four files were reopened and checked. M1–M3 match the backup.</p>'+
+        '<p>The test source is disconnected. Reconnect to read the saved memory.</p>');
+    });
+  const grant=()=>pilotStep('Allow editing CAMPRO04.DAT?',summary+
+    '<p>Only the selected M4 file can receive permission. You can still cancel before writing.</p>',
+    'Allow M4 only',async()=>{await trial.grant();confirm()});
+  pilotStep('Review M4 test',summary+report(plan),'Select CAMPRO04.DAT',async()=>{await trial.pick();grant()});
+}
+async function pilotRecovery(){
+  const reader=source,review=await Pilot.inspectRecovery(w,db,reader);
+  const body=each(review.observed,(v,i)=>'<p>M'+(i+1)+' · '+esc(v)+'</p>')+
+    '<p>Review only. No files will be changed.</p>';
+  if(review.observed.includes('Unexpected'))return dialog('Unexpected memory contents',body);
+  pilotStep('Review interrupted M4 test',body,'Acknowledge readback',async()=>{
+    await Pilot.acknowledge(w,db,reader,review);
+    source=null;dialog('Recovery reviewed','No files were written during recovery.');
+  });
+}
+/* @done */function download(bundle){
   const url=URL.createObjectURL(new Blob([JSON.stringify(bundle)],{type:'application/json'}));
   const link=document.createElement('a');link.href=url;link.download='a7iii-'+bundle.payload.kind+'-'+Date.now()+'.json';link.click();
   setTimeout(()=>URL.revokeObjectURL(url),30000);
@@ -1814,7 +1863,9 @@ function handleClick(action){
   if(unsaved)throw Error('Retry or export unsaved edits before continuing.');
   if(modal.open)close();
   switch(a){
-    case 'palette':return openPalette(arg);
+    /* @trial */
+    case 'verifyM4':return pilotRecovery();
+    /* @done */case 'palette':return openPalette(arg);
     case 'tint':return chooseColor(arg,more);
     case 'folderPick':return selectFolder();
     case 'folderSync':
@@ -2006,9 +2057,17 @@ document.addEventListener('click',e=>{
     actions.previousElementSibling.focus({preventScroll:true});
   }
   if(button&&editingName())document.activeElement.blur();
-  if(button&&!button.disabled){const a=button.dataset.a;enqueue(()=>handleClick(a))}
+  /* @trial */
+  if(button?.dataset.a==='confirm'){
+    const callback=accept;
+    if(!button.disabled&&callback)enqueue(()=>modal.open&&accept===callback&&callback());
+    return;
+  }
+  /* @done */if(button&&!button.disabled){const a=button.dataset.a;enqueue(()=>handleClick(a))}
 });
-modal.addEventListener('change',e=>{if(refresh)enqueue(()=>refresh(e.target))});
+/* @trial */
+modal.addEventListener('cancel',e=>{if(busy)e.preventDefault();else close()});
+/* @done */modal.addEventListener('change',e=>{if(refresh)enqueue(()=>refresh(e.target))});
 app.addEventListener('input',e=>{
   if(editingName()){
     const save=$('[data-a="savePackage"]');
@@ -2113,7 +2172,7 @@ window.addEventListener('beforeunload',e=>{if(unsaved||busy||folder?.state.savin
     let examples=false;
     /* @lab */ examples=localStorage.getItem('workspace')!=='personal'; /* @end */
     await start(examples);
-    if('serviceWorker' in navigator){
+    /* @normal */if('serviceWorker' in navigator){
       await navigator.serviceWorker.register('./sw.js');
       const registration=await navigator.serviceWorker.ready;
       const ready=()=>{updateReady=true;if($('#update'))$('#update').hidden=false};
@@ -2130,6 +2189,6 @@ window.addEventListener('beforeunload',e=>{if(unsaved||busy||folder?.state.savin
         if(state)state.textContent=offline?'● Offline ready':'Reconnect to repair cache';
       };
       registration.active.postMessage('verify',[channel.port2]);
-    }
+    }/* @defaultEnd */
   }catch(e){if(!w)app.textContent='Cannot open the local workspace. '+e.message;else fail(e)}
 })();

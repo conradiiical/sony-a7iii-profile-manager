@@ -307,3 +307,9 @@ That gives us a precise check for this card and browser. A successful cancellati
 For our first completed browser write on the disposable card, we moved just one white balance adjustment. That meant checking 23 bytes, since the camera also stores checksums. The edited file matched the prediction. A second browser session restored the original and we compared all four memories again.
 
 The swap files disappeared as they had during cancellation. This time a hidden file named `._CAMPRO04.DAT` stayed beside M4. We left it untouched. We can now distinguish two questions for the next camera test. Does the camera recall the restored memory with that file present? And does it recall a deliberately edited setting?
+
+## 29 December 2026 · Did the camera keep the edit?
+
+The hidden Mac file stayed on the card for two camera visits. First the owner recalled the original centered white balance. Then a new browser save moved it three steps toward amber. M1 used Cloudy, so switching to M1 and back gave us a visible way to check which memory was active. M4 came back at A3 even after a power cycle. Its bytes and the hidden file matched the copies we had taken before that camera visit.
+
+For the next step we brought the test into the four-column manager. We can now rehearse a permission refusal, the wrong file, a changed neighbor and an interrupted commit without asking a photographer to move the card between devices. The new test keeps A3 and adds a magenta shift. Camera verification of that combination through the manager is still ahead.

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Verify camera recall of centered and A3 Auto WB on M4 with macOS metadata present. Add an isolated Memory Manager test for a single M4 adjustment, scoped permission, confirmation, readback and recovery. The six release assets are unchanged.
+
 - Record the disposable M4 write and restore, exact memory readback and persistent macOS metadata. Physical writes remain disabled in the app.
 
 - Document picker cancellation and two aborted browser streams on a disposable ExFAT card. No release code changed.

@@ -12,7 +12,20 @@ On 29 December 2026 a separate, owner-authorized local diagnostic ran two single
 
 **What remained on disk.** Both temporary swap files disappeared. A 4,096-byte AppleDouble file named `._CAMPRO04.DAT` remained after the first commit and again after restoration. The Mac reported source and quarantine attributes on M4. We left the sidecar in place. M4 had a new file identifier and modification time, and the enclosing directory timestamp changed. All 14 original files matched their starting contents.
 
-The result verifies file contents on this setup. We have yet to check camera recall with the metadata present, durability across removal and reinsertion, or interrupted physical commits. The tests do not guarantee protection against a late edit by another program.
+### Camera recall with the metadata present
+
+The owner tested the restored M4 with centered Auto white balance, then tested a fresh browser edit to A3 on a second camera visit. Both passed initial recall, inspection of the settings, switching from M1 back to M4 and recall after a power cycle. After each visit, all four memories and the hidden metadata file exactly matched that visit’s pre-ejection snapshot. The metadata changed during the second browser save. We left A3 installed. No cleanup is needed for this test. This result covers one camera, card, reader and browser setup.
+
+## Memory Manager rehearsal
+
+The hardware runs used a separate diagnostic. The [integrated Chrome suite](../tests/m4-ui.cjs) exercises the actual manager from Read through Review, backup, selection, permission, confirmation and readback. The next proposed change keeps A3 and adds two steps toward magenta on Auto WB. The M2 adjustment is a color shift in M4. Slot M2 is untouched.
+
+- Use fresh browser contexts, generated files and a separate permission model. The only write stream in the trial workflow targets the fourth browser-private file. Chrome opens the stream in exclusive mode and keeps existing data until a successful close.
+- Compare the proposed bytes to a second construction from the original with only offset 439 changed from 0 to 2 and the checksums refreshed. Require the reviewed version, backup, handles, all four inputs and permissions to remain valid.
+- Reject the other three slots, an extra setting, a missing independent copy, a different handle with the same name and broader permission. Cancel selection, deny permission and cancel after a grant. Check that none opens a stream.
+- Interrupt after staging or after close. Reopen the workspace and inspect the original or planned file before acknowledging. Revoke permission or change a neighboring memory during staging. Abort without overwriting the conflicting change. Unexpected bytes must remain blocked.
+
+The browser fixture uses real private file streams and modeled picker responses. It cannot verify native prompts, ExFAT commit behavior, physical interruption or recall of the new shift. No test establishes protection against a last-instant edit by another program.
 
 ## Cancellation on a disposable ExFAT card
 
