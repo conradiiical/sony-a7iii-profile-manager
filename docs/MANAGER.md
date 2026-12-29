@@ -21,6 +21,14 @@ Each column is one memory, M1 through M4. The header stays in view as you scroll
 
 **Saved locally** includes the current drafts. **Edited** means the column differs from the library. Use **Save profile** to make the changes available in the other dropdowns. Undo and Redo cover draft edits and replacements. They never replay a simulated installation. Profile saves retain previous revisions internally.
 
+### Archive or restore a shooting profile
+
+Select a saved profile in a column. Click **Archive** beside **+ New profile** and confirm. This hides all saved versions of that shooting profile from new assignments and automatic matches on Read. The name stays reserved. Every memory already using it keeps its own version, edits, look and color. You can keep editing a loaded profile. Saving it leaves it archived.
+
+Click **Restore** under an assigned profile or open **Archived** at the upper right of Memory Manager. The list shows each profile once, with its color and latest version. Restore returns that version to the dropdowns. Existing assignments keep their settings. Both actions support Undo and Redo.
+
+The archive list is saved locally and included in full workspace exports. Shooting profiles and Picture Profile packages have separate archives. Neither action reads or writes the SD card.
+
 ### Choose how much to display
 
 Each expandable section has its own **Basic** and **Advanced** buttons. Select Advanced in Exposure to see Spot metering size without expanding the rest. Basic shows only settings you can change in each memory. Incompatible choices disappear from the menus. A control with no alternative disappears too. Blank cells keep the four columns aligned. If no memory can use a row, it disappears until a setting changes. A blue **+** by a row means the setting is only visible in Advanced. Different columns may use different formats, shooting modes or presets. A **+** inside an individual cell applies to that memory alone. Unmarked settings remain visible in Basic.

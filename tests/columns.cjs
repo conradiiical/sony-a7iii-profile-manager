@@ -121,6 +121,30 @@ const C=require('../app/settings'),M=require('../app/media'),B=require('../app/c
   assert.equal((await S.openArchive(savedColor)).prefs.colors[first.profile],'gradient-graphite');
   const sample=L.workspace();sample.drafts[1]=A.fresh();A.setColor(sample,1,'gradient-dawn');
   assert.equal((await S.openArchive(await S.archive(sample))).drafts[1].color,'gradient-dawn');
+  const hidden=L.copy(w),pinned=L.copy(hidden.drafts);
+  L.setProfileArchived(hidden,first.profile,true);
+  assert.deepEqual(A.profiles(hidden,true),[second]);
+  assert.ok(!A.profiles(hidden).some(r=>r.profile===second.profile));
+  assert.ok(A.read(hidden,second.settings).local);
+  assert.throws(()=>L.setProfileArchived(hidden,first.profile,true),/no longer/);
+  assert.throws(()=>L.setProfileArchived(hidden,L.id(),true),/no longer/);
+  assert.deepEqual(hidden.drafts,pinned);
+  assert.deepEqual(hidden.card,before);
+  const hiddenBackup=await S.archive(hidden);
+  for(const replace of [true,false]){
+    const restored=(await S.merged(L.workspace(),hiddenBackup,{replace,positions:[1,2]})).out;
+    assert.deepEqual(A.profiles(restored,true),[second]);
+    assert.equal(A.color(restored,restored.drafts[1],1),'#001122');
+    assert.deepEqual(restored.drafts[2],pinned[2]);
+    L.setProfileArchived(restored,first.profile,false);
+    assert.equal(A.read(restored,second.settings).rid,second.id);
+    assert.equal(restored.drafts[2].rid,first.id);
+  }
+  hidden.drafts[3]=A.fresh();
+  assert.throws(()=>A.save(hidden,3,first.name),/archived/);
+  L.undo(hidden);assert.deepEqual(A.profiles(hidden,true),[]);
+  assert.ok(hidden.drafts[3].local);
+  L.undo(hidden,true);assert.deepEqual(A.profiles(hidden,true),[second]);
   const bundle=await S.archive(w),single=await S.archive(w,'profile',second.id);
   for(const x of [bundle,single]){
     const merged=(await S.merged(L.workspace(),x)).out;

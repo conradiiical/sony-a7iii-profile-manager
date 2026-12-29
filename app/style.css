@@ -305,7 +305,7 @@ html{scroll-padding-top:76px}
 .swatchKey small:before{vertical-align:2px;margin-right:7px}
 .simple .sheet .memory select{border:1px solid #515661;background:#181a1f;color:#f7f8fa;font-weight:550;min-height:34px;font-size:.95rem}
 .simple .sheet .memory.empty select{font-weight:450;color:#c5c9d2}
-.colmeta{min-height:28px;padding-top:3px}
+.colmeta{min-height:28px;padding-top:3px;flex-wrap:wrap;gap:2px 4px}
 .colmeta button{font-size:.82rem;color:#d2d5dd;padding:1px 2px;min-height:24px}
 .colmeta button:hover{color:#ffb86d}
 .colmeta small{font-size:.76rem;color:#ffb86d}
@@ -353,6 +353,7 @@ html{scroll-padding-top:76px}
  .colorSelect::picker(select){color:#f0f1f4;background:#212329;border:1px solid #555963;border-radius:8px;padding:4px;box-shadow:0 8px 24px #0007;max-height:45vh;max-width:min(380px,95vw)}
  .colorSelect option,.colorSelect selectedcontent{display:flex;align-items:center;gap:9px;min-width:0}
  .colorSelect button{min-width:0;display:contents}
+ .colorSelect small{flex:none;color:#ffc075;font-size:.74rem}
  .colorSelect option{padding:7px 10px;font-weight:480;border-radius:4px}
  .colorSelect option:checked{background:#353941}
  .colorSelect option:hover,.colorSelect option:focus{background:#444952}

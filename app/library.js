@@ -126,6 +126,19 @@ function assignment(w,d,r,choices={},include=true){
   return {result,pending};
 }
 function remembered(w){return copy({drafts:w.drafts,studio:w.studio,trials:w.trials,workbench:w.workbench??null,packageTabs:w.packageTabs??[],working:w.working??null})}
+function pushUndo(w,record){
+  w.undo=[...w.undo.slice(-49),record];w.redo=[];
+}
+// Visibility is independent of pinned versions, working edits and package history.
+function setProfileArchived(w,profile,archived){
+  check(latest(w,profile)&&w.prefs.archived.includes(profile)!==archived,'Shooting profile is no longer available.');
+  pushUndo(w,{label:archived?'Archive shooting profile':'Restore shooting profile',archiveProfile:profile});
+  toggleProfile(w,profile);
+}
+function toggleProfile(w,profile){
+  const ids=w.prefs.archived;
+  w.prefs.archived=ids.includes(profile)?ids.filter(id=>id!==profile):[...ids,profile];
+}
 function action(w,label,change){
   const before=remembered(w),sets=w.sets.slice();
   change();
@@ -134,11 +147,14 @@ function action(w,label,change){
   if(!updated&&same(remembered(w),before))return;
   const record={label,state:before};
   if(updated)record.set={id:updated.id,value:sets.find(s=>s.id===updated.id)};
-  w.undo=[...w.undo.slice(-49),record];w.redo=[];
+  pushUndo(w,record);
 }
 function undo(w,forward=false){
   const from=forward?w.redo:w.undo,to=forward?w.undo:w.redo;
   const entry=from.pop();check(entry,'No history');
+  if(entry.archiveProfile){
+    toggleProfile(w,entry.archiveProfile);to.push(entry);return;
+  }
   const reverse={label:entry.label,state:remembered(w)};
   if(entry.set){
     const {id,value}=entry.set,i=w.sets.findIndex(s=>s.id===id);
@@ -189,4 +205,4 @@ function workspace(demo=false){
   }
   return w;
 }
-module.exports={starterPackages,baseRevision,labels,tone,alias,blank,id,now,copy,same,names,references,starters,flash,starter,lamplight,save,find,latest,pin,effective,edit,assignment,action,undo,setOf,remap,selectedSettings,subset,workspace};
+module.exports={setProfileArchived,starterPackages,baseRevision,labels,tone,alias,blank,id,now,copy,same,names,references,starters,flash,starter,lamplight,save,find,latest,pin,effective,edit,assignment,action,undo,setOf,remap,selectedSettings,subset,workspace};

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Archive and restore named shooting profiles directly in Memory Manager. Keep pinned versions, edits, colors and Picture Profile packages. Support Undo and Redo.
+
 - Pick from 12 colors and 12 gradients in a shared swatch box for shooting profiles and Picture Profile packages. Keep existing custom colors and mark other colors in use. Exports with gradients use version 8.
 
 - Keep Copy available beside Paste across all ten looks and show a check mark for each pasted destination.

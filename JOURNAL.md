@@ -219,3 +219,9 @@ The tab strip also filled up as we tried variants. Archiving keeps the draft and
 A shooting profile and a package both use color as a visual label. A photographer trying to distinguish four memories wanted a small set of distinct choices. The new box shows every choice together. A check marks the current selection and dots show what other profiles or packages already use.
 
 The same two colors run across the top of a memory column and appear in its small dropdown icon. We kept existing hand-picked colors intact. Tests checked all 24 labels against the same simulated camera settings and verified that the proposed camera changes stayed identical.
+
+## 2026-12-29 · Hiding a shooting profile without changing a memory
+
+A profile can be in two places at once. M1 can hold the latest save while M2 uses an earlier version and a local adjustment. Archiving the profile now removes it from the choices for new assignments while leaving those two working copies alone.
+
+In the browser test, we archived the last named profile from M2, reloaded and restored it. M1 and M2 retained their different white balance adjustments. The other columns offered the latest save again. The test also compared the simulated card and the saved versions before and after the round trip.

@@ -5,7 +5,7 @@ const {copy,baseRevision,effective}=L;
 const {valid:validColor}=require('./palette');
 // Keep the original defaults for older profiles without explicit assignments.
 const palette=['#ed9759','#57b5ac','#78a3ef','#bd93e3','#db7892','#d3ad47'];
-const profiles=w=>w.revisions.filter(r=>L.latest(w,r.profile)===r&&!w.prefs.archived.includes(r.profile));
+const profiles=(w,archived=false)=>w.revisions.filter(r=>L.latest(w,r.profile)===r&&w.prefs.archived.includes(r.profile)===archived);
 const packages=w=>w.packages.filter(p=>!w.packages.some(x=>p.family===x.family&&x.number>p.number));
 const sameBank=(p,s)=>P.bankKeys.every(k=>p.values[k]===s[k]);
 const sameSettings=(a,b)=>C.keys.every(k=>a[k]===b[k]);
@@ -107,7 +107,12 @@ function save(w,n,name){
   const tint=color(w,d,n);
   name=(name??r.name).trim();
   check(name,'Name this profile.');
-  if(d.local)check(!w.revisions.some(x=>x.name.toLowerCase()===name.toLowerCase()),'That profile name is already in use. Choose another.');
+  if(d.local){
+    const existing=w.revisions.find(x=>x.name.toLowerCase()===name.toLowerCase());
+    if(existing)throw Error(w.prefs.archived.includes(existing.profile)?
+      'That name belongs to an archived shooting profile. Restore it from Archived or choose another name.':
+      'That profile name is already in use. Choose another.');
+  }
   const bundle=p||P.build('Current looks',L.labels(w,s),s);
   C.verifySave(s,n);
   const next=L.save(w,{...r,name,bundle,includePP:true},s,r.profile||null,{preserveInactive:true});

@@ -33,7 +33,7 @@ const keyName=k=>C.fields[k].bank?'PP'+C.fields[k].bank+' · '+C.parameters[C.fi
 const revLabel=r=>r.name+' · v'+r.number+(w.revisions.some(o=>o.id!==r.id&&o.name===r.name&&o.number===r.number)?' · '+r.id.slice(0,6):'');
 const describe=d=>d?.local?'Unnamed profile':d?(d.name?d.name+' · ':'')+revLabel(rev(d)):'Unassigned';
 const short=(s,p)=>[fmt('mode',s.mode).split(' · ')[0],fmt('format',s.format),ppTitle(s.pp,p,s,true)].join('  /  ');
-const currentProfiles=()=>w.revisions.filter(r=>L.latest(w,r.profile)===r&&!w.prefs.archived.includes(r.profile));
+const currentProfiles=()=>A.profiles(w);
 const revPairs=()=>w.revisions.slice().reverse().map(r=>[r.id,revLabel(r)]);
 const pinLabel=d=>d?esc(describe(d))+'<small>'+esc(short(state(d),packageOf(d)))+'</small>':'Unassigned';
 function toast(message){
@@ -243,7 +243,7 @@ function chooseColor(target,value){
 }
 function colorSelect(id,choices,current,attrs){
   return `<select class="colorSelect" id="${id}" ${attrs}><button type="button"><selectedcontent></selectedcontent></button>`+
-    each(choices,([key,name,tint])=>`<option value="${esc(key)}" ${key===current?'selected':''} ${!key?'disabled':''}>${tint?'<i aria-hidden="true" data-swatch="'+esc(tint)+'"></i>':''}<span>${esc(name)}</span></option>`)+'</select>';
+    each(choices,([key,name,tint,tag])=>`<option value="${esc(key)}" ${key===current?'selected':''} ${!key?'disabled':''}>${tint?'<i aria-hidden="true" data-swatch="'+esc(tint)+'"></i>':''}<span>${esc(name)}</span>${tag?'<small>'+esc(tag)+'</small>':''}</option>`)+'</select>';
 }
 function packageSelect(ctx,p){
   if(!extended){
@@ -262,19 +262,44 @@ function packageSelect(ctx,p){
   return select('package'+ctx,[['',packageTitle(p)+(modified?' · Edited':'')],...packagePairs().filter(([id])=>id!==p?.id||modified),
     ['edit','Edit this package…']],'','data-package="'+ctx+'" aria-label="Picture Profile package '+ctx+'"');
 }
+function archiveShootingProfile(n){
+  const r=rev(w.drafts[n]),latest=L.latest(w,r.profile);
+  const assigned=slots.filter(i=>rev(w.drafts[i])?.profile===r.profile).map(i=>'M'+i).join(', ');
+  dialog('Archive shooting profile?', '<p class="archiveConfirm">Hide <strong>'+esc(latest.name)+
+    '</strong> from new assignments. '+assigned+' will keep the current settings and edits. Restore this profile and its saved versions from Archived.</p>',
+    'Archive',async()=>{
+      await change(null,x=>L.setProfileArchived(x,r.profile,true));
+      toast('Shooting profile archived · Undo available');
+    });
+}
+async function restoreShootingProfile(profile){
+  await change(null,x=>L.setProfileArchived(x,profile,false));
+  toast(L.latest(w,profile).name+' restored · Available in M1–M4');
+}
+function archivedShootingProfiles(){
+  const profiles=A.profiles(w,true);
+  archiveList('Archived shooting profiles',profiles.map(r=>({
+    name:r.name,color:A.color(w,{rid:r.id}),action:'restoreProfile:'+r.profile,
+    note:'v'+r.number+(profiles.some(x=>x.name===r.name&&x.profile!==r.profile)?' · '+r.profile.slice(0,5):'')
+  })));
+}
 function columnHead(n){
   const d=w.drafts[n],r=rev(d),s=state(d),older=r?.profile&&L.latest(w,r.profile)!==r;
-  const profiles=A.profiles(w);
+  const profiles=A.profiles(w),archived=r?.profile&&w.prefs.archived.includes(r.profile);
   const options=profiles.map(x=>[x.id,profiles.some(v=>v.profile!==x.profile&&v.name===x.name)?x.name+' · '+x.profile.slice(0,5):x.name,A.color(w,{rid:x.id},n)]);
   if(!r?.id)options.unshift(['',d?'Unnamed profile':'Select profile…',d&&A.color(w,d,n)]);
-  else if(!options.some(([id])=>id===r.id))options.unshift([r.id,r.name+' · Earlier save',A.color(w,d,n)]);
+  else if(archived)options.unshift(['',r.name,A.color(w,d,n),'Archived']);
+  else if(older)options.unshift([r.id,r.name+' · Earlier save',A.color(w,d,n)]);
+  const archive=r?.profile?(archived?
+    btn('restoreColumnProfile:'+n,'Restore','link',false,'Restore '+r.name+' from M'+n):
+    btn('archiveProfile:'+n,'Archive','link',false,'Archive M'+n+' shooting profile')):'';
   const changed=A.modified(w,d);
   const summary=s?fmt('mode',s.mode).split(' · ')[0]+' / '+fmt('format',s.format):'Empty';
   return `<th class="memory m${n} ${n===slot?'selected':''} ${d?'':'empty'}" scope="col" ${d?'data-swatch="'+A.color(w,d,n)+'"':''}>
     <div class="coltop"><div class="slotId"><b>M${n}</b>${esc(summary)}</div>
     ${d?colorButton(n,A.color(w,d,n)):''}</div>
-    ${colorSelect('assign'+n,options,r?.id||'','data-assign="'+n+'" aria-label="M'+n+' shooting profile" '+(!profiles.length?'disabled':''))}
-    <div class="colmeta">${btn('newColumn:'+n,'+ New profile','link')}<small>${changed?d.local?'Draft':'Edited':older?'Earlier save':''}</small></div></th>`;
+    ${colorSelect('assign'+n,options,archived?'':r?.id||'','data-assign="'+n+'" aria-label="M'+n+' shooting profile" '+(archived?'title="'+esc(r.name)+' · Archived" ':'')+(!profiles.length?'disabled':''))}
+    <div class="colmeta">${btn('newColumn:'+n,'+ New profile','link')}${changed?'<small>'+(d.local?'Draft':'Edited')+'</small>':''}${archive}</div></th>`;
 }
 function columnActions(){
   const rowFor=(name,body)=>'<tr class="slotActions"><th>'+name+'</th>'+each(slots,n=>'<td>'+body(n,w.drafts[n])+'</td>')+'</tr>';
@@ -555,6 +580,7 @@ function home(){
     return errors.length?warn('M'+n+' · '+errors.join(' · '))+(s.iso===0&&s.low!=null&&s.high!=null&&s.low>s.high?btn('jumpField:'+n+':low','Edit M'+n+' ISO limits'):'')+(C.jpegNeeded(s)&&s.format!==0?btn('exception:'+n,'Review temporary JPEG only · M'+n):''):'';
   });
   if(!extended)return heading('Memory Manager',demo?'Exploring examples · '+btn('workspace','Switch to my workspace','link'):'Choose a profile or start a new one. Changes stay on this computer.',
+    (w.prefs.archived.length?btn('archivedProfiles','Archived ('+A.profiles(w,true).length+')'):'')+
     '<div class="switch">'+btn('basic','All basic',!sections.some((_,i)=>i!==4&&expanded.has(i))?'on':'')+
     btn('advancedAll','All advanced',sections.every((_,i)=>i===4||expanded.has(i))?'on':'')+'</div>')+
     warnings+'<div class="sheet"><table><thead><tr><th class="corner">Shooting profile<small>'+filled.length+' of 4 assigned</small></th>'+each(slots,memoryHead)+
@@ -635,15 +661,17 @@ function archivePackage(){
       toast('Package archived · Undo or restore from Archived');
     });
 }
-function archivedPackages(){
-  const entries=A.tabs(w,true).filter(t=>t.archived);
-  dialog('Archived packages',each(entries,({p,dirty,color,family})=>{
-    const name=p.name.trim()||'Untitled package';
-    return '<div class="archiveItem"><i aria-hidden="true" data-swatch="'+color+'"></i>'+
-      '<span>'+esc(name)+(dirty?' <small>Draft</small>':'')+'</span>'+
-      btn('restorePackage:'+family,'Restore','',false,'Restore '+name)+'</div>';
-  }));
+function archiveList(title,entries){
+  dialog(title,each(entries,({name,color,action,note})=>
+    '<div class="archiveItem"><i aria-hidden="true" data-swatch="'+color+'"></i>'+
+      '<span>'+esc(name)+(note?' <small>'+esc(note)+'</small>':'')+'</span>'+
+      btn(action,'Restore','',false,'Restore '+name)+'</div>'));
   paintSwatches(modal);
+}
+function archivedPackages(){
+  archiveList('Archived packages',A.tabs(w,true).filter(t=>t.archived).map(({p,dirty,color,family})=>({
+    name:p.name.trim()||'Untitled package',color,action:'restorePackage:'+family,note:dirty?'Draft':''
+  })));
 }
 async function restorePackage(family){
   await change('Restore package',x=>A.setArchived(x,family,false));
@@ -1008,7 +1036,7 @@ function help(){
   if(!extended)return heading('Help','Profile Manager · Build '+buildID)+
     panel('Create a profile','<p>Choose a saved shooting profile or select New profile in any column. Set the camera options, then use Save profile at the bottom. New profiles start in aperture priority with JPEG and the factory looks switched off. Click the color circle on a profile or package to choose one of 12 colors or 12 gradients. A check marks your selection. Dots mark colors already in use. Colors are saved locally and travel with your workspace export.</p>'+
       '<p>Basic shows only settings you can change in each memory. Blank cells keep the columns aligned. Choose Advanced in a section to see stored values. A blue + marks a setting that only appears in Advanced. A + in one memory applies to that column. Choose Edit inactive settings to adjust stored alternatives. All basic and All advanced switch all sections together.</p>'+
-      '<p>The app keeps your working changes locally as you edit. Save profile updates the library. Saving checks the Sony file structure in memory and verifies the saved record against local storage. The final slot is checked again at write time. These checks do not test camera recall. Other columns keep their own settings until you select the saved profile again. Undo can recover a replaced draft.</p>')+
+      '<p>The app keeps your working changes locally as you edit. Save profile updates the library. Archive hides a saved shooting profile from new assignments. Existing columns keep their settings. Choose Archived in Memory Manager to restore it. Saving checks the Sony file structure in memory and verifies the saved record against local storage. The final slot is checked again at write time. These checks do not test camera recall. Other columns keep their own settings until you select the saved profile again. Undo can recover a replaced draft.</p>')+
     panel('Choose a look','<p>Each Picture Profiles tab has its own color and ten looks. Use + for factory values or Create a copy for an independent tab. Copy parameters under a PP, then paste into one or more columns on any tab. A check mark confirms each paste. Copy another look at any time or choose Clear copy. Archive hides a tab from the editor and new assignments. Open Archived to restore it, including draft edits. Drafts stay with each tab. Choose Save, then pick it in Memory Manager and choose an active look, or Off. Package changes preserve the active number, exposure and white balance. Existing profiles keep their saved looks until you select a package again.</p>')+
     panel('Select a source','<p>Choose Select PRIVATE and open the PRIVATE folder on your card. Only CAMPRO01–04.DAT under SONY/SETTING/7M3N are read. Use Read in a column to load it into this local workspace. The folder stays connected across pages until you disconnect, switch workspace or reload. Physical writes are disabled.</p>')+
     panel('Rehearse with a simulated card','<p>Read loads one simulated memory. A single exact match across all modeled settings restores a saved name. Otherwise, save the loaded settings under a new name. Missing values are left alone.</p>'+
@@ -1509,7 +1537,7 @@ function storeColumn(n){
   }
   const commit=async name=>{
     await saveColumn(n,name);
-    toast('Saved '+rev(w.drafts[n]).name+' · M'+n+' · Checksums verified');
+    toast('Saved '+rev(w.drafts[n]).name+' · M'+n+(w.prefs.archived.includes(r.profile)?' · Still archived':'')+' · Checksums verified');
   };
   if(d.local)return dialog('Save M'+n+' profile',label('Profile name',input('columnName','','placeholder="e.g. Indoor family" autofocus'))+
     '<p>This saves your settings, package, active look and color to the local library.</p>','Save profile',()=>commit(value('columnName')));
@@ -1593,6 +1621,10 @@ function handleClick(action){
     case 'pickSource':return pickSource();
     case 'dropSource':source=null;live=false;break;
     case 'packageTab':return openTab(arg);
+    case 'archiveProfile':return archiveShootingProfile(n);
+    case 'archivedProfiles':return archivedShootingProfiles();
+    case 'restoreProfile':return restoreShootingProfile(arg);
+    case 'restoreColumnProfile':return restoreShootingProfile(rev(w.drafts[n]).profile);
     case 'archivePackage':return archivePackage();
     case 'archivedPackages':return archivedPackages();
     case 'restorePackage':return restorePackage(arg);
@@ -1644,8 +1676,9 @@ function handleClick(action){
     case 'fromSlot':case 'rename':case 'upgradePP':case 'restoreBanks':return packageAction(a,n,more);
     case 'look':return editValue('slot','pp',n);
     case 'fav':return change(null,x=>{const f=x.prefs.favorites[r.profile]??=[];x.prefs.favorites[r.profile]=f.includes(n)?f.filter(i=>i!==n):[...f,n]});
-    case 'star':case 'archive':return change(null,x=>{
-      const k=a==='star'?'stars':'archived',f=x.prefs[k];x.prefs[k]=f.includes(arg)?f.filter(i=>i!==arg):[...f,arg];
+    case 'archive':return change(null,x=>L.setProfileArchived(x,arg,!x.prefs.archived.includes(arg)));
+    case 'star':return change(null,x=>{
+      const f=x.prefs.stars;x.prefs.stars=f.includes(arg)?f.filter(i=>i!==arg):[...f,arg];
     });
     case 'advanced':page='grid';bank=state(d)?.pp||1;break;
     case 'axis':orientation=arg;draw('grid'+slot+'-'+C.pk(bank,gridFocus));return;
