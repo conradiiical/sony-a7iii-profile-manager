@@ -1,6 +1,6 @@
 # A7 III CAMPRO field notes
 
-The two temporary entries seen in the [ExFAT cancellation trial](WRITE-TESTS.md) are outside the four CAMPRO memories. Their names do not qualify them for import or restoration. The test introduced no new field mappings.
+The two temporary entries seen in the [ExFAT cancellation trial](WRITE-TESTS.md) are outside the four CAMPRO memories. Their names do not qualify them for import or restoration. The subsequent [M4 write and restore](WRITE-TESTS.md) changed Auto WB at `0x0199` from 0 to 3, the settings check at `0x0035` and 21 trailer bytes. The additional `._CAMPRO04.DAT` is metadata and must never be selected as a memory. No new fields were mapped.
 
 [Interruption tests](WRITE-TESTS.md) use byte comparisons against the saved original and the planned output. A third version can pass every camera checksum and still represent a competing edit. It must stay unresolved. The connected reader also checks file identity and the modification time reported by the browser. These are session checks outside the CAMPRO data. No field mappings changed.
 

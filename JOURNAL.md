@@ -301,3 +301,9 @@ The internal Mac drive had led us to expect one temporary file. On the disposabl
 Beside the temporary copy of M4 was a smaller AppleDouble metadata file. Both appeared when Chrome opened the stream. Both disappeared after cancellation, including when the stream had already received a copy of the original bytes. The folder timestamp changed. Every existing file kept the same contents and modification time.
 
 That gives us a precise check for this card and browser. A successful cancellation still leaves a separate question for a future trial. What remains after a completed save?
+
+## 29 December 2026 · The original bytes came back
+
+For our first completed browser write on the disposable card, we moved just one white balance adjustment. That meant checking 23 bytes, since the camera also stores checksums. The edited file matched the prediction. A second browser session restored the original and we compared all four memories again.
+
+The swap files disappeared as they had during cancellation. This time a hidden file named `._CAMPRO04.DAT` stayed beside M4. We left it untouched. We can now distinguish two questions for the next camera test. Does the camera recall the restored memory with that file present? And does it recall a deliberately edited setting?

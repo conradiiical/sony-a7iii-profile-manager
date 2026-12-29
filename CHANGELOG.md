@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Record the disposable M4 write and restore, exact memory readback and persistent macOS metadata. Physical writes remain disabled in the app.
+
 - Document picker cancellation and two aborted browser streams on a disposable ExFAT card. No release code changed.
 
 - Warn about other memory editors before proposed writes and restores. Name the changed slot, disconnect a stale source and retain drafts. Test that a conflict also stops later slots in the isolated writer.

@@ -2,6 +2,18 @@
 
 **Status on 29 December 2026** · Physical card writes and restores remain disabled. A second local program can update a file after the last comparison and lose its changes when Chrome commits. This happened in two tests. An exact match after saving cannot rule out that conflict.
 
+## M4 write and restore on a disposable ExFAT card
+
+On 29 December 2026 a separate, owner-authorized local diagnostic ran two single-file Chrome sessions on a Mac with a USB reader. The public app still has no physical card writer.
+
+1. We compared the card with the previous inventory and saved fresh off-card originals. Only the separately picked M4 file received edit permission. The folder and all four folder-derived handles still required a prompt for editing.
+2. We changed the Auto white balance amber/blue adjustment from centered to A3. An independent check matched the staged output before commit, then verified the result on disk. The browser reopened the source and checked all four slots. M4 differed at the requested setting, one header check byte and 21 trailer bytes.
+3. We backed up that state and used a fresh session, selection and grant to restore M4. The restored bytes matched the original exactly. M1–M3 and unrelated entries remained unchanged through 18 inventory checkpoints.
+
+**What remained on disk.** Both temporary swap files disappeared. A 4,096-byte AppleDouble file named `._CAMPRO04.DAT` remained after the first commit and again after restoration. The Mac reported source and quarantine attributes on M4. We left the sidecar in place. M4 had a new file identifier and modification time, and the enclosing directory timestamp changed. All 14 original files matched their starting contents.
+
+The result verifies file contents on this setup. We have yet to check camera recall with the metadata present, durability across removal and reinsertion, or interrupted physical commits. The tests do not guarantee protection against a late edit by another program.
+
 ## Cancellation on a disposable ExFAT card
 
 On 29 December 2026 a separate local diagnostic used Chrome on macOS and a USB card reader. The release still has no card writer. We compared all four memories to verified off-card backups, cancelled a file picker and confirmed there was no edit grant. We then selected the existing M4 separately. Only its picked handle received edit permission. The folder and the handles reached through it still required a prompt.
@@ -55,4 +67,4 @@ The test writer checks permission before making its final comparison through the
 
 ## Release decision
 
-The browser’s exclusive stream did not exclude the other Mac process. A second comparison, a backup and successful readback are useful, but none prevents this lost edit. The observer in automated tests cannot stand in for enforceable exclusion. For a single user, warn before saving and stop at the first detected conflict. This leaves a risk of losing an edit made to the same file in the final interval. Neither the warning nor these tests establish safe writes on removable media. Physical installation and restoration remain disabled. Any trial that commits a change requires separate approval.
+The browser’s exclusive stream did not exclude the other Mac process. A second comparison, a backup and successful readback are useful, but none prevents this lost edit. The observer in automated tests cannot stand in for enforceable exclusion. For a single user, warn before saving and stop at the first detected conflict. This leaves a risk of losing an edit made to the same file in the final interval. Neither the warning nor these tests establish safe writes on removable media. Physical installation and restoration remain disabled. Any further physical trial requires separate approval.
