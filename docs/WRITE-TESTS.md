@@ -32,6 +32,12 @@ Run `node tests/stream-recovery.cjs` with Playwright and Chrome available. The t
 
 Run `node tests/boundary.cjs` for controlled invalidation. Introduce a different but checksum-valid memory during permission, during staging, after commit and while the user reviews recovery. Verify that unexpected content stays unresolved. A separate case supplies a simulated loss of exclusive control at close. Even matching output must stay unverified when that observer reports a conflict.
 
+## Warning and conflict checks
+
+Run `node tests/card-ui.cjs` after `npm run build` with the same Chrome setup. A generated M2 change during M4 review, an M4 change during restore review and an M3 change during Read should each identify the changed slot and disconnect the source. The read-only preview offers no physical confirmation. In the isolated rehearsal, `node tests/simple.cjs` checks that the warning appears before confirming either action.
+
+The test writer checks permission before making its final comparison through the path and the picked handle. The multi-slot tests in `tests/boundary.cjs` introduce a valid M2 edit while processing M1, both before and after commit. M4 must receive no permission request or write. The original backup and unresolved operation remain available for review. A change already committed to M1 can remain. No automatic rollback runs.
+
 ## Release decision
 
-The browser’s exclusive stream did not exclude the other Mac process. A second comparison, a backup and successful readback are useful, but none prevents this lost edit. The observer in automated tests cannot stand in for enforceable exclusion. Keep physical installation blocked until a proposed mechanism can demonstrate protection against independent edits and replacement of the target, including the last interval before commit. Prove it on disposable computer files first. The next approval for removable media is separate.
+The browser’s exclusive stream did not exclude the other Mac process. A second comparison, a backup and successful readback are useful, but none prevents this lost edit. The observer in automated tests cannot stand in for enforceable exclusion. For a single user, warn before saving and stop at the first detected conflict. This leaves a risk of losing an edit made to the same file in the final interval. Neither the warning nor these tests establish safe writes on removable media. Physical installation and restoration remain disabled. A disposable card trial requires separate approval.

@@ -1,6 +1,6 @@
 # A7 III CAMPRO field notes
 
-[Interruption tests](WRITE-TESTS.md) use byte comparisons against the saved original and the planned output. A third version can pass every camera checksum and still represent a competing edit. It must stay unresolved. No field mappings changed in this test round.
+[Interruption tests](WRITE-TESTS.md) use byte comparisons against the saved original and the planned output. A third version can pass every camera checksum and still represent a competing edit. It must stay unresolved. The connected reader also checks file identity and the modification time reported by the browser. These are session checks outside the CAMPRO data. No field mappings changed.
 
 Shooting profile names, package and look names, archive status for shooting profiles and packages and user-selected shooting profile and package colors or gradients are local metadata. Gradient identifiers refer to fixed pairs in [the palette](../app/palette.js). They have no CAMPRO offsets. Read and Review each target the named slot. Review compares proposed bytes without writing the card. Renaming changes only the local name across the profile’s saved versions. It leaves the CAMPRO data and checksums unchanged. The manager compares decoded settings to recognize a saved profile. A copy with identical settings and a different name or color creates an ambiguous match. An unknown or ambiguous match stays unnamed.
 

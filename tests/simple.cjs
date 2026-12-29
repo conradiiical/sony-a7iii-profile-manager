@@ -29,7 +29,11 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),prev
     assert.equal(await p.locator('#swatches:popover-open').count(),0);
   };
   const colorOf=id=>p.getAttribute(id,'data-swatch');
-  const confirmWrite=async()=>{await p.check('dialog input[name=confirm]');await ok();await p.waitForSelector('dialog:has-text("Simulated readback complete")');await act('close')};
+  const confirmWrite=async()=>{
+    assert.match(await p.innerText('dialog'),/close other apps editing these memories/);
+    await p.check('dialog input[name=confirm]');await ok();
+    await p.waitForSelector('dialog:has-text("Simulated readback complete")');await act('close');
+  };
   p.on('console',m=>{if(['warning','error'].includes(m.type()))errors.push(m.text())});
   try{
     await p.goto(url);await p.waitForFunction(()=>navigator.serviceWorker.controller);await ctx.setOffline(true);

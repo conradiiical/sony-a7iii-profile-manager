@@ -27,7 +27,7 @@ function card(){
   const seen=[];
   const files=M.slots.map(n=>({name:M.filename(n),kind:'file',bytes:C.synthetic(n),
     isSameEntry(other){return this===other},
-    getFile(){return {name:this.name,size:this.bytes.length,arrayBuffer:()=>this.bytes.slice().buffer}}
+    getFile(){return {name:this.name,lastModified:this.modified,size:this.bytes.length,arrayBuffer:()=>this.bytes.slice().buffer}}
   }));
   const dirs=M.path.map((name,i)=>({kind:'directory',name,queryPermission:()=> 'prompt',
     getDirectoryHandle(k,opts){assert.equal(k,M.path[i+1]);assert.deepEqual(opts,{create:false});seen.push(k);return dirs[i+1]},
@@ -49,6 +49,11 @@ function card(){
   files[0].bytes[409]=1;M.seal(files[0].bytes);
   await assert.rejects(source.read(1),/changed/);
   files[1]=card().files[1];await assert.rejects(source.read(2),/changed/);
+  const touched=card();
+  touched.files[2].modified=100;
+  const unchangedBytes=await connect(touched.dirs[0]);
+  touched.files[2].modified=102;
+  await assert.rejects(unchangedBytes.read(3),{name:'MemoryConflict',slot:3});
   const lower=card();lower.dirs[0].name='private';
   const observed=await connect(lower.dirs[0]);
   assert.deepEqual(observed.errors,{});

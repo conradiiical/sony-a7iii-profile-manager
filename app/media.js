@@ -3,6 +3,16 @@ const {parseProfile}=require('../editor/web/a7iii/campro');
 const slots=[1,2,3,4], path=['PRIVATE','SONY','SETTING','7M3N'];
 function check(condition,message='Invalid data'){if(!condition)throw Error(message)}
 function filename(slot){check(slots.includes(slot),'Invalid position');return 'CAMPRO0'+slot+'.DAT'}
+class MemoryConflict extends Error{
+  constructor(n){
+    super('M'+n+' changed since the last check.');
+    this.name='MemoryConflict';
+    this.slot=n;
+  }
+}
+function compareFiles(actual,expected){
+  for(const n of slots)if(!Object.hasOwn(actual,n)||actual[n]!==expected[n])throw new MemoryConflict(n);
+}
 function equal(a,b){return a.length===b.length&&a.every((v,i)=>v===b[i])}
 function validate(bytes,slot){
   filename(slot);
@@ -52,4 +62,4 @@ async function scan(reader){
   }
   return {files,errors};
 }
-module.exports={check,slots,path,filename,equal,validate,original,seal,fixture,pack,unpack,digest,scan};
+module.exports={MemoryConflict,compareFiles,check,slots,path,filename,equal,validate,original,seal,fixture,pack,unpack,digest,scan};

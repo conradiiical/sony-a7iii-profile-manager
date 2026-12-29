@@ -1460,7 +1460,7 @@ function checklist(plans,status=null){
         (steps.length?'<b class="accent">'+esc(steps[0])+'</b>':'')+
         (steps.length>1?detail((steps.length-1)+' more camera checks','<ol>'+each(steps.slice(1),s=>'<li>'+esc(s)+'</li>')+'</ol>'):'')+
         '<small>'+esc(p.setName||'Snapshot')+' · '+esc(outcome)+'</small>'+
-        (changed.length?detail(changed.length+' changes with verified mappings',each(changed,k=>'<p>'+esc(keyName(k)+' · '+fmt(k,p.rows[k].old)+' → '+fmt(k,p.rows[k].result))+'</p>')):'')+info+
+        (changed.length?detail(changed.length+(changed.length===1?' change':' changes')+' with verified mappings',each(changed,k=>'<p>'+esc(keyName(k)+' · '+fmt(k,p.rows[k].old)+' → '+fmt(k,p.rows[k].result))+'</p>')):'')+info+
         warn(p.errors.join(' · '))+'</div>';
     })+(rest.length?'<p>Untouched · '+rest.map(n=>'M'+n).join(', ')+'</p>':'')+'</section>';
 }
@@ -1511,6 +1511,16 @@ async function exportOriginals(){
   check(originals.length,'Capture the four original files first.');
   download(await S.archive({...w,backups:originals},'backups'));
 }
+function memoryWarning(plan){
+  return plan.backup?warn('Before writing or restoring, close other apps editing these memories. Changes made during a save can be overwritten without warning.'):'';
+}
+function stopCardReview(e,title){
+  source=null;draw();
+  if(e instanceof M.MemoryConflict)
+    return dialog(title+' · M'+e.slot+' changed',warn('No card files were written. Your drafts are unchanged.')+
+      '<p>Close other memory editors and select the card again. Save any drafts you want to keep before reloading M'+e.slot+'. Then start a new review.</p>');
+  dialog(title,warn(e.message)+'<p>Check the files and reconnect the card for a new review. No card files were written.</p>');
+}
 function chooseReview(n,restore){
   check(canReview(),'Reconnect the card with all four memories.');
   const selected=restore?w.backups.find(b=>b.id===restore):null;
@@ -1538,7 +1548,7 @@ async function cardTask(n,restore,extra){
       p.errors.length?'Blocked · no backup created':'No changes · no new backup needed';
     dialog((restore?'Restore preview':'Change preview')+' · M'+n,
       '<p>'+esc(reader.location)+'/'+M.filename(n)+'</p><p>'+result+'</p>'+
-      warn('Read only. Physical writes and restores are disabled.')+
+      warn('Read only. Physical writes and restores are disabled.')+memoryWarning(plan)+
       (folder?.state.error?warn('Automatic folder backup paused. Check Backups before continuing.'):'')+
       report(plan)+detail('Original SHA-256','<small>'+esc(p.before)+'</small>'),
       plan.backup?'Recheck originals':'',async()=>{
@@ -1548,13 +1558,11 @@ async function cardTask(n,restore,extra){
           await Card.originalBackup(await db.read(),plan.backup,plan.files);
           dialog('Originals verified','All four files still match the backup. No card files were written.');
         }catch(e){
-          source=null;draw();
-          dialog('Verification stopped',warn(e.message)+'<p>Reconnect the card for a fresh review.</p>');
+          stopCardReview(e,'Review stopped');
         }
       });
   }catch(e){
-    source=null;
-    dialog('Review stopped',warn(e.message)+'<p>Check the files and reload if necessary. Reconnect the card for a new review. No card files were written.</p>');
+    stopCardReview(e,'Review stopped');
   }finally{busy=false;draw()}
 }
 function download(bundle){
@@ -1639,7 +1647,7 @@ async function prepare(ns,options={},fault=0){
   dialog('Review simulated '+plan.kind.toLowerCase()+(plan.targets.length===1?' · M'+plan.targets[0]:''),
     (extended||ns.length>1?'<p>PRIVATE/SONY/SETTING/7M3N/ · Runs in numerical order. Earlier changes can remain if a later step fails.</p>':'<p>Simulation only · No physical SD card will be changed.</p>')+
     (plan.backup?'<p>Verified backup · All four slots · '+plan.backup+'</p>':warn(plan.targets.some(n=>plan.plans[n].errors.length)?'Blocked. Resolve the conflicts below.':'No verified changes to apply.'))+
-    report(plan)+(plan.backup?box('confirm',1,'I confirm the simulated destination, changes and manual steps.'):''),
+    memoryWarning(plan)+report(plan)+(plan.backup?box('confirm',1,'I confirm the simulated destination, changes and manual steps.'):''),
     plan.backup?'Simulate '+plan.kind.toLowerCase()+' to '+label:'',async()=>{
       check(checked('confirm').length,'Confirm the destination and omissions first.');
       modal.querySelector('[data-a="confirm"]').disabled=true;
@@ -1649,7 +1657,8 @@ async function prepare(ns,options={},fault=0){
           '<p>All four slots backed up · '+plan.backup+'. Camera recall is untested.</p>');
       }catch(e){
         w=await db.read();live=false;draw();
-        dialog('Simulation stopped',warn(e.message)+(w.recovery?btn('recover','Review recovery'):'Start a new review.'));
+        const reason=e instanceof M.MemoryConflict?e.message+' No further slots will be attempted. Check all four memories before trying again.':e.message;
+        dialog('Simulation stopped',warn(reason)+(w.recovery?btn('recover','Review recovery'):'Start a new review.'));
       }
     });
 }
@@ -1734,6 +1743,7 @@ async function readColumn(n){
   try{bytes=await reader.read(n)}
   catch(e){
     if(!source)throw e;
+    if(e instanceof M.MemoryConflict)return stopCardReview(e,'Read stopped');
     delete source.loaded[n];source.errors[n]='Reconnect the card';close();draw();
     return dialog('M'+n+' unavailable',warn(e.message)+'<p>The column is unchanged. Check the card and reconnect it.</p>');
   }

@@ -15,7 +15,7 @@ async function inspect(reader){
   return files;
 }
 async function current(w,store,reader,files){
-  check(same(files,await inspect(reader)),'Memory changed. Reconnect PRIVATE and review again.');
+  M.compareFiles(await inspect(reader),files);
   check(same(w,await store.read()),'Workspace changed. Reload and review again.');
 }
 async function originalBackup(w,id,files){

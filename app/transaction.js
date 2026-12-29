@@ -18,7 +18,8 @@ function virtual(w,store,fault=0,trace=[]){
     },
     async permit(n){M.filename(n);trace.push('permit '+n);granted=n},
     async write(n,before,out){
-      check(granted===n&&w.card[n]===pack(before),'Training file changed');granted=null;
+      check(granted===n,'Missing training permission');granted=null;
+      if(w.card[n]!==pack(before))throw new M.MemoryConflict(n);
       validate(out,n);trace.push('write '+n);w.card[n]=pack(out);last=n;
       await store.commit(w);
     }
@@ -35,7 +36,7 @@ async function current(w,store,reader,expected){
   check(same(await store.read(),w),'Stale workspace. Reopen and rescan.');
   const result=await scan(reader);
   check(!Object.keys(result.errors).length,'Four valid memories required');
-  check(same(result.files,expected),'Destination changed. Rescan and review.');
+  M.compareFiles(result.files,expected);
 }
 async function reconcile(w,reader){
   const r=w.recovery;check(r,'No interrupted operation');
@@ -135,13 +136,14 @@ async function run(w,store,reader,plan,confirmed){
     validate(out,n);
     await reader.write(n,unpack(expected[n]),out);
     const readback=await reader.read(n);
-    check(M.equal(readback,out),'Readback mismatch at M'+n);
+    if(!M.equal(readback,out))throw new M.MemoryConflict(n);
     validate(readback,n);
     expected[n]=pack(out);
     await current(w,store,reader,expected);
     status[n]='Readback verified';
     await store.commit(w);
   }
+  await current(w,store,reader,expected);
   // Record only verified readbacks, never proposed changes or imported history.
   for(const n of p.changed){
     const rows=Object.entries(p.plans[n].rows);

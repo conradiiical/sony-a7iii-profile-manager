@@ -287,3 +287,9 @@ Chrome kept the original visible while a new version waited in a temporary file.
 Then we let a separate Mac process edit the target just after the last comparison. We saw that edit reach disk. Chrome completed its save and read back exactly the bytes we had planned. The other change was gone. We repeated the test in a regular window and an Incognito window with the same outcome.
 
 We kept physical writes disabled. The [test report](docs/WRITE-TESTS.md) separates the external conflict from the cases where Chrome protected a file or the journal helped us recover.
+
+## 29 December 2026 · Why an M2 change stops an M4 review
+
+The backup covers all four memories. If M2 changes while we are reviewing M4, the backup no longer describes the card in front of us. The preview now tells the photographer which slot changed and asks for a fresh connection. The draft stays in the editor.
+
+We tested that sequence with generated files in Chrome. In a separate rehearsal we changed M2 while processing M1. The test writer stopped before requesting permission for M4. We also added a short warning about leaving another memory editor open, since an edit made just before the save completes can still go unseen. The physical writer remains disabled.

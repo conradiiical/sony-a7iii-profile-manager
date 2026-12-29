@@ -1,6 +1,6 @@
 'use strict';
 // A session can read only the four fixed names. Never enumerate a directory or create an entry.
-const {path,slots,filename,check,validate,original,digest}=require('./media');
+const {MemoryConflict,path,slots,filename,check,validate,original,digest}=require('./media');
 
 // The picker may lowercase the selected folder. Only request canonical descendants.
 // A path starting below PRIVATE cannot establish the names of its ancestors.
@@ -38,13 +38,13 @@ async function connect(root){
     let verify=original;
     /* @lab */ verify=validate; /* @end */
     verify(bytes,n);
-    return {handle,bytes,hash:await digest(bytes)};
+    return {handle,bytes,hash:await digest(bytes),modified:file.lastModified};
   }
   for(const n of slots){
     try{
-      const {handle,hash}=await load(n,originalDir);
+      const {handle,hash,modified}=await load(n,originalDir);
       for(const entry of Object.values(entries))check(!await handle.isSameEntry(entry.handle),'Duplicate file');
-      entries[n]={handle,hash};
+      entries[n]={handle,hash,modified};
     }catch(e){
       errors[n]=e.name==='NotFoundError'?'Missing file':e.name==='NotAllowedError'?'Read permission denied':e.message||'Unreadable file';
     }
@@ -56,8 +56,10 @@ async function connect(root){
     check(entries[n]&&!errors[n],'Reconnect the card to check this slot.');
     const dir=await descend();
     check(dir===originalDir||await dir.isSameEntry(originalDir),'Folder changed. Reconnect the card.');
-    const {handle,bytes,hash}=await load(n,dir);
-    check(await handle.isSameEntry(entries[n].handle)&&hash===entries[n].hash,'File changed. Reconnect the card.');
+    const {handle,bytes,hash,modified}=await load(n,dir);
+    const original=entries[n];
+    if(!await handle.isSameEntry(original.handle)||hash!==original.hash||modified!==original.modified)
+      throw new MemoryConflict(n);
     return bytes;
   }};
 }

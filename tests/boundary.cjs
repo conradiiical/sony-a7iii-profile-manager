@@ -201,6 +201,26 @@ async function setup(){
     assert.deepEqual(files[3].bytes,other);
     assert.deepEqual(events,history);
   }
+  // A valid edit to a different slot invalidates even a partial install or restore.
+  for(const restore of [false,true])for(const stage of ['staged','committed']){
+    const {h,w,store,files,flags,events,before}=await setup();
+    const initial=await h.prepare(w,store,[1,4]);
+    if(restore)await h.run(w,store,initial,true);
+    const plan=restore?await h.prepare(w,store,[1,4],{restore:initial.backup}):initial;
+    events.length=0;
+    const other=sample(2);other[409]=2;seal(other);M.original(other,2);
+    flags[stage==='staged'?'onWrite':'afterClose']=()=>{files[1].bytes=other.slice()};
+    await assert.rejects(h.run(w,store,plan,true),{name:'MemoryConflict',slot:2});
+    assert.deepEqual(events,['permit 1','open 1','stage 1',stage==='staged'?'abort 1':'close 1']);
+    assert.equal(pack(files[0].bytes),stage==='staged'?plan.files[1]:plan.plans[1].output);
+    assert.deepEqual(files[1].bytes,other);
+    assert.equal(pack(files[2].bytes),before[3]);
+    assert.equal(pack(files[3].bytes),plan.files[4]);
+    const saved=await store.read(),review=await h.reconcile(saved,store);
+    assert.equal(review.recorded[4],'Not attempted');
+    assert.equal(review.observed[2],'Unexpected');
+    await assert.rejects(h.acknowledge(saved,store,review,true),/Unresolved/);
+  }
   // An external observer may report lost ownership even when readback matches.
   // This is a simulated signal. No browser lock supplies that guarantee.
   {

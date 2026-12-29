@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Warn about other memory editors before proposed writes and restores. Name the changed slot, disconnect a stale source and retain drafts. Test that a conflict also stops later slots in the isolated writer.
+
 - Add browser-private stream interruption tests with IndexedDB recovery, concurrent browser writers, checksum-valid competing edits and stale recovery decisions. Document the outside edit lost in two Mac tests. Physical card writes remain disabled.
 
 - Let the read-only picker follow the known memory path from the card or any folder on that path. Show where the connection starts and reject known photo folders.

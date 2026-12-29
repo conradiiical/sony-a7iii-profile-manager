@@ -68,7 +68,8 @@ async function qualificationHarness(root,pick,observer){
     const found=await resolveFour(root);
     for(const n of slots){
       const f=found[n-1];
-      check(f.constructor===Object&&await handles[n-1].isSameEntry(f),'Destination changed');
+      check(f.constructor===Object,'Invalid destination');
+      if(!await handles[n-1].isSameEntry(f))throw new M.MemoryConflict(n);
     }
     return found;
   }
@@ -106,9 +107,11 @@ async function qualificationHarness(root,pick,observer){
       const resolved=(await resolve())[n-1];
       check(selected!==resolved&&selected.kind==='file'&&selected.name===filename(n)&&
         await resolved.isSameEntry(selected),'File selection mismatch');
-      check(equal(await bytes(selected,n),unpack(planned))&&
-        equal(await bytes(resolved,n),unpack(planned)),'Target bytes changed');
       check(await selected.queryPermission(access)===permission,'File permission changed');
+      // Check the picked target last, with no further permission or storage waits before close.
+      const before=unpack(planned);
+      if(!equal(await bytes(resolved,n),before)||!equal(await bytes(selected,n),before))
+        throw new M.MemoryConflict(n);
     };
     await recheck('prompt',expected[n]);
     check(await selected.requestPermission(access)==='granted','Permission denied');
