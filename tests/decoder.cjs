@@ -10,6 +10,8 @@ function synthetic(slot) {
   b.write('CAMPRO0'+slot+'.DAT',38);
   b[0x17d]=slot;
   b[0x197]=slot;
+  for(let i=0;i<30;i++){b[408+2*i]=1;b[1222+3*i]=2}
+  if(slot===2)b.writeInt16LE(500,0x4c7);
   b[0x313]=slot;
   b[0x32f]=5;
   b[0x529]=8;
@@ -38,7 +40,8 @@ if(require.main===module){
     for(let i=1;i<=10;i++)assert.equal(p.fields.filter(f=>f.group==='Picture Profile · PP'+i).length,25);
     assert.throws(()=>parseProfile(b.subarray(0,4096)));
     assert.throws(()=>parseProfile(b,5-slot));
-    for(const k of [52,53,0x17d,0x529,4095,4096,4607]){
+    if(slot===2)assert.equal(p.fields.find(f=>f.offsets[0]===409).value,'A0.5');
+    for(const k of [52,53,0x17d,0x529,0x4c7,4095,4096,4607]){
       const bad=Buffer.from(b);bad[k]^=1;
       assert.ok(parseProfile(bad).issues.length);
     }

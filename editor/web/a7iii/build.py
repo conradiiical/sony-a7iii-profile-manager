@@ -17,7 +17,7 @@ for group, slot, digest in re.findall(r'^\| (Original|[0-9]+) \| M([1-4]) \| [0-
     if hashlib.sha256(raw).hexdigest() != digest:
         raise ValueError(path)
     data.append([label, int(slot), base64.b64encode(raw).decode()])
-if len(data) < 204 or len({(g,s) for g,s,_ in data}) != len(data):
+if len(data) < 208 or len({(g,s) for g,s,_ in data}) != len(data):
     raise ValueError('Review the archive manifest')
 # The controlled exporter uses this exact, camera-generated M4 as its template.
 template, = [b for label,slot,b in data if label=='Round 50' and slot==4]

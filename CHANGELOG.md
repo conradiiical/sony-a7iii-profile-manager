@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Correct white balance decoding across 15 presets. Store whole steps and signed fractional remainders separately for Save checks and simulation. Only six tested fractional settings qualify for simulation.
+- Recognize Auto ISO maximum code 33 as an inferred 16000. An unknown upper bound no longer blocks a local profile save as if it were zero.
+- Expand the private regression set to 208 archived profiles. The public tests use synthetic inputs. Physical writes remain disabled.
+
 - Add a session-only PRIVATE folder selector across pages. Validate each memory before loading it. Keep physical writing disabled.
 - Edit inactive white balance presets and retain half-step Amber/Blue and quarter-step Green/Magenta values locally. Label provisional camera-file interpretations and keep unverified changes manual.
 

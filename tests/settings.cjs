@@ -3,6 +3,16 @@ const M=require('../app/media'),L=require('../app/library'),C=require('../app/se
 const map=require('../docs/fields.json'),w=L.workspace(true);
 const base=C.synthetic(1),initial=C.decoded(base,1).s;
 const offsets=new Set();
+for(const code of [33,255]){
+  const b=base.slice();b[0x279]=code;
+  const {s,file}=C.decoded(M.seal(b),1);
+  assert.equal(s.high,code===33?33:null);
+  assert.equal(file.fields.find(f=>f.offsets[0]===0x279).grade,code===33?'Inferred':'Unknown');
+  assert.deepEqual(C.conflicts(s),[]);
+  assert.equal(B.eligible('high',s.high),false);
+  assert.deepEqual(L.save(w,{name:'Test '+code},s).settings,s);
+}
+assert.ok(C.conflicts({...initial,iso:0,low:29,high:17}).length);
 for(const k of C.keys){
   const f=C.fields[k];
   for(const o of C.addresses(k)){assert.ok(!offsets.has(o),k);offsets.add(o)}

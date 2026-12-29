@@ -1,6 +1,6 @@
 'use strict';
 const {check,validate,seal,fixture}=require('./media');
-const {readShift}=require('../editor/web/a7iii/campro');
+const {readShift,shiftOffsets,testedShift}=require('../editor/web/a7iii/campro');
 const factory=require('../docs/factory.json');
 const fields={},defaults={},banks=Array.from({length:10},(_,i)=>i+1);
 const list=(values,start=0)=>Object.fromEntries(values.map((v,i)=>[i+start,String(v)]));
@@ -20,7 +20,7 @@ field('aperture',exp,'Aperture',Object.fromEntries(stops.map(v=>[v,'f/'+(v/10).t
 field('shutter',exp,'Shutter speed',Object.fromEntries([4,8,15,30,40,50,60,80,100,125,160,200,250,320,400,500,640,800,1000,1250,1600,2000,2500,3200,4000,8000].map(v=>[v,'1/'+v+' s'])),250,332,{width:4,manual:true});
 field('iso',exp,'ISO',{0:'Auto',11:'100',17:'400',23:'1600',29:'6400'},0,401);
 field('low',exp,'Auto ISO minimum',{11:'100',17:'400',29:'6400'},11,635);
-field('high',exp,'Auto ISO maximum',{17:'400',29:'6400',32:'12800',35:'25600'},32,633);
+field('high',exp,'Auto ISO maximum',{17:'400',29:'6400',32:'12800',33:'≈ 16000 (inferred)',35:'25600'},32,633);
 field('threshold',exp,'ISO AUTO Min. SS',{0:'Standard',6:'1/60',7:'1/125',10:'1/1000'},0,1179);
 field('ev',exp,'Exposure compensation',Object.fromEntries(span(-15,15).map(i=>[i,+(i/3).toFixed(1)+' EV'])),0);
 field('meter',exp,'Metering mode',{1:'Multi',3:'Center'},1,473,{manual:true});
@@ -51,8 +51,8 @@ const shifts=(units,positive,negative)=>Object.fromEntries(span(-7*units,7*units
   return [v,t?(t>0?positive:negative)+Math.abs(v):'0'];
 }));
 for(const [i,id] of [1,2,3,4,8,5,6,7,9,10,18,11,12,13,14].entries()){
-  field('ab'+id,wb,wbOptions[id]+' · Amber / Blue',shifts(2,'A','B'),0,409+i*2,{wb:id,width:2});
-  field('gm'+id,wb,wbOptions[id]+' · Green / Magenta',shifts(4,'M','G'),0,439+i*2,{wb:id,width:2});
+  field('ab'+id,wb,wbOptions[id]+' · Amber / Blue',shifts(2,'A','B'),0,409+i*2,{wb:id});
+  field('gm'+id,wb,wbOptions[id]+' · Green / Magenta',shifts(4,'M','G'),0,439+i*2,{wb:id});
 }
 const styleIDs=[1,2,3,7,8,9,4,5,10,11,12,6,14];
 const styles=Object.fromEntries(['Standard','Vivid','Neutral','Clear','Deep','Light','Portrait','Landscape','Sunset','Night Scene','Autumn Leaves','Black & White','Sepia'].map((v,i)=>[styleIDs[i],v]));
@@ -142,7 +142,7 @@ function locked(k,s){
 const jpegNeeded=s=>!!s.effect||s.dr===2;
 function conflicts(s,relevant=banks){
   const errors=[];
-  if(s.iso===0&&s.low>s.high)errors.push('Auto ISO minimum exceeds maximum');
+  if(s.iso===0&&s.low!=null&&s.high!=null&&s.low>s.high)errors.push('Auto ISO minimum exceeds maximum');
   if(jpegNeeded(s)&&s.format!==0)errors.push('Picture Effect and Auto HDR require JPEG only');
   if(s.effect&&(s.pp||s.dr))errors.push('Turn off Picture Effect or disable PP and dynamic range');
   if((s.dr===2||s.effect===10)&&s.drive!==0)errors.push('Auto HDR and Rich-tone Mono require Single drive');
@@ -160,6 +160,7 @@ function conflicts(s,relevant=banks){
 function addresses(k){
   const f=fields[k],o=f.offset;
   if(o==null)return [];
+  if(f.wb)return shiftOffsets(o);
   if(k==='dr')return [518,520];
   return [...span(o,o+(f.width||1)-1),...(f.copies||[])];
 }
@@ -187,10 +188,10 @@ function put(b,k,s){
   const v=s[k],o=fields[k].offset;
   check(valid(k,v)&&o!==null,'Cannot encode '+k);
   if(fields[k].wb){
-    // Preview only for fractional values. The verified-write compiler omits these.
-    const divisor=Number.isInteger(v)?1:Number.isInteger(v*2)?2:4;
-    b[o]=v*divisor;
-    if(b[o+1]||divisor!==1)b[o+1]=divisor;
+    const [,at]=shiftOffsets(o),whole=Math.trunc(v);
+    b[o]=whole;
+    // Always clear any prior remainder when returning to a whole step.
+    new DataView(b.buffer,b.byteOffset,b.byteLength).setInt16(at,(v-whole)*1000,true);
     return;
   }
   if(k==='aperture'||k==='shutter'){
@@ -204,7 +205,10 @@ function put(b,k,s){
 function synthetic(n){
   const b=fixture(n),s={...defaults,mode:n,drive:0,high:29,threshold:7,p3_9:6,p7_1:5,p7_9:3};
   for(const k of keys)if(fields[k].offset!==null){
-    if(fields[k].wb)b[fields[k].offset+1]=1;
+    if(fields[k].wb){
+      const [whole,part]=addresses(k);
+      b[whole-1]=1;b[part-1]=2;
+    }
     put(b,k,s);
   }
   return seal(b);
@@ -222,4 +226,4 @@ function verifySave(values,n=1){
     if((fields[k].bank||fields[k].wb)&&values[k]!==null)check(result[k]===values[k],'Cannot verify '+fields[k].label);
   }
 }
-module.exports={verifySave,fields,keys,groups,defaults,banks,parameters,pk,bankKeys,format,valid,mp,locked,conflicts,jpegNeeded,addresses,decoded,put,synthetic};
+module.exports={testedShift,verifySave,fields,keys,groups,defaults,banks,parameters,pk,bankKeys,format,valid,mp,locked,conflicts,jpegNeeded,addresses,decoded,put,synthetic};

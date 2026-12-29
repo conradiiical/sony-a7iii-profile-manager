@@ -10,7 +10,7 @@ const names=['Natural','Vintage Warm','Sharp & Clean','Everyday Mono','Soft Cine
 const references=[
   'Sony ILCE-7M3 · PP2 Still and the local ten-bank reset reference. helpguide.sony.net/ilc/1720/v1/en/contents/TP0001661955.html',
   'Warm and saturated color targets · veresdenialex.com/8-free-sony-film-simulations. Published Gold and Ektar require their own fixed WB. Values here are independent experiments.',
-  'Soft cinema target · veresdenialex.com/post/replicating-s-cinetone-in-older-sony-cameras. The fractional WB in the example is outside this editor.',
+  'Soft cinema target · veresdenialex.com/post/replicating-s-cinetone-in-older-sony-cameras. Check the example’s fractional WB before use.',
   'Monochrome reference · veresdenialex.com/post/my-favorite-film-simulations. Our contrast study uses the camera’s B&W mode.',
   'Lamplight · A7 III Round 51. M4, JPEG, f/4, Auto ISO, AWB A3 M2. Only that historical file was recalled. Verify shutter manually.'
 ];

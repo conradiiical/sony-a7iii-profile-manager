@@ -23,14 +23,29 @@ function checkProfile(bytes){
   if(failures)issues.push(failures+' of 256 trailer checks');
   return issues;
 }
-// Whole steps use a signed byte followed by 1 in the research corpus.
-// Divisors 2 and 4 are a working interpretation, not camera-tested.
+// Round 52: 15 Amber/Blue shifts followed by 15 Green/Magenta shifts.
+// A signed whole byte and a separate signed LE16 remainder in thousandths.
+function shiftOffsets(offset){
+  const fraction=0x4c7+3*((offset-0x199)/2);
+  return [offset,fraction,fraction+1];
+}
+const observedFractions={
+  0x199:[0.5,-1.5],0x1b7:[-0.25,0.75],0x19d:[2.5],0x1bb:[-1.5]
+};
+function testedShift(offset,value){
+  return observedFractions[offset]?.includes(value)===true;
+}
 function readShift(bytes,offset){
-  const raw=bytes[offset],unit=bytes[offset+1],axis=offset<439?2:4;
-  const legacy=unit===0&&String.fromCharCode(...bytes.subarray(3900,3913))==='TRAINING ONLY';
-  if(!legacy&&![1,2,4].includes(unit))return null;
-  const value=(raw>=128?raw-256:raw)/(unit||1);
-  return Math.abs(value)<=7&&Number.isInteger(value*axis)?value:null;
+  const [,at]=shiftOffsets(offset);
+  // Older simulation cards lack one or both leading size markers.
+  const training=String.fromCharCode(...bytes.subarray(3900,3913))==='TRAINING ONLY';
+  if((bytes[offset-1]!==1&&!(training&&bytes[offset-1]===0))||
+     (bytes[at-1]!==2&&!(training&&bytes[at-1]===0)))return null;
+  const view=new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength);
+  const whole=view.getInt8(offset),part=view.getInt16(at,true);
+  if(Math.abs(part)>=1000||part%(offset<0x1b7?500:250)||part*whole<0)return null;
+  const value=whole+part/1000;
+  return Math.abs(value)<=7?value:null;
 }
 function parseProfile(bytes, expectedSlot) {
   const text = (pos,length)=>String.fromCharCode(...bytes.subarray(pos,pos+length));
@@ -56,7 +71,7 @@ function parseProfile(bytes, expectedSlot) {
   choice('Exposure','ISO',0x191,{0:'Auto',11:'100',17:'400',23:'1600',29:'6400'});
   const inactive=auto?'':'Stored only';
   choice('Auto ISO','Minimum',0x27b,{11:'100',17:'400'},'Tested',inactive);
-  choice('Auto ISO','Maximum',0x279,{29:'6400',32:'≈ 12800',35:'25600'},bytes[0x279]===32?'Inferred':'Tested',inactive);
+  choice('Auto ISO','Maximum',0x279,{29:'6400',32:'≈ 12800',33:'≈ 16000',35:'25600'},[32,33].includes(bytes[0x279])?'Inferred':'Tested',inactive);
   choice('Auto ISO','Minimum shutter',0x49b,{6:'≈ 1/60 s',7:'1/125 s',10:'1/1000 s'},bytes[0x49b]===6?'Inferred':'Tested',auto&&[1,2].includes(mode)?'':'Stored only');
   choice('Focus & drive','Focus mode',0x2d2,{2:'AF-S',3:'AF-C',4:'AF-A',6:'DMF'});
   const area=ranges.area.map(i=>bytes[i]), areaName={1:'Wide',2:'Center'}[area[0]];
@@ -74,10 +89,10 @@ function parseProfile(bytes, expectedSlot) {
     [32,40,45,50,55,60,70,75].includes(kelvinCode)?'Tested':'Inferred',
     wb===14?'':wbNames[wb]?'Stored · inactive':'WB mode unknown');
   function shift(group,name,offset,positive,negative,grade,note){
-    const v=readShift(bytes,offset),fraction=bytes[offset+1]>1;
+    const v=readShift(bytes,offset),fraction=v!=null&&!Number.isInteger(v);
     const label=v==null?'Unknown':v===0?'0':(v>0?positive:negative)+Math.abs(v);
-    const evidence=v==null?'Unknown':fraction||Math.abs(v)>3?'Inferred':grade;
-    field(group,name,[offset,offset+1],label,evidence,[note,fraction?'Unverified fraction encoding':''].filter(Boolean).join(' · '));
+    const evidence=v==null?'Unknown':fraction?(testedShift(offset,v)?'Tested':'Inferred'):Math.abs(v)>3?'Inferred':grade;
+    field(group,name,shiftOffsets(offset),label,evidence,[note,fraction?(evidence==='Tested'?'Round 52':'Inferred fraction'):''].filter(Boolean).join(' · '));
   }
   for(const [name,offset,positive,negative] of [
     ['Kelvin Amber–Blue',0x1b5,'A','B'],['Kelvin Green–Magenta',0x1d3,'M','G']
@@ -167,7 +182,7 @@ function parseProfile(bytes, expectedSlot) {
     for(const [axis,[name,base,positive,negative]] of axes.entries()){
       const offset=base+2*(shiftSlot[id]-1);
       const tested=observedShifts[id][axis]===bytes[offset] ||
-        (id===1 && bytes[offset]===0) || // Round 26 centered Auto
+        ([1,3].includes(id) && bytes[offset]===0) || // Round 52 centered Auto and Cloudy
         (id===2 && [3,1][axis]===bytes[offset]); // Round 25 M4 Daylight
       shift('White balance · '+wbNames[id],name,offset,positive,negative,tested?(id===6?'Supported':'Tested'):'Inferred',
         wb===id?'':'Stored · inactive');
@@ -305,4 +320,4 @@ function parseProfile(bytes, expectedSlot) {
   return {bytes,slot:+match[1],stamp,fields,issues:checkProfile(bytes)};
 }
 
-if (typeof module !== 'undefined' && module.exports) module.exports = {parseProfile,checkProfile,readShift};
+if (typeof module !== 'undefined' && module.exports) module.exports = {parseProfile,checkProfile,readShift,shiftOffsets,testedShift};

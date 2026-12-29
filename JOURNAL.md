@@ -139,3 +139,11 @@ A photographer wanted to prepare a cloudy-day correction while continuing to sho
 The camera’s menu has more precision than our test files. [Sony’s specifications](https://www.sony.com/electronics/support/e-mount-body-ilce-7-series/ilce-7m3/specifications) give us the number of positions. Every archived pair we checked had a whole value followed by 1. Local profiles can keep A2.5 and G1.75 exactly, but we still need a fractional camera sample to establish how those values are stored. The [field notes](docs/FIELDS.md#white-balance-precision) separate those findings.
 
 The new source selector takes the same cautious approach. Selecting PRIVATE checks four fixed filenames. Reading a column rechecks the file in case it changed. Browser tests used simulated folders, including missing and replaced files. The app has no physical writer.
+
+## 2026-12-29 · The fraction was in a different part of the file
+
+We expected a half step to look like 1 divided by 2. Instead, moving from center to A0.5 left the familiar whole-step bytes untouched. Only two settings bytes changed, nearly 800 bytes farther into the file. They read as 500. Adding G0.25 changed another two bytes to −250. The fourth memory combined both directions with a stored Cloudy correction while Auto remained selected.
+
+The camera restored the active values, the inactive preset and the settings after a restart. The [new mapping](docs/FIELDS.md#white-balance-precision) also explains why three original memories showed two unexplained bytes. They contained a half step toward green.
+
+Using the saved headers, the first memory’s settings and the six tested fractions, the offline reconstruction reproduced all four files exactly. This verifies the software against camera-generated files. A camera recall of a software-edited fractional value remains untested.

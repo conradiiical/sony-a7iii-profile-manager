@@ -21,7 +21,7 @@ The [local manager](docs/MANAGER.md) puts M1–M4 side by side. Choose a saved s
 
 The header starts on **Simulated SD card**. Use **Select PRIVATE** to read M1–M4 from a Sony folder in desktop Chrome. Check the relative path and **Read only** before loading a column. Write and Restore are disabled while connected. Reloading, disconnecting or switching workspaces returns to simulation.
 
-Expand **White balance** to edit the stored shifts for all 15 presets independently. Amber/Blue uses half steps and Green/Magenta quarter steps. Local saves retain exact fractions. Their camera-file encoding is [provisional](docs/FIELDS.md#white-balance-precision).
+Expand **White balance** to edit the stored shifts for all 15 presets independently. Amber/Blue uses half steps and Green/Magenta quarter steps. Local saves retain exact fractions. Round 52 confirmed separate [fractional values for Auto and Cloudy](docs/FIELDS.md#white-balance-precision). Other preset locations are inferred. Re-read previously imported files to recover fractions missing from older drafts.
 
 Save checks the Sony checksums in a scratch file in memory, then verifies local storage by reading back the complete saved record. Unsaved edits can be saved or skipped before a transfer. **Loaded** and **Current** track simulated readback. **Review** lists settings that still differ. The standalone viewer remains read-only.
 
@@ -52,11 +52,11 @@ The parser throws on an unexpected layout. Always inspect `issues` for integrity
 ### Rebuild and test
 
 - Run `python3 tools/build.py` to regenerate the public viewer using only the files here. No private data or dependencies are needed for this step.
-- Run `npm test` for all eight local suites. With Playwright and desktop Chrome available, `npm run test:chrome` builds the manager and runs four browser suites on the current viewer and manager plus four in a separate test preview for retained features.
+- Run `npm test` for all ten local suites. With Playwright and desktop Chrome available, `npm run test:chrome` builds the manager and runs five browser suites on the current viewer and manager plus four in a separate test preview for retained features.
 - Run `node tests/decoder.cjs` with Node 22+ for the synthetic decoder suite.
 - With Playwright available to Node and desktop Chrome installed, run `node tests/viewer.cjs` to exercise the viewer offline.
 
-The historical [build.py](editor/web/a7iii/build.py) and [test.cjs](editor/web/a7iii/test.cjs) preserve the research workflow. They require the private 204-file archive, manifest and exact reference exports. The fixed-template Lamplight experiment depends on a specific M4 file. Its download function is excluded from the public viewer. Never install generated test data or publish an archive build. The original research files, photographs, machine paths and development credentials are excluded.
+The historical [build.py](editor/web/a7iii/build.py) and [test.cjs](editor/web/a7iii/test.cjs) preserve the research workflow. They require the private 208-file archive, manifest and exact reference exports. The fixed-template Lamplight experiment depends on a specific M4 file. Its download function is excluded from the public viewer. Never install generated test data or publish an archive build. The original research files, photographs, machine paths and development credentials are excluded.
 
 ## Contributing
 

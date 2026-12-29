@@ -1,8 +1,8 @@
 'use strict';
 const {check,validate,seal,unpack,pack}=require('./media');
-const {fields,keys,valid,locked,conflicts,addresses,decoded,put,pk}=require('./settings');
+const {testedShift,fields,keys,valid,locked,conflicts,addresses,decoded,put,pk}=require('./settings');
 const manual={
-  high:'ISO → ISO AUTO → maximum. Code 32 is inferred.',
+  high:'ISO → ISO AUTO → maximum. Codes 32 and 33 are inferred.',
   threshold:'ISO AUTO Min. SS → choose the requested threshold. Standard is unmapped.',
   drive:'Drive Mode → select the rate manually. Continuous speed is unresolved.',
   shutter:'Set shutter after recall. Round 51 did not establish shutter recall.',
@@ -15,8 +15,9 @@ const manual={
 function eligible(k,v){
   const f=fields[k];
   if(v==null||f.manual||f.offset===null)return false;
-  if(k==='high'&&v===32||k==='threshold'&&[0,6].includes(v))return false;
-  if(f.wb&&(!Number.isInteger(v)||Math.abs(v)>3))return false;
+  if(k==='high'&&[32,33].includes(v)||k==='threshold'&&[0,6].includes(v))return false;
+  if(f.wb&&!Number.isInteger(v))return testedShift(f.offset,v);
+  if(f.wb&&Math.abs(v)>3)return false;
   if(k==='aperture'&&v!==40)return false;
   return true;
 }
@@ -43,7 +44,8 @@ function review(encoded,n,s,extras=[]){
     if(f.bank&&!included.has(f.bank)||reason){
       row.state='Retained';row.note=reason||'Bank outside selection';continue;
     }
-    if(f.wb&&(!eligible(k,request)||bytes[f.offset+1]>1)){
+    // Clearing or replacing an inferred remainder would also change unverified bytes.
+    if(f.wb&&(!eligible(k,request)||(old!=null&&!Number.isInteger(old)&&!testedShift(f.offset,old)))){
       row.state='Manual';row.note='WB shift encoding unverified. Set this preset on camera.';continue;
     }
     if(!eligible(k,request)||old==null){

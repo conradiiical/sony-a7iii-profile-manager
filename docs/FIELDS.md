@@ -4,7 +4,7 @@ Shooting profile names, package and look names, and user-selected shooting profi
 
 All offsets are zero-based hexadecimal from the beginning of the file. Values are decimal unless marked otherwise. We compare the region `0x0036–0x0FFF` inclusive to separate changes in shooting settings from changes elsewhere. This is a working comparison boundary. The first 54 bytes include the model, camera time, a `1.0` label, file name and varying bytes. The final 512 bytes at `0x1000–0x11FF` are reproducible additive checksums (see the [layout guide](FORMAT.md)). Preserve the complete file. The label alone does not establish firmware version.
 
-Across 204 files there are **187 distinct comparison regions and 312 byte positions that vary**. A setting can use multiple positions, and a changing byte can be an automatically calculated value. Equal comparison regions do not imply identical whole files.
+Across 208 archived files there are **191 distinct comparison regions and 318 byte positions that vary**. A setting can use multiple positions, and a changing byte can be an automatically calculated value. Equal comparison regions do not imply identical whole files.
 
 The Save check uses a scratch buffer with the Sony timestamp check, settings checksum and all 256 trailer checks. Unmapped and unknown values do not establish camera behavior. A separate digest comparison covers local record integrity. The scratch buffer is discarded. A write uses the target slot and verifies its checksums independently.
 
@@ -12,9 +12,29 @@ The Save check uses a scratch buffer with the Sony timestamp check, settings che
 
 [Sony’s ILCE-7M3 specifications](https://www.sony.com/electronics/support/e-mount-body-ilce-7-series/ilce-7m3/specifications) list 29 positions from A7 to B7 and 57 from G7 to M7. Counting the center gives 0.5 Amber/Blue steps and 0.25 Green/Magenta steps. In the editor positive values mean Amber or Magenta, negative values Blue or Green.
 
-Each of 15 presets stores two shifts. The Amber/Blue pairs start at `0x0199` and Green/Magenta at `0x01B7`, with a two-byte stride. In 204 original files all 6,120 pairs contain a signed whole value followed by 1. The viewer and local Save preview tentatively interpret a second byte of 2 or 4 as a divisor. Unknown or off-grid readings stay unspecified. Earlier synthetic fixtures used a zero second byte, accepted only with their training marker.
+The camera stores a signed whole byte and a separate little-endian signed 16-bit remainder in thousandths. Add the two terms. For B1.5, the whole byte is `FF` (−1) and the remainder is `0C FE` (−500). G0.25 has a zero whole byte and `06 FF` (−250). A change to an integer must clear its remainder. Preserve the adjacent bytes. The 1 preceding each whole byte and 2 preceding each remainder are consistent with size markers. Their role is inferred. The earlier divisor hypothesis was incorrect.
 
-No fractional capture has confirmed this layout. The simulation leaves unverified fractions and magnitudes above 3 for manual adjustment. The Save checksum verifies a temporary encoding, without establishing camera compatibility.
+For zero-based storage position `i` use `0x0199 + 2i` and `0x01B7 + 2i` for whole steps, `0x04C7 + 3i` and `0x04F4 + 3i` for the first bytes of the remainders. Menu order differs from storage order. The two data bytes of each remainder sit outside the settings check at `0x0035` and inside the trailer coverage.
+
+| Preset | A/B whole | A/B fraction | G/M whole | G/M fraction | Fraction locations |
+|---|---|---|---|---|---|
+| Auto | `0x0199` | `0x04C7` | `0x01B7` | `0x04F4` | Confirmed |
+| Daylight | `0x019B` | `0x04CA` | `0x01B9` | `0x04F7` | Inferred |
+| Cloudy | `0x019D` | `0x04CD` | `0x01BB` | `0x04FA` | Confirmed |
+| Shade | `0x019F` | `0x04D0` | `0x01BD` | `0x04FD` | Inferred |
+| Fluorescent Warm White | `0x01A1` | `0x04D3` | `0x01BF` | `0x0500` | Inferred |
+| Fluorescent Cool White | `0x01A3` | `0x04D6` | `0x01C1` | `0x0503` | Inferred |
+| Fluorescent Day White | `0x01A5` | `0x04D9` | `0x01C3` | `0x0506` | Inferred |
+| Fluorescent Daylight | `0x01A7` | `0x04DC` | `0x01C5` | `0x0509` | Inferred |
+| Incandescent | `0x01A9` | `0x04DF` | `0x01C7` | `0x050C` | Inferred |
+| Flash | `0x01AB` | `0x04E2` | `0x01C9` | `0x050F` | Inferred |
+| Underwater Auto | `0x01AD` | `0x04E5` | `0x01CB` | `0x0512` | Inferred |
+| Custom 1 | `0x01AF` | `0x04E8` | `0x01CD` | `0x0515` | Inferred |
+| Custom 2 | `0x01B1` | `0x04EB` | `0x01CF` | `0x0518` | Inferred |
+| Custom 3 | `0x01B3` | `0x04EE` | `0x01D1` | `0x051B` | Inferred |
+| C.Temp./Filter | `0x01B5` | `0x04F1` | `0x01D3` | `0x051E` | Inferred |
+
+Round 52 verified Auto A0.5, B1.5, G0.25 and M0.75 plus inactive Cloudy A2.5 and G1.5. All three recall tests passed. Other fractions are available to edit and save locally. Simulated transfers retain unverified fractional settings for manual review. The original M1, M3 and M4 now read Auto A3/G0.5. That historical G0.5 reading is inferred from the newly verified location.
 
 ## Field reference
 
@@ -26,7 +46,7 @@ No fractional capture has confirmed this layout. The simulation leaves unverifie
 | Aperture | `0x014A–014B` | Little-endian unsigned 16-bit value divided by 100. 280, 400, 560 give f/2.8, f/4, f/5.6 | Tested, originals and Rounds 1–4 |
 | Shutter time | `0x014C–014D`, `0x014E–014F` | Two little-endian unsigned 16-bit integers, numerator divided by denominator in seconds | Storage tested including 30/1 and 1/2 in Round 4. Edited recall unresolved in Round 51 |
 | ISO | `0x0191` | 0 Auto, 11 ISO 100, 17 ISO 400, 23 ISO 1600, 29 ISO 6400 | Tested, Rounds 1–5 |
-| Auto ISO maximum | `0x0279` | 29 for 6400, 35 for 25600. Code 32 likely 12800 | Tested except 32, Round 3 |
+| Auto ISO maximum | `0x0279` | 29 for 6400, 35 for 25600. Code 32 likely 12800 and 33 likely 16000 | 29 and 35 tested in Round 3. Code 33 observed in Round 52, display unconfirmed |
 | Auto ISO minimum | `0x027B` | 11 for 100, 17 for 400 | Tested, Round 3 |
 | ISO AUTO Min. SS | `0x049B` | 7 for 1/125 s, 10 for 1/1000 s. Code 6 likely 1/60 s | Tested except 6, Round 3 |
 | Focus mode | `0x02D2` | 2 AF-S, 4 AF-A, 3 AF-C, 6 DMF | Tested, Round 5 |
@@ -34,10 +54,10 @@ No fractional capture has confirmed this layout. The simulation leaves unverifie
 | Drive | `0x018D` | 0 Single, 1 observed with Continuous Hi | Tested, Round 2. Other burst rates unresolved |
 | White balance mode | `0x0197` | 1 Auto, 2 Daylight, 3 Cloudy, 4 Shade, 5 Fluor. Cool White, 6 Fluor. Day White, 7 Fluor. Daylight, 8 Fluor. Warm White, 9 Incandescent, 10 Flash, 11 Custom 1, 12 Custom 2, 13 Custom 3, 14 C.Temp./Filter, 18 Underwater Auto | Tested, Rounds 2, 6, 11, 20, 21, 24 and 25 |
 | Priority Set in AWB | `0x05CE` | 1 Standard, 2 Ambience, 3 White | Round 26. Stored when another WB preset is selected. Camera recall outcome unreported |
-| Preset shifts | `0x0199–0x01D4` | See updated Round 22 table | Fourteen non-Kelvin presets tested, including Day White with partial isolation |
+| Preset shifts | `0x0199–0x01D3` plus fractional fields above | Whole steps every two bytes | Fourteen non-Kelvin presets tested, including Day White with partial isolation |
 | Manual Kelvin | `0x01D5` | Byte × 100 K, selected when WB is 14 | Tested 3200, 4000, 4500, 5000, 5500, 6000, 7000 and 7500 K in Rounds 11 and 13. Other temperatures inferred |
-| Kelvin Amber–Blue | `0x01B5–0x01B6` | 0 centered, +1…+3 amber, −1…−3 blue | Tested in Kelvin mode, Rounds 11–13 |
-| Kelvin Green–Magenta | `0x01D3–0x01D4` | 0 centered, −1…−3 green, +1…+3 magenta | Tested in Kelvin mode, Rounds 11–13 |
+| Kelvin Amber–Blue | `0x01B5` | 0 centered, +1…+3 amber, −1…−3 blue | Tested in Kelvin mode, Rounds 11–13 |
+| Kelvin Green–Magenta | `0x01D3` | 0 centered, −1…−3 green, +1…+3 magenta | Tested in Kelvin mode, Rounds 11–13 |
 | Other temperature readings | `0x0709`, `0x070F`, `0x0715` | Three little-endian 16-bit readings of 3800 or 3200 K | Original values confirmed by user. Role of each copy unknown |
 | Metering | `0x01D9` | 1 Multi, 3 Center | Pattern, Round 1 |
 | Still file format | `0x0200` | 0 JPEG, 1 RAW, 2 RAW+JPEG | Tested in Rounds 28–29 |

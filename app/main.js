@@ -346,7 +346,7 @@ function home(){
       return params||labelsDiffer?'<tr class="subbank"><th>PP'+b+'</th>'+each(slots,n=>'<td>'+(ds[n]?btn('rename:'+n+':'+b,esc(ppTitle(b,packageOf(ds[n]),states[n-1],true))+' ✎','link'):'—')+'</td>')+'</tr>'+params:'';
     });
     if(query&&!contents)return '';
-    if(wbExpanded&&!extended)contents='<tr class="wbNote"><th>Stored presets</th><td colspan="4">Edit any preset without changing the active white balance. Amber / Blue steps by 0.5 and Green / Magenta by 0.25. Fractional shifts are saved locally and require manual camera adjustment.</td></tr>'+contents;
+    if(wbExpanded&&!extended)contents='<tr class="wbNote"><th>Stored presets</th><td colspan="4">Edit any preset without changing the active white balance. Amber / Blue steps by 0.5 and Green / Magenta by 0.25. All shifts save locally. Simulated writes use camera-tested values only.</td></tr>'+contents;
     if(!extended)return `<tr id="band${i}" tabindex="-1" class="band"><th colspan="5"><div>${fixed?'<b>Picture Profile</b>':btn('expand:'+i,(open?'⌄':'›')+' &nbsp; '+name,'quiet')}</div></th></tr>${contents}`;
     const count=hidden.length?btn('reveal:'+i,hidden.length+' hidden difference'+(hidden.length===1?'':'s'),'link'):'';
     return `<tr id="band${i}" tabindex="-1" class="band"><th colspan="5"><div>${btn('expand:'+i,(open?'⌄':'›')+' &nbsp; '+name,'quiet')}${count}${i===4?btn('advanced','Compare banks','link',!active)+btn('openPackages','Package editor ↗','link'):''}${btn('copyPart:'+i,'Copy section','quiet',filled.length<2)}</div></th></tr>${contents}`;
@@ -354,7 +354,7 @@ function home(){
   const advanced=expanded.size===sections.length;
   const warnings=each(filled,n=>{
     const s=states[n-1],errors=C.conflicts(s);
-    return errors.length?warn('M'+n+' · '+errors.join(' · '))+(s.iso===0&&s.low>s.high?btn('jumpField:'+n+':low','Edit M'+n+' ISO limits'):'')+(C.jpegNeeded(s)&&s.format!==0?btn('exception:'+n,'Review temporary JPEG only · M'+n):''):'';
+    return errors.length?warn('M'+n+' · '+errors.join(' · '))+(s.iso===0&&s.low!=null&&s.high!=null&&s.low>s.high?btn('jumpField:'+n+':low','Edit M'+n+' ISO limits'):'')+(C.jpegNeeded(s)&&s.format!==0?btn('exception:'+n,'Review temporary JPEG only · M'+n):''):'';
   });
   if(!extended)return heading('Memory Manager',demo?'Exploring examples · '+btn('workspace','Switch to my workspace','link'):'Choose a profile or start a new one. Changes stay on this computer.',
     '<div class="switch">'+btn('basic','Basic',!expanded.size?'on':'')+btn('advancedAll','Advanced',advanced?'on':'')+'</div>')+
@@ -1267,8 +1267,8 @@ async function readColumn(n){
     if(source){if(x.transfers)delete x.transfers[n]}
     else (x.transfers??={})[n]={kind:'read',file:x.card[n],actual};
   });
-  const unverified=Object.values(C.fields).some(f=>f.wb&&bytes[f.offset+1]!==1);
-  if(source&&unverified)return dialog('M'+n+' · Check white balance','Fractional encodings are provisional. Verify the shifts on camera. Unknown values stay unspecified.');
+  const unverified=Object.values(C.fields).some(f=>f.wb&&!Number.isInteger(actual[f.key])&&!C.testedShift(f.offset,actual[f.key]));
+  if(source&&unverified)return dialog('M'+n+' · Check white balance','Check inferred shifts on the camera. Unknown values stay unspecified.');
   toast('M'+n+' · '+(next.local?'No unique match. Save profile to name it.':'Matched '+rev(next).name));
 }
 function transferColumn(n,write){
