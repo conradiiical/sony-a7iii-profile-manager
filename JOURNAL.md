@@ -271,3 +271,11 @@ The separate test harness wrote one generated M4 in a temporary computer folder,
 On the first disposable card, the reader saw `PRIVATE` and the browser returned `private`. The selection failed before any slot was read. A diagnostic build recorded the native handles and verified that every child directory and DAT name retained its expected spelling. Both exported snapshots matched the independent copies. The M4 preview changed one white balance value and its checksums. The before and after inventories matched.
 
 The manager now accepts the two observed root spellings on the read path only. We kept exact child and file checks and added browser coverage for lowercase selection. Physical writes remain disabled.
+
+## 29 December 2026 · One memory file, two permissions
+
+We picked M4 twice on the disposable card. Chrome confirmed the two handles referred to the same entry. After approval, only the independently selected file had edit permission. Resolving M4 from the folder still required a prompt. No write stream was opened on the card.
+
+The experimental writer now keeps the selected handle for one operation. The test checks it against a fresh lookup at each step, then compares both views after closing. Restore requires a fresh selection and a new backup. These operations run on test doubles and temporary files only.
+
+For reading, the manager can now follow the remaining Sony path from the card or any of the four folders. This lets someone who opens SETTING by mistake continue without starting over. We recommend PRIVATE for narrower access and keep the full path requirement for the experimental writer.

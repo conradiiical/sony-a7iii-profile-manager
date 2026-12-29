@@ -11,12 +11,14 @@ async function resolveFour(root){
   const entries=[];
   for(const [index,name] of path.entries()){
     if(index)dir=await dir.getDirectoryHandle(name,{create:false});
-    check(dir.kind==='directory'&&dir.name===name,'Wrong directory');
+    check(dir.kind==='directory'&&(dir.name===name||(!index&&dir.name==='private')),'Wrong directory');
     check(await dir.queryPermission(access)==='prompt','Unqualified directory permissions');
   }
   for(const n of slots){
     const f=await dir.getFileHandle(filename(n),{create:false});
     check(f.kind==='file'&&f.name===filename(n),'Wrong file');
+    // In the observed permission test only the separately picked file has a grant.
+    check(await f.queryPermission(access)==='prompt','Unexpected folder-derived file permission');
     for(const other of entries)check(!await f.isSameEntry(other),'Duplicate handle');
     entries.push(f);
   }
@@ -56,12 +58,8 @@ async function conclude(w,store,outcome){
 async function qualificationHarness(root,pick,observer){
   check(typeof window==='undefined'&&typeof process!=='undefined'&&process.release.name==='node'&&
     root?.constructor===Object&&observer?.synthetic===true,'Disposable test doubles only');
-  const handles=await resolveFour(root),approvals=new WeakMap();
+  const handles=await resolveFour(root),approvals=new WeakMap(),used=new WeakSet();
   let busy=false;
-  async function narrow(grants){
-    for(const n of slots)if(!grants.has(n))
-      check(await handles[n-1].queryPermission(access)==='prompt','Unexpected existing permission');
-  }
   async function guard(){
     check(await observer.exclusive()===true&&await observer.offDevice()===true&&
       await observer.fileScope()===true&&await observer.sentinels()===true,'Environment unqualified');
@@ -80,11 +78,11 @@ async function qualificationHarness(root,pick,observer){
   }};
   async function prepare(w,store,targets,options){
     await guard();
-    await narrow(new Set(targets));
+    await resolve();
     const plan=await Card.review(w,store,reader,targets,options);
     if(plan.backup){
       await guard();
-      await narrow(new Set(plan.changed));
+      await resolve();
       check(await observer.verifiedCopy(plan.backup,copy(plan.files))===true,'Independent backup required');
       approvals.set(plan,await digest(plan));
     }
@@ -93,42 +91,39 @@ async function qualificationHarness(root,pick,observer){
   async function installOne(n,output,w,store,expected,plan){
     const validateScope=async()=>{
       await guard();
-      await narrow(new Set(plan.changed));
+      await resolve();
       check(await observer.verifiedCopy(plan.backup,copy(plan.files))===true,'Backup no longer available');
     };
-    const target=async()=>{
-      const f=(await resolve())[n-1];
-      check(await f.queryPermission(access)==='granted','File permission changed');
-      return f;
-    };
-    const recheck=async()=>{
-      await validateScope();
-      await Card.current(w,store,reader,expected);
-      const f=await target();
-      check(equal(await bytes(f,n),unpack(expected[n])),'Target bytes changed');
-      return f;
-    };
+    // Retain only this operation's picker handle. Resolving the same entry through
+    // PRIVATE on macOS does not transfer its permission to the directory handle.
     await validateScope();
     const selected=await pick(n);
-    check(selected?.constructor===Object&&selected.kind==='file'&&selected.name===filename(n)&&
-      await handles[n-1].isSameEntry(selected),'File selection mismatch');
-    await validateScope();
-    await Card.current(w,store,reader,expected);
+    check(selected?.constructor===Object&&!handles.includes(selected)&&!used.has(selected),'Fresh file selection required');
+    used.add(selected);
+    const recheck=async(permission,planned)=>{
+      await validateScope();
+      await Card.current(w,store,reader,expected);
+      const resolved=(await resolve())[n-1];
+      check(selected!==resolved&&selected.kind==='file'&&selected.name===filename(n)&&
+        await resolved.isSameEntry(selected),'File selection mismatch');
+      check(equal(await bytes(selected,n),unpack(planned))&&
+        equal(await bytes(resolved,n),unpack(planned)),'Target bytes changed');
+      check(await selected.queryPermission(access)===permission,'File permission changed');
+    };
+    await recheck('prompt',expected[n]);
     check(await selected.requestPermission(access)==='granted','Permission denied');
+    await recheck('granted',expected[n]);
     await record(w,store,r=>r.status[n]='Attempted · unverified');
-    const file=await recheck();
-    const writer=await file.createWritable({keepExistingData:true,mode:'exclusive'});
+    await recheck('granted',expected[n]);
+    const writer=await selected.createWritable({keepExistingData:true,mode:'exclusive'});
     try{
-      await recheck();
+      await recheck('granted',expected[n]);
       await writer.write(unpack(output));
-      await recheck();
+      await recheck('granted',expected[n]);
       await writer.close();
     }catch(e){try{await writer.abort()}catch{}throw e}
-    const actual=await reader.read(n);
-    check(pack(actual)===output,'Readback mismatch at M'+n);
     expected[n]=output;
-    await validateScope();
-    await Card.current(w,store,reader,expected);
+    await recheck('granted',output);
     await record(w,store,r=>r.status[n]='Readback verified');
   }
   async function run(w,store,plan,confirmed){

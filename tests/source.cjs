@@ -29,7 +29,7 @@ function card(){
     isSameEntry(other){return this===other},
     getFile(){return {name:this.name,size:this.bytes.length,arrayBuffer:()=>this.bytes.slice().buffer}}
   }));
-  const dirs=M.path.map((name,i)=>({kind:'directory',name,
+  const dirs=M.path.map((name,i)=>({kind:'directory',name,queryPermission:()=> 'prompt',
     getDirectoryHandle(k,opts){assert.equal(k,M.path[i+1]);assert.deepEqual(opts,{create:false});seen.push(k);return dirs[i+1]},
     getFileHandle(k,opts){
       assert.equal(i,3);assert.deepEqual(opts,{create:false});seen.push(k);
@@ -59,8 +59,39 @@ function card(){
     await assert.rejects(connect(t.dirs[0]),/Expected/);
     assert.deepEqual(t.seen,M.path.slice(1,i+1));
   }
-  for(const name of ['DCIM','Private','private/','private ','private-copy','prıvate','7M3N','root']){
+  for(const name of ['DCIM','dcim','100MSDCF','AVCHD','M4ROOT','private/','..','']){
     const t=card();t.dirs[0].name=name;await assert.rejects(connect(t.dirs[0]));assert.deepEqual(t.seen,[]);
+  }
+  for(const i of [0,1,2,3]){
+    for(const lower of [false,true]){
+      const t=card(),root=t.dirs[i];if(lower)root.name=root.name.toLowerCase();
+      const connected=await connect(root);
+      assert.equal(connected.location,M.path.slice(i).join('/'));
+      assert.deepEqual(t.seen,[...M.path.slice(i+1),...M.slots.map(M.filename)]);
+      await connected.read(4);
+      root.queryPermission=()=> 'granted';
+      await assert.rejects(connected.read(4),/existing write/);
+    }
+  }
+  for(const name of ['Untitled','FAMILY SD','α7']){
+    const t=card(),requests=[];
+    const volume={name,kind:'directory',queryPermission:()=> 'prompt',resolve:d=>d===t.dirs[3]?M.path:null,
+      getDirectoryHandle(k,o){requests.push(k);assert.deepEqual(o,{create:false});return t.dirs[0]}};
+    const connected=await connect(volume);
+    assert.equal(connected.location,[name,...M.path].join('/'));
+    assert.deepEqual(requests,['PRIVATE']);
+    assert.equal(await connected.overlaps(t.dirs[3]),true);
+    assert.equal(await connected.overlaps({resolve:()=>null}),false);
+    await connected.read(4);
+    assert.deepEqual(requests,['PRIVATE','PRIVATE']);
+    t.dirs[3]={...t.dirs[3],isSameEntry:()=>false};
+    await assert.rejects(connected.read(4),/Folder changed/);
+  }
+  for(const name of ['Private','private-copy','ROOT','Pictures']){
+    const requested=[];
+    await assert.rejects(connect({kind:'directory',name,queryPermission:()=> 'prompt',
+      getDirectoryHandle(k,o){requested.push(k);assert.equal(o.create,false);throw Error('Missing PRIVATE')}}),/Missing PRIVATE/);
+    assert.deepEqual(requested,['PRIVATE']);
   }
   for(const corrupt of [
     f=>f[1].bytes[53]++,f=>f[1].bytes[4096]++,f=>f[1].name='campro02.dat',f=>f[1].bytes=C.synthetic(3),

@@ -6,7 +6,7 @@ The optional automatic backup is a portable workspace JSON file stored separatel
 
 Bank checks apply to the active PP and any additional banks selected for review. Unselected PP values remain byte-identical at the destination. Package validation still covers all ten banks. Across 229 local files, 195 dormant PP9 warnings no longer block unrelated reviews. Four files retain independent review blockers. No new byte mappings or camera qualifications are implied.
 
-The read-only picker accepts `PRIVATE` or the observed `private` root. The nested path, DAT names and embedded filenames retain exact case checks. This affects folder recognition only.
+Read-only discovery can start at a volume or a selected segment of `PRIVATE/SONY/SETTING/7M3N`. The selected segment also accepts lowercase. All requested descendant names and both external and embedded filenames remain exact. This changes no offsets. The M4 trial compares a centered Auto white balance against A3 at `0x0199`, allowing the settings check at `0x0035` and the affected trailer words to change.
 
 All offsets are zero-based hexadecimal from the beginning of the file. Values are decimal unless marked otherwise. We compare the region `0x0036–0x0FFF` inclusive to separate changes in shooting settings from changes elsewhere. This is a working comparison boundary. The first 54 bytes include the model, camera time, a `1.0` label, file name and varying bytes. The final 512 bytes at `0x1000–0x11FF` are reproducible additive checksums (see the [layout guide](FORMAT.md)). Preserve the complete file. The label alone does not establish firmware version.
 

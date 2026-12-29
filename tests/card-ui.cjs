@@ -36,7 +36,7 @@ const preview=require('../tools/preview.cjs');
             return {name:this.name,size:bytes.length,arrayBuffer:()=>Uint8Array.from(bytes).buffer};
           }}));
         const dirs=[mode==='normal'?'private':'PRIVATE','SONY','SETTING','7M3N'].map((name,i)=>({kind:'directory',name,
-          requestPermission:deny,entries:deny,removeEntry:deny,resolve:async()=>null,
+          queryPermission:()=> 'prompt',requestPermission:deny,entries:deny,removeEntry:deny,resolve:async()=>null,
           getDirectoryHandle(k,o){if(o.create!==false||k!==dirs[i+1].name)return deny();return dirs[i+1]},
           getFileHandle(k,o){
             const file=entries.find(f=>f.name===k);
@@ -44,13 +44,27 @@ const preview=require('../tools/preview.cjs');
             if(mode==='partial'&&k==='CAMPRO02.DAT')throw new DOMException('Missing','NotFoundError');
             return file;
           }}));
-        return dirs[0];
+        if(mode==='root')return {name:'Untitled',kind:'directory',queryPermission:()=> 'prompt',
+          getDirectoryHandle(k,o){if(k!=='PRIVATE'||o.create!==false)return deny();return dirs[0]},
+          entries:deny,requestPermission:deny};
+        if(mode==='media')return {name:'DCIM',kind:'directory',getDirectoryHandle:deny};
+        return dirs.find(d=>d.name===mode)||dirs[0];
       };
     },{files,training:M.slots.map(n=>[...C.synthetic(n)])});
     await p.goto(url);await check(/Offline ready/);await ctx.setOffline(true);
     await check(/No card selected/);await check(/0 of 4 assigned/);
     assert.equal(await p.locator('[data-a="workspace"],[data-a^="writeColumn"]').count(),0);
     await act('readColumn:4');await check(/0 of 4 assigned/);
+    for(const start of ['root','SONY','SETTING','7M3N']){
+      await mode(start);await act('pickSource');await check(/Four memories verified/);
+      const path='Untitled/PRIVATE/SONY/SETTING/7M3N';
+      assert.equal(await p.innerText('.location'),start==='root'?path:path.slice(path.indexOf(start)));
+      await act('readColumn:1');
+      if(await button('skipSave:1:Read').isVisible())await act('skipSave:1:Read');
+      await p.waitForFunction(()=>document.querySelector('[data-a="readColumn:1"]')?.innerText.trim()==='Loaded');
+      await act('dropSource');await check(/No card selected/);
+    }
+    await mode('media');await act('pickSource');await check(/Choose the card or a folder/);await act('close');
     await mode('training');await act('pickSource');await check(/Training data cannot/);await act('close');
     await mode('partial');await act('pickSource');await check(/M2 · Missing file/);await act('close');
     await act('page:backups');assert.ok(await button('cardBackup').isDisabled());

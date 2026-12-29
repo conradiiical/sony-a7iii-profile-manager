@@ -2,17 +2,33 @@
 // A session can read only the four fixed names. Never enumerate a directory or create an entry.
 const {path,slots,filename,check,validate,original,digest}=require('./media');
 
+// The picker may lowercase the selected folder. Only request canonical descendants.
+// A path starting below PRIVATE cannot establish the names of its ancestors.
+const media=/^(DCIM|MISC|MP_ROOT|AVCHD|BDMV|M4ROOT|AVF_INFO|[0-9]{3}[A-Z0-9_]{5}|CAMPRO.*)$/i;
+async function readOnly(dir){
+  check(dir.kind==='directory'&&['prompt','denied'].includes(await dir.queryPermission({mode:'readwrite'})),
+    'Choose a folder without existing write access. Check site permissions in Chrome.');
+}
 async function connect(root){
-  let dir=root;
-  // Chrome on macOS returned lowercase for the selected root on an ExFAT card.
-  // Only the read-only picker accepts this alias. Keep all descendant checks exact.
-  check(dir?.kind==='directory'&&(dir.name===path[0]||dir.name==='private'),'Select the PRIVATE folder on the card.');
-  for(const name of path.slice(1)){
-    dir=await dir.getDirectoryHandle(name,{create:false});
-    check(dir.kind==='directory'&&dir.name===name,'Expected '+path.join('/'));
+  check(root?.kind==='directory'&&typeof root.name==='string'&&root.name.trim()&&
+    !media.test(root.name.trim())&&!/[\/\x00-\x1f]/.test(root.name)&&!['.','..'].includes(root.name),
+    'Choose the card or a folder on the PRIVATE memory path.');
+  const start=path.findIndex(k=>root.name===k||root.name===k.toLowerCase());
+  const location=start<0?[root.name,...path].join('/') : path.slice(start).join('/');
+  const remaining=path.slice(start+1);
+  async function descend(){
+    let dir=root;
+    await readOnly(dir);
+    for(const name of remaining){
+      dir=await dir.getDirectoryHandle(name,{create:false});
+      check(dir.kind==='directory'&&dir.name===name,'Expected '+path.join('/'));
+      await readOnly(dir);
+    }
+    return dir;
   }
+  const originalDir=await descend();
   const entries={},errors={};
-  async function load(n){
+  async function load(n,dir){
     const name=filename(n);
     const handle=await dir.getFileHandle(name,{create:false});
     check(handle.kind==='file'&&handle.name===name,'Unexpected entry');
@@ -26,20 +42,22 @@ async function connect(root){
   }
   for(const n of slots){
     try{
-      const {handle,hash}=await load(n);
+      const {handle,hash}=await load(n,originalDir);
       for(const entry of Object.values(entries))check(!await handle.isSameEntry(entry.handle),'Duplicate file');
       entries[n]={handle,hash};
     }catch(e){
       errors[n]=e.name==='NotFoundError'?'Missing file':e.name==='NotAllowedError'?'Read permission denied':e.message||'Unreadable file';
     }
   }
-  return {errors,loaded:{},async overlaps(dir){
-    // Never grant backup access inside or above the connected PRIVATE tree.
+  return {location,errors,loaded:{},async overlaps(dir){
+    // Never grant backup access inside or above the whole selected tree.
     return await root.resolve(dir)!==null||await dir.resolve(root)!==null;
   },async read(n){
-    check(entries[n]&&!errors[n],'Select PRIVATE again to check this slot.');
-    const {handle,bytes,hash}=await load(n);
-    check(await handle.isSameEntry(entries[n].handle)&&hash===entries[n].hash,'File changed. Select PRIVATE again.');
+    check(entries[n]&&!errors[n],'Reconnect the card to check this slot.');
+    const dir=await descend();
+    check(dir===originalDir||await dir.isSameEntry(originalDir),'Folder changed. Reconnect the card.');
+    const {handle,bytes,hash}=await load(n,dir);
+    check(await handle.isSameEntry(entries[n].handle)&&hash===entries[n].hash,'File changed. Reconnect the card.');
     return bytes;
   }};
 }

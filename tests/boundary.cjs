@@ -15,7 +15,7 @@ function tree(){
   const events=[],files=[],dirs=[],flags={};
   const fake=n=>({
     kind:'file',name:filename(n),bytes:sample(n),permission:'prompt',
-    isSameEntry(other){return other===this},
+    isSameEntry(other){return other===this||other?.entry===this},
     getFile(){
       const b=this.bytes.slice();
       return {name:this.name,size:b.length,arrayBuffer:()=>b.buffer};
@@ -42,13 +42,23 @@ function tree(){
       };
     }
   });
-  files.push(...slots.map(fake));
+  function picker(n){
+    const entry=files[n-1];
+    return {...fake(n),entry,
+      get bytes(){return flags.override||entry.bytes},
+      set bytes(value){entry.bytes=value}
+    };
+  }
+  files.push(...slots.map(n=>({...fake(n),
+    requestPermission(){throw Error('Directory-derived permission request')},
+    createWritable(){throw Error('Directory-derived write')}
+  })));
   dirs.push(...M.path.map((name,i)=>({kind:'directory',name,permission:'prompt',
     queryPermission(){return this.permission},
     getDirectoryHandle(k,o){assert.equal(k,M.path[i+1]);assert.deepEqual(o,{create:false});return dirs[i+1]},
     getFileHandle(k,o){assert.equal(i,3);assert.deepEqual(o,{create:false});return files[slots.map(filename).indexOf(k)]}
   })));
-  return {dirs,files,events,flags,fake};
+  return {dirs,files,events,flags,fake,picker};
 }
 async function setup(){
   const t=tree(),w=L.workspace(),before={};
@@ -67,7 +77,7 @@ async function setup(){
   await store.commit(w);
   const observer={synthetic:true,exclusive:()=>true,offDevice:()=>true,fileScope:()=>true,sentinels:()=>true,
     async verifiedCopy(id,files){await Card.originalBackup(await store.read(),id,files);return true}};
-  const fresh=()=>qualificationHarness(t.dirs[0],n=>t.flags.other||t.files[n-1],observer);
+  const fresh=()=>qualificationHarness(t.dirs[0],n=>t.flags.other||t.picker(n),observer);
   const h=await fresh();
   return {...t,w,before,store,observer,h,fresh};
 }
@@ -75,7 +85,7 @@ async function setup(){
   assert.throws(physicalReader);
   await assert.rejects(qualificationHarness(tree().dirs[0],null,{}));
   for(const mutate of [
-    t=>t.dirs[0].name='DCIM',t=>t.dirs[2].name='setting',t=>t.dirs[3].permission='granted',
+    t=>t.dirs[0].name='DCIM',t=>t.dirs[0].name='Untitled',t=>t.dirs[0].name='SONY',t=>t.dirs[2].name='setting',t=>t.dirs[3].permission='granted',
     t=>t.files[0].permission='granted',t=>t.files.pop(),t=>t.files[3].name='campro04.dat',t=>t.files[1].kind='directory',
     t=>t.files[1].isSameEntry=()=>true,t=>t.files[2].bytes=sample(1),t=>t.files[0].bytes[51]++,
     t=>t.files[0].bytes=new Uint8Array(4608).fill(255),t=>t.files[2].bytes=C.synthetic(3),
@@ -133,8 +143,40 @@ async function setup(){
       await assert.rejects(h.acknowledge(v,store,rec,true));
     }
   }
+  for(const fault of ['picker lost','changed selected','changed during permission','prior grant','root broadened','sibling broadened','mirror grant','overwritten after close','picker lost before close','cancel picker']){
+    const t=await setup(),{w,h,store,flags,files,dirs,events}=t;
+    const review=await h.prepare(w,store,[4]);
+    const chosen=flags.other=t.picker(4);
+    const altered=sample(4);altered[409]=2;seal(altered);
+    if(fault==='prior grant')chosen.permission='granted';
+    if(fault==='cancel picker')flags.other={};
+    if(fault==='changed selected')flags.override=altered;
+    if(fault==='changed during permission')flags.onGrant=()=>flags.override=altered;
+    if(fault==='picker lost')flags.onGrant=()=>chosen.entry=t.fake(4);
+    if(fault==='root broadened')flags.onGrant=()=>dirs[0].permission='granted';
+    if(fault==='sibling broadened')flags.onGrant=()=>files[0].permission='granted';
+    if(fault==='mirror grant')flags.onGrant=()=>files[3].permission='granted';
+    if(fault==='overwritten after close')flags.afterClose=()=>flags.override=altered;
+    if(fault==='picker lost before close')flags.onWrite=()=>chosen.permission='prompt';
+    await assert.rejects(h.run(w,store,review,true),undefined,fault);
+    if(['prior grant','cancel picker','changed selected'].includes(fault))assert.deepEqual(events,[],fault);
+    if(fault==='overwritten after close')assert.equal(w.cardOperation.status[4],'Attempted · unverified');
+    else if(fault==='picker lost before close')assert.deepEqual(events,['permit 4','open 4','stage 4','abort 4']);
+    else assert.ok(!events.includes('open 4'),fault);
+  }
+  {
+    const {h,w,store,flags,picker,events}=await setup();
+    const first=await h.prepare(w,store,[4]);
+    flags.other=picker(4);
+    await h.run(w,store,first,true);
+    const restore=await h.prepare(w,store,[4],{restore:first.backup});
+    flags.other.permission='prompt';
+    await assert.rejects(h.run(w,store,restore,true),/Fresh file selection/);
+    assert.deepEqual(events,['permit 4','open 4','stage 4','close 4']);
+  }
   for(let mask=1;mask<16;mask++){
-    const {h,w,store,events,files,before}=await setup();
+    const {h,w,store,events,files,dirs,before}=await setup();
+    if(mask%2===0)dirs[0].name='private';
     const ns=slots.filter(n=>mask&1<<(n-1));
     const p=await h.prepare(w,store,ns);
     await Card.originalBackup(w,p.backup,before);
@@ -148,7 +190,11 @@ async function setup(){
     const restore=await h.prepare(w,store,ns,{restore:p.backup});
     assert.notEqual(restore.backup,p.backup);
     await h.run(w,store,restore,true);
-    for(const n of slots)assert.equal(pack(files[n-1].bytes),before[n]);
+    for(const n of slots){
+      assert.equal(pack(files[n-1].bytes),before[n]);
+      assert.equal(files[n-1].permission,'prompt');
+    }
+    assert.deepEqual(events,Array(2).fill(ns).flat().flatMap(n=>['permit ','open ','stage ','close '].map(k=>k+n)));
   }
   const {w,store,h,flags,fresh,events}=await setup();
   flags.afterClose=(_,n)=>{if(n===2)throw Error('connection lost')};

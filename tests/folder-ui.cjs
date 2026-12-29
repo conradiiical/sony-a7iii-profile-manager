@@ -26,7 +26,7 @@ const C=require('../app/settings'),M=require('../app/media');
           }
         }));
         const dirs=[selection==='wrong'?'DCIM':'PRIVATE','SONY','SETTING','7M3N'].map((name,i)=>({kind:'directory',name,
-          getDirectoryHandle:()=>dirs[i+1],
+          queryPermission:()=> 'prompt',getDirectoryHandle:()=>dirs[i+1],
           getFileHandle:key=>{
             if(key==='CAMPRO02.DAT'&&selection==='partial')throw new DOMException('Missing','NotFoundError');
             return handles.find(f=>f.name===key);

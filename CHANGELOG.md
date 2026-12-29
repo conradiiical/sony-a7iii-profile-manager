@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Let the read-only picker follow the known memory path from the card or any folder on that path. Show where the connection starts and reject known photo folders.
+- Model Chrome’s separate file permission in the excluded test writer. Verify both handles, require a new file selection for restore, and stop on permission loss or wider grants. Physical writes remain disabled.
+
 - Recognize the lowercase `private` root returned by Chrome on macOS for read-only card selection. Keep exact child names, checksums and slot checks.
 
 - Start with the personal workspace and no selected card. Isolate the simulator in a test-only build. Keep physical installation and rollback disabled.

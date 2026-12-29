@@ -43,7 +43,7 @@ const {qualificationHarness}=require('../app/candidate');
       }
     };
     const files=M.slots.map(n=>({
-      name:M.filename(n),kind:'file',permission:'prompt',isSameEntry(other){return other===this},
+      name:M.filename(n),kind:'file',permission:'prompt',isSameEntry(other){return other===this||other?.entry===this},
       async getFile(){
         const b=new Uint8Array(await fs.readFile(target(n)));
         return {name:this.name,size:b.length,arrayBuffer:()=>b.buffer};
@@ -66,7 +66,9 @@ const {qualificationHarness}=require('../app/candidate');
     const directories=M.path.map((name,i)=>({name,kind:'directory',queryPermission:()=>'prompt',
       getDirectoryHandle:k=>directories[i+1].name===k?directories[i+1]:null,
       getFileHandle:k=>files.find(f=>f.name===k)}));
-    const engine=await qualificationHarness(directories[0],n=>files[n-1],observer);
+    directories[0].name='private';
+    const pick=n=>({...files[n-1],entry:files[n-1]});
+    const engine=await qualificationHarness(directories[0],pick,observer);
     const review=await engine.prepare(w,store,[4]);
     assert.deepEqual(trace,[]);assert.deepEqual(review.plans[4].changes.filter(([i])=>i<4096).map(c=>c[0]),[53,409]);
     await engine.run(w,store,review,true);
@@ -75,6 +77,7 @@ const {qualificationHarness}=require('../app/candidate');
     assert.notEqual(rollback.backup,review.backup);
     await engine.run(w,store,rollback,true);
     for(const n of M.slots)assert.equal(M.pack(await fs.readFile(target(n))),before[n]);
+    assert.ok(files.every(f=>f.permission==='prompt'));
     assert.deepEqual(trace,['grant 4','commit 4','grant 4','commit 4']);
     assert.ok(await observer.sentinels());
     console.log('Disposable local files passed M4-only install, fresh backup, exact restore, independent archive readback and sentinel checks');

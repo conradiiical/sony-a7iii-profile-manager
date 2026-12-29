@@ -112,31 +112,31 @@ function heading(title,sub,actions=''){
   return `<div class="heading"><div><h1>${title}</h1><p>${sub}</p></div><div class="tools">${actions}</div></div>`;
 }
 function sourceBar(){
-  const path=M.path.join('/'),count=source?4-Object.keys(source.errors).length:0;
+  const path=esc(source?.location),count=source?4-Object.keys(source.errors).length:0;
   let empty='No card selected',disconnect='Disconnect folder';
   /* @lab */ empty='Simulated SD card';disconnect='Disconnect folder and return to simulation'; /* @end */
-  return '<div class="sourceBar">'+btn('pickSource',icon('sd')+'Select PRIVATE','pickSource',!!w.recovery,'Select PRIVATE folder')+
+  return '<div class="sourceBar">'+btn('pickSource',icon('sd')+'Select card','pickSource',!!w.recovery,'Select card or memory folder · Choose PRIVATE for narrower read access')+
     (source?'<span class="location" title="'+path+'">'+path+'</span><span class="readOnly">Read only'+(count<4?' · '+count+'/4':'')+'</span>'+
       btn('dropSource','×','quiet',false,disconnect):'<span class="simStatus">'+empty+'</span>')+'</div>';
 }
 async function pickSource(){
   check(!w.recovery,'Resolve the interrupted operation in the original workspace first.');
-  if(!window.showDirectoryPicker)return dialog('Folder access unavailable','Open this local app in desktop Chrome and choose the PRIVATE folder on the SD card.');
+  if(!window.showDirectoryPicker)return dialog('Folder access unavailable','Open this local app in desktop Chrome and choose your SD card or its PRIVATE folder.');
   try{
     const dir=await window.showDirectoryPicker({mode:'read',id:'sony-private'});
     const selected=await Source.connect(dir);
-    if(folder?.state.link)check(!await selected.overlaps(folder.state.link.dir),'Disconnect the overlapping backup folder before selecting PRIVATE.');
+    if(folder?.state.link)check(!await selected.overlaps(folder.state.link.dir),'Disconnect the overlapping backup folder before selecting this source.');
     source=selected;live=false;draw();
     const failed=Object.entries(source.errors);
     if(failed.length)return dialog('Read-only folder · '+(4-failed.length)+' of 4 available',
       each(failed,([n,error])=>warn('M'+n+' · '+error))+
       (failed.some(([,error])=>error==='Missing file')?'<p>Register missing slots using Camera Settings 1 → Memory on the camera.</p>':'')+
-      '<p>Select PRIVATE again after correcting the files. Other valid slots can still be read.</p>');
+      '<p>Reconnect the card after correcting the files. Other valid slots can still be read.</p>');
     toast('Four memories verified · Read only');
   }catch(e){
     if(e.name==='AbortError')return;
-    dialog('Could not open folder',warn(e.name==='NotFoundError'?'Expected PRIVATE/SONY/SETTING/7M3N.':e.message)+
-      '<p>Select the PRIVATE folder itself. Your previous source is unchanged.</p>');
+    dialog('Could not open folder',warn(e.name==='NotFoundError'?'Could not find the Sony memory folder.':e.message)+
+      '<p>Choose the SD card or a folder along PRIVATE → SONY → SETTING → 7M3N. If Chrome blocks the card itself, open PRIVATE instead. Your previous source is unchanged.</p>');
   }
 }
 function draw(focus){
@@ -1103,7 +1103,7 @@ function settings(){
   return heading('Settings','Workspace preferences stay on this computer.')+(extended?panel('Default Picture Profile names',
     '<p>Fallback labels for unpackaged profiles. Named packages and local copies retain their own labels.</p><div class="fields">'+each(C.banks,b=>label('PP'+b,input('name'+b,w.prefs.names[b-1],'data-name="'+b+'"')))+'</div>'):panel('Profile colors','<p>Select the circle beside a memory number or a package name in Picture Profiles. Package and shooting colors are independent. A saved profile keeps the same color everywhere you load it. Only the local workspace and its exports contain that color.</p>'))+
     folderPanel()+panel('Workspace',/* @lab */btn('workspace',demo?'Open personal workspace':'Open demo workspace')+/* @end */btn('export','Export workspace')+btn('import','Import archive')+
-      '<p>Choose PRIVATE to read a card. Keep portable exports on your computer, away from camera media.</p>');
+      '<p>Choose the SD card or its PRIVATE folder to read memories. Keep portable exports on your computer, away from camera media.</p>');
 }
 function registration(reason){
   return reason==='Missing file'?'<p>For a confirmed missing memory, safely eject, insert in the camera and choose Select Media. Set up stills, then MENU → Camera Settings 1 → Memory. Select only the missing M position, avoiding internal 1 and 2. Press the center wheel. Wait for saving to finish. Recheck all four memories before proceeding.</p>':'';
@@ -1114,7 +1114,7 @@ function help(){
       '<p>Basic shows only settings you can change in each memory. Blank cells keep the columns aligned. Choose Advanced in a section to see stored values. A blue + marks a setting that only appears in Advanced. A + in one memory applies to that column. Choose Edit inactive settings to adjust stored alternatives. All basic and All advanced switch all sections together.</p>'+
       '<p>The app keeps your working changes locally as you edit. Save updates the local library. Rename changes the name across all versions and slots without saving edits. Create a copy saves a named profile and its current edits under a new name in the same column. Archive hides a saved shooting profile from new assignments. Existing columns keep their settings. Choose Archived in Memory Manager to restore it. Saving checks the Sony file structure in memory and verifies the saved record against local storage. The final slot is checked again at write time. These checks do not test camera recall. Other columns keep their own settings until you select the saved profile again. Undo can recover a replaced draft.</p>')+
     panel('Choose a look','<p>Each Picture Profiles tab has its own color and ten looks. Use + for factory values or Create a copy for an independent tab. Copy parameters under a PP, then paste into one or more columns on any tab. A check mark confirms each paste. Copy another look at any time or choose Clear copy. Archive hides a tab from the editor and new assignments. Open Archived to restore it, including draft edits. Drafts stay with each tab. Choose Save, then pick it in Memory Manager and choose an active look, or Off. Package changes preserve the active number, exposure and white balance. Existing profiles keep their saved looks until you select a package again.</p>')+
-    panel('Select a source','<p>Choose Select PRIVATE and open the PRIVATE folder on your card. Only CAMPRO01–04.DAT under SONY/SETTING/7M3N are read. Use Read in a column to load it into this local workspace. The folder stays connected across pages until you disconnect or reload. Review compares a draft with its original and lists manual steps. Backups can capture all four originals without editing the card. Physical writes are disabled.</p>')+
+    panel('Select a source','<p>Choose Select card. Open PRIVATE for narrower access, or select the card itself, SONY, SETTING or 7M3N. Chrome can read the whole folder you select. The manager follows only the remaining memory path and opens CAMPRO01–04.DAT. It never searches photo folders. Use Read in a column to load it into this local workspace. The folder stays connected across pages until you disconnect or reload. Review compares a draft with its original and lists manual steps. Backups can capture all four originals without editing the card. Physical writes are disabled.</p>')+
 /* @lab */
     panel('Rehearse with a simulated card','<p>Read loads one simulated memory. A single exact match across all modeled settings restores a saved name. Otherwise, save the loaded settings under a new name. Missing values are left alone.</p>'+
       '<p>Loaded means the column was read from that simulated memory. Current means every modeled setting matches. Review lists differences after a partial write. Editing a setting brings the actions back.</p><p>Write reviews one column against the simulation. Only verified changes are included. Check manual steps and the active bank before confirming. Backups retains the four original simulated files. No physical card, camera or photo is accessed.</p>')+
@@ -1493,12 +1493,12 @@ function backups(){
   /* @lab */ return labBackups(); /* @end */
   const originals=w.backups.filter(b=>Object.hasOwn(w.originals||{},b.id)).reverse();
   const ready=canReview();
-  return heading('Backups','Your library and the original files from a selected PRIVATE folder.',
+  return heading('Backups','Your library and the original files from the selected memory folder.',
     btn('export','Export workspace','primary')+btn('import','Import archive'))+
     folderPanel()+
     '<section class="panel"><div class="bar"><h2>Camera originals · '+originals.length+'</h2><div class="tools">'+
     btn('cardBackup','Back up M1–M4','',!ready)+btn('exportOriginals','Export originals','',!originals.length)+'</div></div>'+
-    '<p>'+(ready?'All four memories were found. Each backup rechecks the files.':'Select PRIVATE with four valid memories to make a backup or review a restore.')+
+    '<p>'+(ready?'All four memories were found. Each backup rechecks the files.':'Connect a card or folder with four valid memories to make a backup or review a restore.')+
     ' Original files are saved in this browser and included in workspace backups. Keep exports off camera media.</p>'+
     each(originals,b=>'<div class="bar itemline"><div>'+esc(b.label)+'<small>'+esc(time(b.date))+' · '+esc(b.id.slice(0,8))+' · All four memories</small></div>'+
       btn('cardRestore:'+b.id,'Review restore','',!ready)+'</div>')+
@@ -1512,19 +1512,19 @@ async function exportOriginals(){
   download(await S.archive({...w,backups:originals},'backups'));
 }
 function chooseReview(n,restore){
-  check(canReview(),'Reconnect PRIVATE with all four memories.');
+  check(canReview(),'Reconnect the card with all four memories.');
   const selected=restore?w.backups.find(b=>b.id===restore):null;
   const s=restore?null:state(w.drafts[n]);
   const choices=restore?label('Restore to original slot',select('restoreSlot',positionPairs,1)):
     '<p><strong>'+esc(describe(w.drafts[n]))+'</strong> · '+(s.pp?'Active PP'+s.pp:'Picture Profile off')+'</p>'+
     detail('Include additional Picture Profiles',each(C.banks.filter(b=>b!==s.pp),b=>box('extraPP',b,'PP'+b)));
   dialog(restore?'Review restore · '+esc(time(selected.date)):'Review M'+n,
-    '<p>'+M.path.join('/')+' · Read only</p>'+choices+
+    '<p>'+esc(source.location)+' · Read only</p>'+choices+
     '<p>For a proposed change, the app saves and verifies all four originals in this browser. A connected backup folder receives the updated workspace. The selected memory files stay unchanged.</p>',
     'Preview changes',()=>cardTask(restore?Number(value('restoreSlot')):n,restore,checked('extraPP').map(Number)));
 }
 async function cardTask(n,restore,extra){
-  check(canReview(),'Select PRIVATE with four valid memories first.');
+  check(canReview(),'Connect a card or folder with four valid memories first.');
   const reader=source;
   busy=true;status();
   try{
@@ -1537,7 +1537,7 @@ async function cardTask(n,restore,extra){
     const result=plan.backup?'Verified M1–M4 backup · '+plan.backup.slice(0,8):
       p.errors.length?'Blocked · no backup created':'No changes · no new backup needed';
     dialog((restore?'Restore preview':'Change preview')+' · M'+n,
-      '<p>'+M.path.join('/')+'/'+M.filename(n)+'</p><p>'+result+'</p>'+
+      '<p>'+esc(reader.location)+'/'+M.filename(n)+'</p><p>'+result+'</p>'+
       warn('Read only. Physical writes and restores are disabled.')+
       (folder?.state.error?warn('Automatic folder backup paused. Check Backups before continuing.'):'')+
       report(plan)+detail('Original SHA-256','<small>'+esc(p.before)+'</small>'),
@@ -1549,12 +1549,12 @@ async function cardTask(n,restore,extra){
           dialog('Originals verified','All four files still match the backup. No card files were written.');
         }catch(e){
           source=null;draw();
-          dialog('Verification stopped',warn(e.message)+'<p>Select PRIVATE again for a fresh review.</p>');
+          dialog('Verification stopped',warn(e.message)+'<p>Reconnect the card for a fresh review.</p>');
         }
       });
   }catch(e){
     source=null;
-    dialog('Review stopped',warn(e.message)+'<p>Check the files and reload if necessary. Select PRIVATE again for a new review. No card files were written.</p>');
+    dialog('Review stopped',warn(e.message)+'<p>Check the files and reload if necessary. Reconnect the card for a new review. No card files were written.</p>');
   }finally{busy=false;draw()}
 }
 function download(bundle){
@@ -1730,12 +1730,12 @@ async function readColumn(n){
   let bytes;
   let reader=source;
   /* @lab */ reader??=T.virtual(w,db); /* @end */
-  check(reader,'Choose PRIVATE to read a memory.');
+  check(reader,'Choose the card or its memory folder.');
   try{bytes=await reader.read(n)}
   catch(e){
     if(!source)throw e;
-    delete source.loaded[n];source.errors[n]='Select PRIVATE again';close();draw();
-    return dialog('M'+n+' unavailable',warn(e.message)+'<p>The column is unchanged. Check the card and select PRIVATE again.</p>');
+    delete source.loaded[n];source.errors[n]='Reconnect the card';close();draw();
+    return dialog('M'+n+' unavailable',warn(e.message)+'<p>The column is unchanged. Check the card and reconnect it.</p>');
   }
   const actual=C.decoded(bytes,n).s;
   if(source)source.loaded[n]=actual;
