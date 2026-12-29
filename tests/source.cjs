@@ -3,6 +3,13 @@ const assert=require('node:assert/strict'),M=require('../app/media'),C=require('
 const {connect}=require('../app/source');
 const {assets}=require('../tools/build-manager.cjs')();
 const js=assets['app.js'];
+const lab=require('../tools/build-manager.cjs')(false,true).assets['app.js'];
+assert.doesNotMatch(js,/qualificationHarness|Simulated SD|Demo mode|scanDemo|simulate install|T\.virtual|w\.card=|writeColumn|requestPermission\(\{mode:'readwrite'/i);
+assert.match(lab,/Simulated SD card/);
+assert.doesNotMatch(lab,/qualificationHarness|physicalReader/);
+assert.ok(!js.includes(require('node:fs').readFileSync(__dirname+'/../app/transaction.js','utf8')));
+for(const n of M.slots)assert.throws(()=>M.original(C.synthetic(n),n),/Training/);
+
 // The compiled app has one isolated JSON backup writer. Keep every other writer out.
 const folder=require('node:fs').readFileSync(__dirname+'/../app/folder.js','utf8');
 assert.ok(js.includes(folder));

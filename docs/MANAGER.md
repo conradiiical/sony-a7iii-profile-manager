@@ -1,21 +1,21 @@
 # Use the desktop Profile Manager
 
-Run `node tools/build-manager.cjs` and `node tools/preview.cjs` from the repository root with Node 22 or later. Open http://127.0.0.1:47831/ in desktop Chrome. The manager starts with simulated memories. SD card writes and direct camera control are disabled.
+Run `node tools/build-manager.cjs` and `node tools/preview.cjs` from the repository root with Node 22 or later. Open http://127.0.0.1:47831/ in desktop Chrome. The manager opens the personal library with no selected card. SD card writes and direct camera control are disabled.
 
 ## Read a memory folder
 
 1. In the top bar, choose **Select PRIVATE**. Select the card’s **PRIVATE** folder itself. The bar shows the relative location `PRIVATE/SONY/SETTING/7M3N` and **Read only** across pages. It cannot distinguish drives by absolute path. A copied folder with the same layout also works.
 2. The manager opens only `CAMPRO01.DAT` through `CAMPRO04.DAT` at that location, without listing other contents. It checks each slot’s name, size, structure and checksums. A failed slot is unavailable. Successful slots can still be read. Cancelling or choosing the wrong folder leaves the prior source in place.
 3. In Memory Manager, use **Read** in M1 to load M1 into the working column. The app rechecks the file and its identity. If it changed, reconnect first. Only decoded settings enter the local draft. The app keeps file handles in memory for the session. The **Loaded** indicator reflects the last read, without watching for card changes.
-4. Write and Restore are disabled while a folder is connected. Choose **×** to disconnect. Reloading or switching workspaces also returns to simulation. Saved drafts remain local. Disconnecting does not eject media.
+4. Disconnect with **×** or reload. This ends the session. Use Finder separately to eject the card. Physical writes and restores are unavailable.
 
 ## Memory Manager
 
-Each column is one memory, M1 through M4. The header keeps **Save**, **Read** and **Write** in view as you scroll. Save updates the local library. Read and Write target the memory at the top of that column. A selected PRIVATE folder is read-only. Open the three-line menu next to a saved profile’s color to manage it. Press Escape or click outside to close it. Demo and Local have separate browser storage. Switch using the workspace button at the top. Demo has example profiles. A new Local workspace starts with four empty memories and two example Picture Profile packages.
+Each column is one memory, M1 through M4. The header keeps **Save**, **Read** and **Review** in view as you scroll. Save updates your local library. Open the three-line menu next to a saved profile’s color to manage it. A fresh library starts with four empty memories and two starter Picture Profile packages. The earlier Demo database stays separate and is never merged automatically.
 
 1. Choose **New profile** in an empty M1 or open the M1 menu and choose **New profile**. The starting settings include aperture priority, f/4, JPEG and PP Off. Or select a saved profile from the dropdown. The colored dot beside each name matches its profile color.
 2. Click the circle beside M1 to open a box with 12 solid colors and 12 gradients. Click a swatch to apply it immediately. A check marks your selection. A dot means another profile or draft uses that color. You can still choose it. Use the arrow keys and Enter to select a swatch, or Escape to close the box. The other columns show the same color whenever they load that profile. Color changes on a named profile are saved immediately. On an unnamed draft the color stays with the draft until you name it.
-3. Change shooting settings directly in the column. Choose **Basic** or **Advanced** in the section header. In Advanced, a question mark explains a disabled field and takes you to its controlling setting. A conflict must be resolved before saving or simulating a write.
+3. Change shooting settings directly in the column. Choose **Basic** or **Advanced** in the section header. In Advanced, a question mark explains a disabled field and takes you to its controlling setting. A conflict must be resolved before saving or reviewing proposed changes.
 4. Under **Picture Profile**, choose a package and an active look, or Off. Selecting a different package keeps the same active number, exposure and white balance. Look parameters are edited separately.
 5. Click **Save** below the profile name. Enter a name for a new profile. For a named profile this updates the saved settings. A second column using the previous save keeps its own settings until you choose the updated profile there. If you save an older copy, the app asks before replacing newer work.
 
@@ -71,7 +71,7 @@ In Basic, choose **RAW file type** for RAW or RAW + JPEG. JPEG alone hides the s
 
 In Basic, choose **Temperature / Filter** for white balance to edit **Temperature** in Kelvin. Other presets hide Temperature and preserve its value. Choose **Advanced** in **White balance**, then check **Edit inactive settings** in White balance to change the other presets without activating them. For example, keep Auto selected, set Cloudy to A2.5 and G1.75, then save. Switching to Cloudy later brings up those shifts. **Active** marks the settings in effect for each column.
 
-Both axes run from 0 to 7 in each direction. Amber/Blue changes by 0.5 and Green/Magenta by 0.25. A local save preserves exact values. The simulation can apply the [14 fractional values confirmed in Rounds 52 and 53](FIELDS.md#white-balance-precision) on their tested axes. A2.5 on Cloudy qualifies. G1.75 there still requires manual review. Unknown readings stay unspecified. To check the confirmed combination, use Cloudy A2.5 and G1.5 while Auto is selected.
+Both axes run from 0 to 7 in each direction. Amber/Blue changes by 0.5 and Green/Magenta by 0.25. A local save preserves exact values. The preview recognizes the [14 fractional values confirmed in Rounds 52 and 53](FIELDS.md#white-balance-precision) on their tested axes. A2.5 on Cloudy qualifies. G1.75 there still requires manual review. Unknown readings stay unspecified. To check the confirmed combination, use Cloudy A2.5 and G1.5 while Auto is selected.
 
 ### Exposure and focus
 
@@ -81,13 +81,13 @@ Both axes run from 0 to 7 in each direction. Amber/Blue changes by 0.5 and Green
 - **Spot** enables **Spot metering size** (Standard or Large) and **Spot metering point** (Center or Focus Point Link). Linking follows the focus point without moving it.
 - **Center**, **Entire Screen Avg.** and **Highlight** keep those options visible and inactive.
 
-Save checks the mode and stored options. A metering simulation changes only the active options and preserves inactive values in the destination. To reproduce Round 57, start in Spot with Standard and Center. Switch to Large, then Focus Point Link, then Entire Screen Avg., simulating each change in order. Large and Focus Point Link should still be visible in the last step.
+Save checks the mode and stored options. A metering preview changes only the active options and preserves inactive values in the destination. To reproduce Round 57, start in Spot with Standard and Center. Switch to Large, then Focus Point Link, then Entire Screen Avg., checking each change in order. Large and Focus Point Link should still be visible in the last step.
 
-**Focus & drive** lists Wide, Zone, Center, Flexible Spot S/M/L and Expand Flexible Spot. The manager also recognizes **16000** under Auto ISO maximum. Mixed area codes stay unspecified. Flexible Spot also requires three matching size codes. Other areas keep the target's stored size. The viewer shows that size in the focus note. Small, Medium and Large are confirmed on the camera and available in simulation. Simulated size changes require a known starting size. Changing area leaves the unresolved byte at `0x01DD` alone.
+**Focus & drive** lists Wide, Zone, Center, Flexible Spot S/M/L and Expand Flexible Spot. The manager also recognizes **16000** under Auto ISO maximum. Mixed area codes stay unspecified. Flexible Spot also requires three matching size codes. Other areas keep the target's stored size. The viewer shows that size in the focus note. Small, Medium and Large are confirmed on the camera and available for review. Proposed size changes require a known starting size. Changing area leaves the unresolved byte at `0x01DD` alone.
 
-The camera can remember a different focus point in each slot. Position is excluded from the manager’s shooting profiles and matching. Two memories that differ only in point placement can match the same profile. Simulated changes keep the destination coordinates. Full-file backups still preserve every byte. The viewer shows raw X and Y for research only.
+The camera can remember a different focus point in each slot. Position is excluded from the manager’s shooting profiles and matching. Two memories that differ only in point placement can match the same profile. Proposed changes keep the destination coordinates. Full-file backups still preserve every byte. The viewer shows raw X and Y for research only.
 
-A camera memory can contain an inactive look that fails the editor’s Gamma and Color Mode checks. Save keeps that look with a warning. Selecting the conflicting look blocks the save. Resolve conflicts before saving a package or simulating a transfer.
+A camera memory can contain an inactive look that fails the editor’s Gamma and Color Mode checks. Save preserves dormant values. Review checks the requested active bank and any extra banks you include. An incompatible pair in an unselected bank leaves the destination bank untouched. Selecting the conflicting bank blocks that proposal. Saving an entire package still checks all ten looks.
 
 If an earlier import missed an area, spot size or fractional shifts, read the file again to recover them. Old local drafts lack the original bytes. Save any edits you need before replacing a draft.
 
@@ -95,7 +95,7 @@ If an earlier import missed an area, spot size or fractional shifts, read the fi
 
 Before saving a shooting profile or package, the editor checks setting ranges and combinations. It encodes the mapped values in a temporary in-memory fixture, computes and checks the Sony checksums, and decodes the result. Missing values use the fixture defaults. Package checks use a synthetic M1 envelope because packages have no slot of their own. The fixture is discarded. The editor also compares SHA-256 digests of the complete intended record and the record read back from local browser storage.
 
-A successful save confirms local integrity. A separate write review checks the actual simulated destination, applies only verified changes, recalculates checksums and verifies readback. Some settings can require manual changes or block that write. Only a camera test can establish recall.
+A successful save confirms local integrity. A separate read-only comparison uses the selected original as its starting point. It verifies the proposed bytes in memory. Only a camera test can establish recall.
 
 ## Picture Profiles
 
@@ -111,27 +111,30 @@ Switch tabs by clicking or using the left and right arrow keys. Each tab keeps i
 
 Choose **Save** and return to Memory Manager. Select the saved package in each memory that should use it. Existing assignments keep their own copy until you choose the new save. This lets two memories use different versions of the same look. Color Mode and Gamma appear under each name in the editor. Example looks remain untested on a camera.
 
-## Rehearse a single slot
+## Review a slot and protect the originals
 
-The arrow points out of the SD card for Read and into it for Write. With no folder selected, both actions use simulated files. The column label and the button tooltip identify the target memory.
+1. Start with an independent copy of the camera’s PRIVATE tree. Check **Read only**. Only the four expected existing 4,608-byte files are eligible. Missing, duplicate, invalid or known training files block a complete backup and review. Valid slots can still be read individually.
+2. **Backups → Back up M1–M4** stores an exact snapshot of the four files, date, time zone, slot names, model and file digests. The browser stages and verifies the snapshot, commits it to the workspace and rereads it. A connected computer-folder backup receives it through the normal workspace update. Check **Folder verified** separately. Use **Export originals** to download an independent JSON archive of locally captured snapshots. Keep it away from camera media.
+3. **Read** loads decoded settings into a column. Save any edits you need first. A unique exact profile match restores its name and color. Otherwise use Save to name the draft. **Loaded** reflects the last read. No live monitoring is implied.
+4. **Review** lets you include additional Picture Profiles. **Preview changes** checks the entire folder again, proposes only tested mappings and reports unresolved or retained settings. A changed, unblocked proposal saves another verified four-file snapshot. A blocked proposal or exact match creates none. Expand the technical report for byte differences and digests. **Recheck originals** verifies that the four files still match the saved snapshot. No action in this dialog writes to the card.
+5. Under **Camera originals**, choose **Review restore** and a slot. The preview compares only that same slot with the original bytes. No other slot can receive them. A different result triggers its own new backup. The receipt linking a snapshot to this local capture is never imported. Imported and historical snapshots remain recoverable as data in an export. They cannot authorize physical restoration.
+6. A disconnected source, changed entry or failed readback ends the review. Check the files, select PRIVATE again and make a new review. No retry, cleanup or restore runs automatically. This app cannot identify the physical medium from an identical folder tree.
 
-If the column has unsaved edits, choose **Save and read** or **Save and write** to save the local profile first. For an unnamed draft, supply a name. Alternatively, read without saving to replace the draft, or write without saving to keep working on it. Cancel leaves both untouched. The separate write review still requires confirmation. Cancelling the review keeps any prior local save.
+### Local qualification only
 
-- **Loaded** means the column still matches a read from that slot. **Current** means every modeled value agrees with the verified simulated memory. **Review** opens the differences when a write retained some values. Editing a setting restores the action buttons. Color and name changes leave those settings intact. Transfer indicators are local to the simulated files and cannot be imported as evidence.
-- **Read** in M1 loads the simulated file into M1. The app asks before replacing unsaved profile edits. A unique match against the latest available saved profiles restores the name and color. Every modeled value must agree, including inactive banks and unknown values. Unmapped bytes, names and colors are outside the comparison. If no profile or multiple profiles match, use **Save profile** to name the draft.
-- **Write** in M1 checks all four simulated files and reviews only M1. Review the included bank, retained banks, manual steps and untouched slots. A pending change gets a verified backup of all four positions before confirmation. Cancelling retains the backup. A blocked or unchanged review cannot write.
-- The library holds all ten banks. The simulation applies verified changes for the active bank and supported shooting settings. A successful readback can still require manual adjustments, including shutter speed. For that reason a later read may differ from the saved profile. Technical report shows the [mapping evidence](FORMAT.md), byte changes and hashes.
-- **Backups** keeps simulation history, export, import, recovery and same-slot restore. An interrupted simulation separates recorded progress from fresh observations. No automatic retry runs.
+The default build excludes the transaction simulator and candidate writer. The in-memory browser lab is available to developers with `node tests/lab-preview.cjs` on a separate random loopback port. It rehearses confirmations, interruption and recovery using synthetic data. No lab feature can activate the candidate. Only the Node test harness drives the [candidate](../app/candidate.js), using test doubles and files generated in a fresh system temporary directory. No command accepts a target path.
+
+The candidate binds confirmation to a single reviewed plan and checks permission scope, destination identity, backup proof and unrelated entries. It records attempted slots before opening a stream and reopens and compares all four files after each close. An interruption requires a new scan and explicit acknowledgement. The test harness supplies evidence for off-device storage and exclusive access. Native browser enforcement, removable-media behavior, OS interference, recovery on hardware and camera recall remain unqualified.
 
 ## Automatic folder backup
 
-1. In desktop Chrome, select **Local workspace** for your own profiles. Demo has a separate connection. Open **Backups** or **Settings** and select **Choose folder**.
+1. In desktop Chrome, use the personal library. Open **Backups** or **Settings** and select **Choose folder**.
 2. Choose an empty, dedicated folder on your computer. Use a folder outside camera media. Chrome does not reliably identify the underlying drive. The app rejects known camera folders, folders overlapping a connected PRIVATE tree and folders containing anything except manager backup files and macOS .DS_Store metadata.
 3. Check the folder and workspace in the confirmation, then choose **Enable backup** and allow Chrome to edit the folder. If it already contains earlier copies, **Start new backup** creates a separate file. To recover old work first, cancel and use **Import archive**.
-4. Wait for **Folder verified**. The app keeps its browser database and maintains one unencrypted `A7III-Local-…json` or `A7III-Demo-…json` file per connection. A folder monitored by a sync service may be copied by that service. Check the filename and verification time under **Backups**. **Back up now** rechecks it.
+4. Wait for **Folder verified**. The app keeps its browser database and maintains one unencrypted `A7III-Local-…json` file per connection. A folder monitored by a sync service may be copied by that service. Check the filename and verification time under **Backups**. **Back up now** rechecks it.
 5. **Backup paused** means the folder copy may be out of date. Continue working in the browser, then use **Reconnect and retry** to catch up after a permission or storage problem. If the file was deleted, replaced or edited elsewhere, protect your current work with **Export workspace** before reviewing the other copy. **Disconnect** forgets the link and leaves the file in place.
 
-This file uses the full workspace export format. It includes profile revisions, saved packages and drafts, working memory settings, preferences, colors, sets, comparisons, simulated memory snapshots and their history. It excludes browser permissions, undo stacks, previous replacement safety copies, the live simulated card and in-progress transfer state. Changes update the same file, including manual snapshot removals. Use **Export workspace** for a separate point-in-time copy.
+This file uses the full workspace export format. It includes profile revisions, saved packages and drafts, working memory settings, preferences, colors, sets, comparisons, saved memory snapshots and their history. It excludes browser permissions, undo stacks, previous replacement safety copies, the live simulated card and in-progress transfer state. Changes update the same file, including manual snapshot removals. Use **Export workspace** for a separate point-in-time copy.
 
 ### Recover a workspace
 

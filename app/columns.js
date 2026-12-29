@@ -126,6 +126,7 @@ function selectPackage(w,n,p){
   P.apply(d,p);
   // The existing active number (including Off) and all shooting settings survive a swap.
 }
+/* @lab */
 // Transfer evidence stays with the local simulated card, outside exports and undo history.
 function transfer(w,n){
   const last=w.transfers?.[n],d=w.drafts[n];
@@ -136,4 +137,5 @@ function transfer(w,n){
     return {differences:C.keys.filter(k=>last.actual[k]!==s[k])};
   return null;
 }
-module.exports={profileCopyName,setArchived,packageNames,copyName,duplicatePackage,sameSettings,transfer,profiles,packages,tabs,activate,color,setColor,assigned,modified,fresh,read,save,selectPackage,sameBank};
+/* @end */
+module.exports={profileCopyName,setArchived,packageNames,copyName,duplicatePackage,sameSettings,/* @lab */transfer,/* @end */profiles,packages,tabs,activate,color,setColor,assigned,modified,fresh,read,save,selectPackage,sameBank};

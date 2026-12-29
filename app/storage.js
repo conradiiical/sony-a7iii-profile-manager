@@ -202,7 +202,7 @@ async function openArchive(bundle){
 // Resolve identity collisions deterministically so a repeated merge is idempotent.
 async function merged(w,bundle,{replace=false,positions=[],preferences=false}={}){
   const incoming=await openArchive(bundle),out=copy(w),map=new Map(),stats={added:0,skipped:0,separate:0};
-  check(!replace||bundle.payload.kind==='workspace'&&!w.recovery,'Replacement blocked during recovery');
+  check(!replace||bundle.payload.kind==='workspace'&&!w.recovery&&!w.cardOperation,'Replacement blocked during recovery');
   if(replace){
     for(const k of portable)if(k!=='backups')out[k]=incoming[k];
     out.undo=[];out.redo=[];

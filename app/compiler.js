@@ -35,7 +35,8 @@ function transferLock(k,s){
 function review(encoded,n,s,extras=[]){
   const bytes=unpack(encoded),{s:current,file}=decoded(bytes,n);
   const included=new Set([s.pp,...extras].filter(Boolean));
-  const errors=conflicts(s),rows={},trial=bytes.slice(),owners={};
+  check([...included].every(b=>Number.isInteger(b)&&b>=1&&b<=10),'Invalid Picture Profile selection');
+  const errors=conflicts(s,included),rows={},trial=bytes.slice(),owners={};
   if(![0,1,2].includes(current.format)||current.mode==null||current.pp==null||current.effect==null)errors.push('Unknown shooting or processing selector. Register a supported stills memory.');
   for(const bank of included)if(current[pk(bank,1)]==null||current[pk(bank,9)]==null)errors.push('Unknown PP'+bank+' Gamma or Color Mode.');
   const before=confidence(file);

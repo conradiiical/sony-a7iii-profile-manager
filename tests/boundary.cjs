@@ -1,47 +1,166 @@
+'use strict';
 const assert=require('node:assert/strict');
-const {slots,path,fixture,validate,scan,filename}=require('../app/media');
-const {physicalReader,qualificationHarness}=require('../app/candidate');
+const M=require('../app/media'),C=require('../app/settings'),S=require('../app/storage'),L=require('../app/library');
+const Card=require('../app/card'),{physicalReader,qualificationHarness}=require('../app/candidate');
+const {slots,filename,pack,seal}=M,{copy}=L;
+
+// Generated in memory. No filesystem paths or device handles are accepted.
+function sample(n){
+  const b=C.synthetic(n);
+  b.fill(0,3900,3916);
+  b[3820]=n;
+  return seal(b);
+}
 function tree(){
-  let opens=0,requests=0;
-  const files=slots.map(n=>({name:filename(n),kind:'file',bytes:fixture(n),
+  const events=[],files=[],dirs=[],flags={};
+  const fake=n=>({
+    kind:'file',name:filename(n),bytes:sample(n),permission:'prompt',
     isSameEntry(other){return other===this},
-    getFile(){const b=this.bytes.slice();return {name:this.name,size:b.length,arrayBuffer:()=>b.buffer}},
-    queryPermission(){return 'granted'},
-    requestPermission(){requests++;return 'granted'},
-    createWritable(){opens++;return {write:b=>this.bytes=b,close(){}}}
-  }));
-  const dirs=path.map((name,i)=>({kind:'directory',name,queryPermission:()=>'prompt',
-    getDirectoryHandle(request,opts){assert.equal(request,path[i+1]);assert.equal(opts.create,false);return dirs[i+1]},
-    getFileHandle(request,opts){assert.equal(opts.create,false);return files.find(f=>f.name===request)}
-  }));
-  return {files,dirs,get opens(){return opens},get requests(){return requests}};
+    getFile(){
+      const b=this.bytes.slice();
+      return {name:this.name,size:b.length,arrayBuffer:()=>b.buffer};
+    },
+    queryPermission(){return this.permission},
+    requestPermission(mode){
+      events.push('permit '+n);assert.deepEqual(mode,{mode:'readwrite'});
+      flags.onGrant?.(this,n);
+      return this.permission=flags.deny?'denied':'granted';
+    },
+    createWritable(opts){
+      assert.deepEqual(opts,{keepExistingData:true,mode:'exclusive'});
+      events.push('open '+n);
+      const f=this;
+      let pending;
+      flags.onOpen?.(f,n);
+      return {
+        write(b){events.push('stage '+n);pending=b.slice();flags.onWrite?.(f,n)},
+        close(){
+          flags.beforeClose?.(f,n);events.push('close '+n);
+          f.bytes=pending;flags.afterClose?.(f,n);
+        },
+        abort(){events.push('abort '+n)}
+      };
+    }
+  });
+  files.push(...slots.map(fake));
+  dirs.push(...M.path.map((name,i)=>({kind:'directory',name,permission:'prompt',
+    queryPermission(){return this.permission},
+    getDirectoryHandle(k,o){assert.equal(k,M.path[i+1]);assert.deepEqual(o,{create:false});return dirs[i+1]},
+    getFileHandle(k,o){assert.equal(i,3);assert.deepEqual(o,{create:false});return files[slots.map(filename).indexOf(k)]}
+  })));
+  return {dirs,files,events,flags,fake};
+}
+async function setup(){
+  const t=tree(),w=L.workspace(),before={};
+  let saved;
+  const store={
+    async commit(data){assert.equal(data.version,saved?.version||0);data.version++;saved=copy(data)},
+    async read(){return copy(saved)},
+    async stage(b,files){await S.verifySnapshot(copy(b),files)}
+  };
+  for(const n of slots){
+    const b=t.files[n-1].bytes;
+    before[n]=pack(b);
+    const s=C.decoded(b,n).s;
+    w.drafts[n]=L.pin(L.save(w,{name:'Test '+n},{...s,ab1:3}));
+  }
+  await store.commit(w);
+  const observer={synthetic:true,exclusive:()=>true,offDevice:()=>true,fileScope:()=>true,sentinels:()=>true,
+    async verifiedCopy(id,files){await Card.originalBackup(await store.read(),id,files);return true}};
+  const fresh=()=>qualificationHarness(t.dirs[0],n=>t.flags.other||t.files[n-1],observer);
+  const h=await fresh();
+  return {...t,w,before,store,observer,h,fresh};
 }
 (async()=>{
   assert.throws(physicalReader);
-  const qualified={synthetic:true,exclusive:true,offDevice:true,fileScope:true};
+  await assert.rejects(qualificationHarness(tree().dirs[0],null,{}));
   for(const mutate of [
-    t=>t.dirs[0].name='DCIM',t=>t.dirs[2].name='setting',t=>t.dirs[3].queryPermission=()=>'granted',
-    t=>t.files.pop(),t=>t.files[3].name='campro04.dat',t=>t.files[1].kind='directory',
-    t=>t.files[1].isSameEntry=()=>true,t=>t.files[2].bytes=fixture(1),t=>t.files[0].bytes[51]++,
-    t=>t.files[0].bytes=new Uint8Array(4608).fill(255),t=>t.files[0].bytes=fixture(1).slice(1)
+    t=>t.dirs[0].name='DCIM',t=>t.dirs[2].name='setting',t=>t.dirs[3].permission='granted',
+    t=>t.files[0].permission='granted',t=>t.files.pop(),t=>t.files[3].name='campro04.dat',t=>t.files[1].kind='directory',
+    t=>t.files[1].isSameEntry=()=>true,t=>t.files[2].bytes=sample(1),t=>t.files[0].bytes[51]++,
+    t=>t.files[0].bytes=new Uint8Array(4608).fill(255),t=>t.files[2].bytes=C.synthetic(3),
+    t=>t.files[0].bytes=sample(1).slice(1),t=>t.files[0].bytes.set([255,216,255])
   ]){
-    const t=tree();mutate(t);
+    const t=await setup();mutate(t);
+    await assert.rejects(t.h.prepare(t.w,t.store,[4]));assert.deepEqual(t.events,[]);
+  }
+  for(let mask=0;mask<15;mask++){
+    const t=await setup();
+    for(const n of slots)if(!(mask&1<<(n-1)))delete t.files[n-1];
+    await assert.rejects(t.h.prepare(t.w,t.store,[4]));assert.deepEqual(t.events,[]);
+  }
+  for(const key of ['exclusive','offDevice','fileScope','sentinels','verifiedCopy']){
+    const t=await setup();t.observer[key]=()=>false;
+    await assert.rejects(t.h.prepare(t.w,t.store,[4]));assert.deepEqual(t.events,[]);
+  }
+  for(const fault of ['quota','damaged','cancel','unconfirmed','tamper','other','fresh','wrong slot','swapped','same bytes','broad','denied','stale','grant lost','during grant','on open','disk full','during write','closing','offsite lost','interrupted','readback','sentinel','corrupt journal']){
+    const t=await setup(),{h,w,store,events,flags,files,dirs,before}=t;
+    if(fault==='quota')store.commit=async()=>{throw Error('quota')};
+    if(fault==='damaged')store.stage=b=>{b.items[0].data='';return S.verifySnapshot(b)};
     await assert.rejects(async()=>{
-      const reader=await qualificationHarness(t.dirs[0],()=>null,qualified);
-      for(const n of slots)await reader.read(n);
-    });assert.equal(t.opens+t.requests,0);
+      const p=await h.prepare(w,store,[4]);
+      assert.ok(p.backup);assert.deepEqual(events,[]);
+      if(fault==='cancel')h.cancel(p);
+      if(fault==='tamper')p.plans[4].output=before[4];
+      if(fault==='other')flags.other=tree().files[3];
+      if(fault==='wrong slot')flags.other=files[1];
+      if(fault==='swapped')files[0].bytes[53]++;
+      if(fault==='same bytes')files[0]=t.fake(1);
+      if(fault==='broad')dirs[2].permission='granted';
+      if(fault==='denied')flags.deny=true;
+      if(fault==='stale')await store.commit(copy(w));
+      if(fault==='grant lost')flags.onOpen=f=>f.permission='denied';
+      if(fault==='during grant')flags.onGrant=()=>files[2]=t.fake(3);
+      if(fault==='on open')flags.onOpen=f=>f.bytes[409]++;
+      if(fault==='disk full')flags.onWrite=()=>{throw Error('full')};
+      if(fault==='during write')flags.onWrite=()=>files[2]=t.fake(3);
+      if(fault==='offsite lost')flags.onWrite=()=>t.observer.verifiedCopy=()=>false;
+      if(fault==='closing')flags.beforeClose=()=>{throw Error('close')};
+      if(fault==='interrupted'||fault==='corrupt journal')flags.afterClose=()=>{throw Error('disconnected')};
+      if(fault==='readback')flags.afterClose=f=>f.bytes[409]++;
+      if(fault==='sentinel')flags.afterClose=()=>t.observer.sentinels=()=>false;
+      await (fault==='fresh'?await t.fresh():h).run(w,store,p,fault!=='unconfirmed');
+    },"Expected rejection for "+fault);
+    if(!['interrupted','readback','sentinel','corrupt journal'].includes(fault))assert.ok(!events.includes('close 4'),fault);
+    if(['grant lost','on open','during write','disk full','closing'].includes(fault))assert.ok(events.includes('abort 4'),fault);
+    if(fault==='corrupt journal'){
+      const v=await store.read();v.cardOperation.status[4]='Verified';await store.commit(v);
+      await assert.rejects(h.reconcile(v,store),/Damaged/);
+    }
+    if(fault==='readback'){
+      const v=await store.read(),rec=await h.reconcile(v,store);
+      assert.equal(rec.observed[4],'Unavailable');
+      await assert.rejects(h.acknowledge(v,store,rec,true));
+    }
   }
-  const t=tree(),other=tree();
-  for(const [pick,q] of [[()=>other.files[3],qualified],[()=>t.files[3],{}]]){
-    const r=await qualificationHarness(t.dirs[0],pick,q);
-    await assert.rejects(r.permit(4));assert.equal(t.opens+t.requests,0);
+  for(let mask=1;mask<16;mask++){
+    const {h,w,store,events,files,before}=await setup();
+    const ns=slots.filter(n=>mask&1<<(n-1));
+    const p=await h.prepare(w,store,ns);
+    await Card.originalBackup(w,p.backup,before);
+    assert.deepEqual(events,[]);
+    await h.run(w,store,p,true);
+    await assert.rejects(h.run(w,store,p,true));
+    assert.deepEqual(events,ns.flatMap(n=>['permit ','open ','stage ','close '].map(k=>k+n)));
+    for(const n of slots)assert.equal(pack(files[n-1].bytes),ns.includes(n)?p.plans[n].output:before[n]);
+    const imported=(await S.merged(L.workspace(),await S.archive(w),{replace:true})).out;
+    await assert.rejects(Card.originalBackup(imported,p.backup));
+    const restore=await h.prepare(w,store,ns,{restore:p.backup});
+    assert.notEqual(restore.backup,p.backup);
+    await h.run(w,store,restore,true);
+    for(const n of slots)assert.equal(pack(files[n-1].bytes),before[n]);
   }
-  const r=await qualificationHarness(t.dirs[0],()=>t.files[3],qualified);
-  assert.deepEqual((await scan(r)).errors,{});
-  await assert.rejects(r.write(4,fixture(4),fixture(4)));
-  await r.permit(4);
-  await r.write(4,fixture(4),fixture(4));assert.equal(t.opens,1);
-  for(const n of slots)validate(t.files[n-1].bytes,n);
-  console.log('Synthetic handle boundary passed');
-})().catch(e=>{console.error(e);process.exitCode=1});
-module.exports={tree};
+  const {w,store,h,flags,fresh,events}=await setup();
+  flags.afterClose=(_,n)=>{if(n===2)throw Error('connection lost')};
+  const p=await h.prepare(w,store,[1,2,4]);
+  await assert.rejects(h.run(w,store,p,true));
+  const next=await fresh(),reopened=await store.read(),rec=await next.reconcile(reopened,store);
+  assert.deepEqual(rec.recorded,{1:'Readback verified',2:'Attempted · unverified',3:'Unselected',4:'Not attempted'});
+  assert.deepEqual(rec.observed,{1:'Matches plan',2:'Matches plan',3:'Original',4:'Original'});
+  await assert.rejects(next.prepare(reopened,store,[4]));
+  await assert.rejects(next.acknowledge(reopened,store,rec,false));
+  await next.acknowledge(reopened,store,rec,true);
+  assert.ok(!events.includes('permit 4'));
+  assert.equal(reopened.cardOperation,null);
+  console.log('Candidate passed all 15 installation and restore selections, 15 incomplete sets, permissions, faults, interrupted restart and provenance checks');
+})().catch(e=>{console.error(e.stack);process.exitCode=1});

@@ -41,7 +41,9 @@ const C=require('../app/settings'),M=require('../app/media'),B=require('../app/c
   assert.deepEqual(A.save(imported,1,'Dormant bank').settings,stored);
   await S.openArchive(await S.archive(imported));
   assert.throws(()=>P.valid(imported.revisions.at(-1).bundle),/PP9/);
-  assert.ok(B.review(imported.card[1],1,stored).errors.some(x=>x.includes('PP9')));
+  assert.ok(!B.review(imported.card[1],1,stored).errors.some(x=>x.includes('PP9')));
+  assert.ok(B.review(imported.card[1],1,stored,[9]).errors.some(x=>x.includes('PP9')));
+  assert.ok(B.review(imported.card[1],1,{...stored,pp:9}).errors.some(x=>x.includes('PP9')));
   imported.drafts[1]=A.read(imported,{...stored,pp:9});
   assert.throws(()=>A.save(imported,1,'Active bank'),/PP9/);
   // Upgrade old records only after digest verification. Keep overrides and backup bytes intact.

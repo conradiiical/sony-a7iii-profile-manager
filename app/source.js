@@ -1,6 +1,6 @@
 'use strict';
 // A session can read only the four fixed names. Never enumerate a directory or create an entry.
-const {path,slots,filename,check,validate,digest}=require('./media');
+const {path,slots,filename,check,validate,original,digest}=require('./media');
 
 async function connect(root){
   let dir=root;
@@ -17,7 +17,9 @@ async function connect(root){
     const file=await handle.getFile();
     check(file.name===name&&file.size===4608,'Wrong name or file size');
     const bytes=new Uint8Array(await file.arrayBuffer());
-    validate(bytes,n);
+    let verify=original;
+    /* @lab */ verify=validate; /* @end */
+    verify(bytes,n);
     return {handle,bytes,hash:await digest(bytes)};
   }
   for(const n of slots){

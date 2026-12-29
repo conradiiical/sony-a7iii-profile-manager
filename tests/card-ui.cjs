@@ -1,0 +1,102 @@
+'use strict';
+const assert=require('node:assert/strict'),{chromium}=require('playwright');
+const M=require('../app/media'),C=require('../app/settings'),S=require('../app/storage');
+const preview=require('../tools/preview.cjs');
+(async()=>{
+  const server=await preview(),url='http://127.0.0.1:'+server.address().port+'/';
+  const browser=await chromium.launch({channel:'chrome'}),ctx=await browser.newContext({viewport:{width:1440,height:960}});
+  const errors=[],p=await ctx.newPage();
+  p.setDefaultTimeout(5000);
+  ctx.on('request',r=>{if(!r.url().startsWith(url)||r.method()!=='GET')errors.push(r.url())});
+  p.on('pageerror',e=>errors.push(e.message));
+  const button=a=>p.locator('[data-a="'+a+'"]').first();
+  const act=async a=>button(a).click();
+  const check=async pattern=>p.getByText(pattern).first().waitFor({state:'visible'});
+  const mode=async name=>p.evaluate(name=>window.mode=name,name);
+  const files=M.slots.map(n=>{
+    const b=C.synthetic(n);b.fill(0,3900,3916);b[3820]=n;
+    C.put(b,'p9_1',{p9_1:11});C.put(b,'p9_9',{p9_9:11});
+    return [...M.seal(b)];
+  });
+  try{
+    await p.addInitScript(({files,training})=>{
+      localStorage.setItem('workspace','demo');
+      window.mode='cancel';window.unsafe=[];
+      const deny=()=>{unsafe.push('unexpected operation');throw Error('Forbidden')};
+      window.showDirectoryPicker=async opts=>{
+        if(opts.id==='a7iii-backups'&&opts.mode==='read')
+          return (await navigator.storage.getDirectory()).getDirectoryHandle('Library',{create:true});
+        if(opts.mode!=='read'||opts.id!=='sony-private')return deny();
+        if(mode==='cancel')throw new DOMException('Cancelled','AbortError');
+        const entries=files.map((b,i)=>({name:'CAMPRO0'+(i+1)+'.DAT',kind:'file',
+          isSameEntry(f){return f===this},requestPermission:deny,createWritable:deny,
+          getFile(){
+            const bytes=mode==='training'?training[i]:b;
+            if(mode==='gone')throw new DOMException('Missing','NotFoundError');
+            return {name:this.name,size:bytes.length,arrayBuffer:()=>Uint8Array.from(bytes).buffer};
+          }}));
+        const dirs=['PRIVATE','SONY','SETTING','7M3N'].map((name,i)=>({kind:'directory',name,
+          requestPermission:deny,entries:deny,removeEntry:deny,resolve:async()=>null,
+          getDirectoryHandle(k,o){if(o.create!==false||k!==dirs[i+1].name)return deny();return dirs[i+1]},
+          getFileHandle(k,o){
+            const file=entries.find(f=>f.name===k);
+            if(o.create!==false||!file)return deny();
+            if(mode==='partial'&&k==='CAMPRO02.DAT')throw new DOMException('Missing','NotFoundError');
+            return file;
+          }}));
+        return dirs[0];
+      };
+    },{files,training:M.slots.map(n=>[...C.synthetic(n)])});
+    await p.goto(url);await check(/Offline ready/);await ctx.setOffline(true);
+    await check(/No card selected/);await check(/0 of 4 assigned/);
+    assert.equal(await p.locator('[data-a="workspace"],[data-a^="writeColumn"]').count(),0);
+    await act('readColumn:4');await check(/0 of 4 assigned/);
+    await mode('training');await act('pickSource');await check(/Training data cannot/);await act('close');
+    await mode('partial');await act('pickSource');await check(/M2 · Missing file/);await act('close');
+    await act('page:backups');assert.ok(await button('cardBackup').isDisabled());
+    await mode('normal');await act('pickSource');await check(/Four memories verified/);
+    await act('cardBackup');await check(/Camera originals · 1/);
+    await act('page:home');await act('readColumn:4');await p.waitForSelector('#cell4-ab1');
+    await p.selectOption('#cell4-ab1','3');await act('cardReview:4');
+    await p.getByText('Include additional Picture Profiles').click();
+    await p.check('[name=extraPP][value="9"]');
+    await act('confirm');await check(/Blocked · no backup/);await act('close');
+    await act('cardReview:4');await act('confirm');await check(/Verified M1–M4 backup/);
+    assert.match(await p.innerText('dialog'),/Untouched · M1, M2, M3/);
+    assert.equal(await p.locator('dialog [data-a=confirm]').innerText(),'Recheck originals');
+    await act('confirm');await check(/Originals verified/);
+    await act('close');await act('page:backups');await check(/Camera originals · 2/);
+    const download=p.waitForEvent('download');await act('exportOriginals');
+    const bundle=JSON.parse(require('node:fs').readFileSync(await (await download).path(),'utf8'));
+    const data=await S.openArchive(bundle);
+    assert.equal(data.backups.length,2);
+    for(const b of data.backups)for(const item of b.items)assert.deepEqual([...M.unpack(item.data)],files[item.slot-1]);
+    await p.reload();await check(/No card selected/);await act('page:backups');await check(/Camera originals · 2/);
+    assert.ok(await p.getByText('Review restore').first().isDisabled());
+    await mode('normal');await act('pickSource');await check(/Four memories verified/);
+    await p.getByText('Review restore').first().click();await p.selectOption('#restoreSlot','4');
+    await act('confirm');await check(/No changes · no new backup/);await act('close');
+    await mode('gone');await act('cardBackup');await check(/Review stopped/);await act('close');
+    await check(/No card selected/);await check(/Camera originals · 2/);
+    await act('folderPick');await act('confirm');await check(/Folder verified/);
+    const saved=await p.evaluate(async()=>{
+      const d=await (await navigator.storage.getDirectory()).getDirectoryHandle('Library');
+      for await(const file of d.values())return (await file.getFile()).text();
+    });
+    const backup=JSON.parse(saved);const external=await S.openArchive(backup);
+    assert.deepEqual(external.backups,data.backups);
+    assert.equal(external.originals,undefined);
+    assert.deepEqual(await p.evaluate(()=>unsafe),[]);
+    const other=await browser.newPage();
+    other.setDefaultTimeout(5000);
+    await other.goto(url);await other.click('[data-a="page:backups"]');await other.click('[data-a="import"]');
+    await other.setInputFiles('#bundle',{name:'library.json',mimeType:'application/json',buffer:Buffer.from(saved)});
+    for(let i=0;i<3;i++)await other.click('dialog [data-a="confirm"]');
+    await other.waitForSelector('dialog',{state:'hidden'});
+    await other.click('[data-a="page:backups"]');
+    await other.getByText(/Imported snapshots cannot/).waitFor();
+    assert.equal(await other.locator('[data-a^="cardRestore"]').count(),0);
+    assert.deepEqual(errors,[]);
+    console.log('Release passed offline card preview, inactive PP isolation, training refusal, four-file backup, export, reimport isolation, restore preview and disconnection');
+  }finally{await browser.close();server.close()}
+})().catch(e=>{console.error(e.stack);process.exitCode=1});

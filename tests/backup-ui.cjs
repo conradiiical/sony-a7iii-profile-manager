@@ -1,5 +1,5 @@
 'use strict';
-const assert=require('node:assert/strict'),{chromium}=require('playwright'),preview=require('../tools/preview.cjs');
+const assert=require('node:assert/strict'),{chromium}=require('playwright'),preview=require('./lab-preview.cjs');
 const S=require('../app/storage');
 (async()=>{
   const server=await preview(),url='http://127.0.0.1:'+server.address().port+'/',browser=await chromium.launch({channel:'chrome'});

@@ -180,7 +180,7 @@ function conflicts(s,relevant=banks){
   }
   return errors;
 }
-// Local column saves preserve dormant camera banks. Transfers and packages still check every bank.
+// Local column saves preserve dormant camera banks. Transfers check included banks. Whole packages check every bank.
 const saveConflicts=s=>conflicts(s,s.pp?[s.pp]:[]);
 function addresses(k){
   const f=fields[k],o=f.offset;
@@ -240,7 +240,7 @@ function put(b,k,s){
   else if(k==='crop')b[o]=v?2:s.manualCrop;
   else for(const at of addresses(k))b[at]=v;
 }
-function synthetic(n){
+function checkBuffer(n){
   const b=fixture(n),s={...defaults,mode:n,drive:0,high:29,threshold:7,p3_9:6,p7_1:5,p7_9:3};
   b[3915]=1; // Training layout with explicit spot size
   b[477]=1;
@@ -256,7 +256,7 @@ function synthetic(n){
 }
 // A private encoding check only. Never return the scratch file or use it as a write plan.
 function verifySave(values,n=1){
-  const bytes=synthetic(n),s={...defaults,...values};
+  const bytes=checkBuffer(n),s={...defaults,...values};
   for(const [k,v] of Object.entries(values)){
     check(Object.hasOwn(fields,k)&&(v===null||valid(k,v)),'Invalid saved setting · '+k);
     if(v!==null&&fields[k].offset!==null)put(bytes,k,s);
@@ -267,4 +267,4 @@ function verifySave(values,n=1){
     if((fields[k].bank||fields[k].wb||fields[k].group===style||k==='area'||k.startsWith('meter'))&&values[k]!==null)check(result[k]===values[k],'Cannot verify '+fields[k].label);
   }
 }
-module.exports={styleChoice,selectStyle,monochrome,saveConflicts,testedShift,verifySave,fields,keys,groups,defaults,banks,parameters,pk,bankKeys,format,valid,mp,locked,conflicts,jpegNeeded,addresses,decoded,put,synthetic};
+module.exports={styleChoice,selectStyle,monochrome,saveConflicts,testedShift,verifySave,fields,keys,groups,defaults,banks,parameters,pk,bankKeys,format,valid,mp,locked,conflicts,jpegNeeded,addresses,decoded,put,/* @lab */synthetic:checkBuffer/* @end */};

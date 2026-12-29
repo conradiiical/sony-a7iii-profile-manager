@@ -15,6 +15,7 @@ const preview=require('../tools/preview.cjs');
   const wait=async()=>{await p.waitForTimeout(90);await p.waitForFunction(()=>document.querySelector('#status').textContent.includes('Saved locally'))};
   try{
     await ready(p);
+    for(const n of [1,2,3,4]){await act(p,"newColumn:"+n);await wait()}
     await p.evaluate(()=>{
       const original=IDBObjectStore.prototype.put;
       IDBObjectStore.prototype.put=function(...args){
@@ -35,6 +36,7 @@ const preview=require('../tools/preview.cjs');
     await act(p,'page:packages');await p.fill('#ppname3','LocalMarker private <b>');await p.keyboard.press('Tab');await wait();await act(p,'savePackage');await wait();
     await act(p,'page:home');
     await p.selectOption('#package3',{label:'Indoor Film'});await wait();
+    await p.selectOption('#cell3-pp','3');await wait();
     assert.match(await p.locator('#cell3-pp option:checked').innerText(),/LocalMarker private <b>/);
     assert.ok(!requests.some(x=>x.includes('Marker')));
     for(const w of [390,760,1024,1440]){

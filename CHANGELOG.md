@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Start with the personal workspace and no selected card. Isolate the simulator in a test-only build. Keep physical installation and rollback disabled.
+- Add read-only slot and same-slot restore previews, verified four-file backups, original-file export and an explicit recheck. Restrict Gamma and Color Mode validation to selected banks during transfer review.
+- Exercise a separately excluded file writer with per-file authorization, backup proof, one-use confirmation, interrupted recovery and independent disposable fixture checks.
+
 - Add optional automatic folder backups under Backups and Settings. Maintain a verified workspace JSON file, report permission and integrity failures, and support recovery through Import archive. Keep camera access read-only.
 
 - Keep Save, Read and Write in each memory header while scrolling. Group New profile, Rename, Create a copy and Archive or Restore in a small menu beside the color. Empty columns offer New profile directly.

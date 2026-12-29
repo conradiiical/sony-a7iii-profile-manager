@@ -1,6 +1,6 @@
 'use strict';
 const {check,slots,pack}=require('./media');
-const {defaults,keys,fields,banks,pk,bankKeys,jpegNeeded,conflicts,saveConflicts,valid,synthetic}=require('./settings');
+const {defaults,keys,fields,banks,pk,bankKeys,jpegNeeded,conflicts,saveConflicts,valid,/* @lab */synthetic/* @end */}=require('./settings');
 const settings=require('./settings');
 const P=require('./packages');
 const id=()=>crypto.randomUUID(),now=()=>new Date().toISOString();
@@ -222,7 +222,9 @@ function starterPackages(){
 function workspace(demo=false){
   const w={working:null,packages:[],packageTabs:[],workbench:null,revisions:[],sets:[],drafts:{},trials:[],studio:null,prefs:{colors:{},names:[...names],favorites:{},stars:[],archived:[],collapsed:false},
     undo:[],redo:[],backups:[],history:[],safety:[],recovery:null,scan:null,
-    card:Object.fromEntries(slots.map(n=>[n,pack(synthetic(n))])),version:0};
+    version:0};
+  /* @lab */
+  w.card=Object.fromEntries(slots.map(n=>[n,pack(synthetic(n))]));
   if(demo){
     w.packages=starterPackages();
     for(const [i,index] of [0,1,3,9].entries()){
@@ -232,6 +234,7 @@ function workspace(demo=false){
     }
     w.sets.push(setOf(w,'Everyday collection',slots));
   }
+  /* @end */
   return w;
 }
 module.exports={renameProfile,checkProfileName,setProfileArchived,starterPackages,baseRevision,labels,tone,alias,blank,id,now,copy,same,names,references,starters,flash,starter,lamplight,save,find,latest,pin,effective,edit,assignment,action,undo,setOf,remap,selectedSettings,subset,workspace};

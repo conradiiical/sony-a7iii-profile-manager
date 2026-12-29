@@ -37,7 +37,7 @@ function pairDraft(w,src,target,include,mode,shutter,name){
   return L.edit(w,d,mode===3?{mode,shutter}:{mode});
 }
 function issues(w,drafts){
-  return Object.entries(drafts).flatMap(([n,d])=>C.conflicts(L.effective(w,d)).map(msg=>'M'+n+' · '+msg));
+  return Object.entries(drafts).flatMap(([n,d])=>C.saveConflicts(L.effective(w,d)).map(msg=>'M'+n+' · '+msg));
 }
 const current=w=>w.sets.find(t=>t.id===w.working?.id);
 function dirty(w){

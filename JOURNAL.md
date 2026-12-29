@@ -257,3 +257,11 @@ We tested a temporary disk directory and isolated Chrome file handles, including
 The native macOS folder chooser opened a dedicated test folder. Chrome asked separately to view the folder and save changes. Closing the last manager tab ended that access in this test. The next visit remembered the folder and showed a paused backup. Choosing **Allow this time** on reconnect caught up with a draft made during the pause.
 
 A separate reader verified six versions of one Demo JSON file. Disconnect stopped updates and preserved the last copy. Loading that file into a fresh workspace in memory recovered the saved profile, a different draft, both picture profile packages and a simulated four-slot snapshot. We left persistent access untested. No camera media was involved.
+
+## 29 December 2026 · A white balance change blocked by PP9
+
+An unrelated white balance preview hit a Gamma and Color Mode warning in an unused bank. That same warning appeared in 195 archived files. None had PP9 active. Restricting the review to the active and explicitly included banks preserved every untouched bank and cleared those warnings. Whole-package validation still checks all ten looks.
+
+We compared 229 archived files with their own decoded settings and got identical bytes every time. All 57 complete sets also survived snapshot and archive verification. The release now starts disconnected. A photographer can compare a draft with a selected original, recheck all four files and export the originals.
+
+The separate test harness wrote one generated M4 in a temporary computer folder, checked neighboring files and restored the original bytes after a second backup. That exercise used a local test adapter. Chrome on a removable card may behave differently. Both the simulator and the candidate writer stay outside the release.

@@ -11,6 +11,12 @@ function validate(bytes,slot){
   check(!file.issues.length,'Invalid M'+slot+' · '+file.issues.join(', '));
   return file;
 }
+// A checksum proves consistency, not provenance. Never treat known training data as originals.
+function original(bytes,n){
+  const parsed=validate(bytes,n);
+  check(String.fromCharCode(...bytes.subarray(3900,3913))!=='TRAINING ONLY','Training data cannot be used as a camera original');
+  return parsed;
+}
 // Only the payload checksum and the trailer change. Keep the original timestamp intact.
 function seal(bytes){
   let sum=0;
@@ -46,4 +52,4 @@ async function scan(reader){
   }
   return {files,errors};
 }
-module.exports={check,slots,path,filename,equal,validate,seal,fixture,pack,unpack,digest,scan};
+module.exports={check,slots,path,filename,equal,validate,original,seal,fixture,pack,unpack,digest,scan};
