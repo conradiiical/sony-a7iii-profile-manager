@@ -81,5 +81,5 @@ const A=require('../app/columns'),S=require('../app/storage'),C=require('../app/
   await assert.rejects(S.openArchive(bad),/color/);
   const v4=L.copy(bundle);v4.payload.version=4;delete v4.payload.data.packageTabs;v4.sha256=await M.digest(v4.payload);
   assert.deepEqual((await S.openArchive(v4)).workbench,w.workbench);
-  console.log('Package isolation, ten banks, colors, draft tabs, version 1 and 4 imports and v5 restore passed');
+  console.log('Package isolation, ten banks, colors, draft tabs, version 1 and 4 imports and v6 restore passed');
 })().catch(e=>{console.error(e.message.slice(0,450),e.stack.split('\n').slice(-3));process.exitCode=1});

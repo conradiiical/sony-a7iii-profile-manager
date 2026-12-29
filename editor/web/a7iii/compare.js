@@ -54,8 +54,13 @@ function maybeDraw(){
   }).filter(r=>(cmpFilter()==='all'||(cmpFilter()==='diff')===r.differs)&&
     [r.group,r.name,...r.offsets.map(hex),...r.cells.flatMap(c=>[c.value,c.display])].join(' ').toLowerCase().includes(query));
   const meter=rows.findIndex(r=>r.offsets[0]===0x1d9);
-  const face=rows.findIndex(r=>r.offsets[0]===0x73f);
-  if(meter>=0&&face>meter)rows.splice(meter+1,0,...rows.splice(face,1));
+  if(meter>=0){
+    let next=meter+1;
+    for(const offset of [0x73f,0x5d0,0x5d4]){
+      const index=rows.findIndex(r=>r.offsets[0]===offset);
+      if(index>=next)rows.splice(next++,0,...rows.splice(index,1));
+    }
+  }
   cmp.last={rows};
   const body=$('body'); body.replaceChildren();
   let section='';

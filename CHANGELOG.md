@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Add Spot and Entire Screen Avg. metering to the manager and viewer. Activate size and point only for Spot. Keep focus coordinates intact.
+- Verify stored metering during Save. Upgrade local drafts and older archives to support the new fields. Export version 6.
+- Reproduce all four Round 57 camera saves in memory and check 228 archived files. Physical SD writing stays disabled.
+
 - Confirm Multi, Center and Highlight and decode Face priority in Multi separately. Preserve inactive face priority in local profiles. Simulated changes apply the toggle only in Multi.
 - Check both settings during Save and add a separate viewer row for the stored toggle. Verify 224 archived memories. Physical writes remain disabled.
 

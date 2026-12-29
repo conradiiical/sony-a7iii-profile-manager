@@ -55,8 +55,8 @@ function review(encoded,n,s,extras=[]){
     }
     // Older training files left this newly mapped byte empty. Unknown camera values stay untouched.
     const emptyTrainingFace=k==='meterFace'&&bytes[0x73f]===0&&String.fromCharCode(...bytes.subarray(3900,3913))==='TRAINING ONLY';
-    if(k==='meterFace'&&current.meter==null){
-      row.state='Manual';row.note='Check the existing metering mode before changing face priority.';continue;
+    if(['meterFace','meterSize','meterPoint'].includes(k)&&current.meter==null){
+      row.state='Manual';row.note='Check the existing metering mode before changing its options.';continue;
     }
     if(!eligible(k,request)||(old==null&&!emptyTrainingFace)){
       row.state='Manual';row.note=manual[k]||'Unknown or unverified value. Check '+f.label+' on camera.';continue;
@@ -101,7 +101,8 @@ function review(encoded,n,s,extras=[]){
       errors.push('Unexpected change · '+fields[k].label);
   }
   if(!after.crop&&output[1494]!==output[1861])errors.push('Manual crop mismatch');
-  for(const pair of [['dr','dro','hdr'],['crop','manualCrop'],['format','effect','pp','dr'],['wb','priority','ab'+s.wb,'gm'+s.wb,'kelvin'],
+  // Keep Spot and its two dependent choices together when any of them is unresolved.
+  for(const pair of [['meter','meterSize','meterPoint'],['dr','dro','hdr'],['crop','manualCrop'],['format','effect','pp','dr'],['wb','priority','ab'+s.wb,'gm'+s.wb,'kelvin'],
     ['iso','low','high'],...Array.from(included,b=>[pk(b,1),pk(b,9)])]){
     if(pair.some(k=>rows[k]?.state==='Change')&&pair.some(k=>['Manual','Unknown'].includes(rows[k]?.state)&&!locked(k,s)))
       errors.push('Review linked settings · '+pair.map(k=>fields[k]?.label).join(', '));

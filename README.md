@@ -13,7 +13,7 @@ Inspect and compare the four M1–M4 shooting memories saved by a Sony α7 III (
 
 ## Live application
 
-**Planned address, hosting disabled** · `https://conradiiical.github.io/sony-a7iii-profile-manager/`
+[Open the hosted review build](https://sony-a7iii-profile-manager.vercel.app/) in desktop Chrome. The hosted and [local previews](docs/MANAGER.md) keep separate browser workspaces. Export a workspace under Backups to move it between them.
 
 The [local manager](docs/MANAGER.md) puts M1–M4 side by side. Choose a saved shooting profile or start a new one in any column. Set a color to recognize it, adjust shooting settings and save it directly from that column. Selecting the same profile in another column brings its color with it.
 
@@ -23,7 +23,7 @@ The header starts on **Simulated SD card**. Use **Select PRIVATE** to read M1–
 
 Expand **White balance** to edit the stored shifts for all 15 presets independently. Amber/Blue uses half steps and Green/Magenta quarter steps. Local saves retain exact fractions. Rounds 52 and 53 confirmed [fractional values on six presets](docs/FIELDS.md#white-balance-precision). The nine other locations are inferred. The manager also recognizes Auto ISO maximum 16000 and all three Flexible Spot sizes. Re-read previously imported files to recover fractions missing from older drafts.
 
-Expand **Exposure** for Multi, Center and Highlight metering. Choose Multi to edit **Face priority in Multi**. The setting stays visible and inactive in the other modes. After rebuilding with `npm run build`, re-read earlier imports to recover face metering from the original files. The manager never guesses a missing value.
+Expand **Exposure** for Multi, Center, Spot, Entire Screen Avg. and Highlight. Choose **Spot** to set the size and metering point, or **Multi** to set face priority. The other options stay visible and inactive. Rebuild with `npm run build`, reload and re-read any earlier Spot or Entire Screen Avg. imports to recover the camera values.
 
 Under **Focus & drive**, choose Wide, Zone, Center, Flexible Spot S/M/L or Expand Flexible Spot. Round 55 confirmed Small. All three sizes work in simulation. Shooting profiles ignore focus point position, and simulated transfers leave the destination coordinates untouched. The [field map](docs/FIELDS.md) explains which bytes are preserved. Rebuild with `npm run build` and reload the preview to see the new choices.
 
@@ -40,7 +40,7 @@ The [settings registry](app/settings.js) and [compiler](app/compiler.js) model d
 | Resource | Use |
 |---|---|
 | [Decoder](editor/web/a7iii/campro.js) | Read the file and inspect each field, offset, raw value, confidence and activation note |
-| [Machine-readable map](docs/fields.json) | 381 settings rows with zero-based decimal offsets, including 25 controls in each of ten Picture Profile banks |
+| [Machine-readable map](docs/fields.json) | 383 settings rows with zero-based decimal offsets, including 25 controls in each of ten Picture Profile banks |
 | [Factory reference](docs/factory.json) | Display values observed after resetting all ten banks on one body, indexed by decimal byte offset |
 | [Application source](editor/web/a7iii/) | Comparison UI, decoder, historical M4 experiment and original archive test suite |
 | [Synthetic tests](tests/decoder.cjs) | Exercise all four slots without sharing camera files |
@@ -60,7 +60,7 @@ The parser throws on an unexpected layout. Always inspect `issues` for integrity
 - Run `node tests/decoder.cjs` with Node 22+ for the synthetic decoder suite.
 - With Playwright available to Node and desktop Chrome installed, run `node tests/viewer.cjs` to exercise the viewer offline.
 
-The historical [build.py](editor/web/a7iii/build.py) and [test.cjs](editor/web/a7iii/test.cjs) preserve the research workflow. They require the private 224-file archive, manifest and exact reference exports. The fixed-template Lamplight experiment depends on a specific M4 file. Its download function is excluded from the public viewer. Never install generated test data or publish an archive build. The original research files, photographs, machine paths and development credentials are excluded.
+The historical [build.py](editor/web/a7iii/build.py) and [test.cjs](editor/web/a7iii/test.cjs) preserve the research workflow. They require the private 228-file archive, manifest and exact reference exports. The fixed-template Lamplight experiment depends on a specific M4 file. Its download function is excluded from the public viewer. Never install generated test data or publish an archive build. The original research files, photographs, machine paths and development credentials are excluded.
 
 ## Contributing
 

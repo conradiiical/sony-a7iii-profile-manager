@@ -1,6 +1,6 @@
 'use strict';
 const {check,slots,filename,validate,digest,unpack}=require('./media');
-const {keys,valid,banks}=require('./settings');
+const {keys,valid,banks,defaults}=require('./settings');
 const {id,now,copy,same,flash,workspace}=require('./library');
 const record=x=>x&&typeof x==='object'&&!Array.isArray(x);
 const string=x=>typeof x==='string'&&x.length<8192;
@@ -123,6 +123,33 @@ function validateRecords(w){
     settings(w.studio.settings);
   }
 }
+// Only complete pre-Round 57 records qualify. Never add keys to per-slot overrides,
+// modify original backup bytes or infer the mode of a formerly unidentified import.
+function upgradeMetering(w){
+  function full(s){
+    if(!record(s)||'meterSize' in s||'meterPoint' in s||Object.keys(s).length!==keys.length-2)return;
+    if(!keys.every(k=>k==='meterSize'||k==='meterPoint'||Object.hasOwn(s,k)))return;
+    s.meterSize=s.meter==null?null:defaults.meterSize;
+    s.meterPoint=s.meter==null?null:defaults.meterPoint;
+  }
+  const drafts=ds=>Object.values(ds||{}).forEach(d=>full(d?.local));
+  function state(x){
+    if(!x)return;
+    drafts(x.drafts);drafts(x.working?.outside);full(x.studio?.settings);
+    for(const t of x.trials||[])for(const v of t.variants||[])full(v.settings);
+  }
+  function set(x){drafts(x?.drafts);drafts(x?.previous?.drafts)}
+  state(w);
+  for(const r of w.revisions||[])full(r.settings);
+  for(const x of w.sets||[])set(x);
+  for(const stack of [w.undo,w.redo])for(const action of stack||[]){
+    state(action.state);set(action.set?.value);
+  }
+  for(const evidence of Object.values(w.transfers||{})){
+    full(evidence.actual);full(evidence.requested);
+  }
+  return w;
+}
 const portable=['working','packages','workbench','packageTabs','revisions','sets','trials','studio','drafts','prefs','backups','history'];
 async function archive(w,kind='workspace',rid){
   const data=Object.fromEntries(portable.map(k=>[k,copy(w[k])]));
@@ -138,7 +165,7 @@ async function archive(w,kind='workspace',rid){
       if(w.prefs.colors?.[rev.profile])data.prefs.colors[rev.profile]=w.prefs.colors[rev.profile];
     }
   }
-  const payload={version:5,kind,model:'ILCE-7M3',data};
+  const payload={version:6,kind,model:'ILCE-7M3',data};
   const bundle={payload,sha256:await digest(payload)};
   await openArchive(bundle);
   return bundle;
@@ -147,7 +174,7 @@ async function openArchive(bundle){
   shape(bundle,['payload','sha256']);
   const p=bundle.payload;
   shape(p,['version','kind','model','data']);
-  check([1,2,3,4,5].includes(p.version)&&p.model==='ILCE-7M3'&&['workspace','profile','backups'].includes(p.kind),'Unsupported archive');
+  check([1,2,3,4,5,6].includes(p.version)&&p.model==='ILCE-7M3'&&['workspace','profile','backups'].includes(p.kind),'Unsupported archive');
   check(await digest(p)===bundle.sha256,'Archive integrity mismatch');
   const data=copy(p.data);
   if(p.version<3)data.working=null;
@@ -155,6 +182,7 @@ async function openArchive(bundle){
   if(p.version<5)data.packageTabs=[];
   check(Array.isArray(data.packageTabs),'Invalid package tabs');
   shape(data,portable);check(portable.every(k=>Object.hasOwn(data,k)));
+  if(p.version<6)upgradeMetering(data);
   validateRecords(data);
   for(const b of p.data.backups)await verifySnapshot(b);
   if(p.kind!=='workspace')check(!data.packages.length&&!data.packageTabs.length&&!data.workbench&&!p.data.sets.length&&!p.data.trials.length&&!p.data.history.length&&!p.data.studio&&
@@ -243,7 +271,11 @@ async function openStore(name){
   function read(key='workspace'){
     return new Promise((resolve,reject)=>{
       const r=db.transaction('local').objectStore('local').get(key);
-      r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error);
+      r.onsuccess=()=>{
+        try{resolve(key==='workspace'&&r.result?upgradeMetering(r.result):r.result)}
+        catch(err){reject(err)}
+      };
+      r.onerror=()=>reject(r.error);
     });
   }
   async function commit(w,key='workspace'){
@@ -278,4 +310,4 @@ async function safeguard(store,w){
   check(same(backup,proof),'Safety copy failed');
   return {key,date:now()};
 }
-module.exports={snapshot,verifySnapshot,validateRecords,archive,openArchive,merged,openStore,safeguard};
+module.exports={upgradeMetering,snapshot,verifySnapshot,validateRecords,archive,openArchive,merged,openStore,safeguard};

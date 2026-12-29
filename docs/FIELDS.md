@@ -4,7 +4,7 @@ Shooting profile names, package and look names, and user-selected shooting profi
 
 All offsets are zero-based hexadecimal from the beginning of the file. Values are decimal unless marked otherwise. We compare the region `0x0036–0x0FFF` inclusive to separate changes in shooting settings from changes elsewhere. This is a working comparison boundary. The first 54 bytes include the model, camera time, a `1.0` label, file name and varying bytes. The final 512 bytes at `0x1000–0x11FF` are reproducible additive checksums (see the [layout guide](FORMAT.md)). Preserve the complete file. The label alone does not establish firmware version.
 
-Across 224 archived files there are **206 distinct comparison regions and 343 byte positions that vary**. A setting can use multiple positions, and a changing byte can be an automatically calculated value. Equal comparison regions do not imply identical whole files.
+Across 228 archived files there are **210 distinct comparison regions and 345 byte positions that vary**. The field map covers 333 of these positions. A setting can use multiple positions, and a changing byte can be an automatically calculated value. Equal comparison regions do not imply identical whole files.
 
 The Save check uses a scratch buffer with the Sony timestamp check, settings checksum and all 256 trailer checks. Unmapped and unknown values do not establish camera behavior. A separate digest comparison covers local record integrity. The scratch buffer is discarded. A write uses the target slot and verifies its checksums independently.
 
@@ -62,7 +62,9 @@ Round 52 verified Auto A0.5, B1.5, G0.25 and M0.75 plus inactive Cloudy A2.5 and
 | Kelvin Green–Magenta | `0x01D3` | 0 centered, −1…−3 green, +1…+3 magenta | Tested in Kelvin mode, Rounds 11–13 |
 | Stored focus X | `0x0709`, `0x070F`, `0x0715` | 3200 at center, 4700 after five taps right | Three unsigned little-endian 16-bit readings. Round 55 corrects the former temperature label |
 | Stored focus Y | `0x070C`, `0x0712`, `0x0718` | 2400 at center, 1727 after three taps up | Same encoding. Raw coordinates are viewer diagnostics only. No position control, profile matching or transfer |
-| Metering Mode | `0x01D9` | 1 Multi, 3 Center, 6 Highlight | Round 56, isolated with face priority Off. Other modes unverified |
+| Metering Mode | `0x01D9` | 1 Multi, 3 Center, 4 Spot, 5 Entire Screen Avg., 6 Highlight | Rounds 56 and 57. Code 2 remains unknown |
+| Spot metering size | `0x05D0` | 2 Standard, 3 Large | Round 57 M1 to M2. Stored outside Spot |
+| Spot metering point | `0x05D4` | 1 Center, 2 Focus Point Link | Round 57 M2 to M3. Does not move the AF point |
 | Face Prty in Mlti Mtr | `0x073F` | 1 Off, 2 On | Round 56 M1 vs M2. Stored Off in Center and Highlight, active only in Multi. Independent of Face/Eye AF |
 | Still file format | `0x0200` | 0 JPEG, 1 RAW, 2 RAW+JPEG | Tested in Rounds 28–29 |
 | RAW file type | `0x0685` | 0 Compressed, 1 Uncompressed | Round 29, recall verified in all four slots. Stored when JPEG only |

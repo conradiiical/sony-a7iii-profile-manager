@@ -1,6 +1,6 @@
 'use strict';
 const {check,validate,seal,fixture}=require('./media');
-const {meterNames,ranges,spotKeys,focusNames,focusReading,readShift,shiftOffsets,testedShift}=require('../editor/web/a7iii/campro');
+const {meterNames,meterSizes,meterPoints,ranges,spotKeys,focusNames,focusReading,readShift,shiftOffsets,testedShift}=require('../editor/web/a7iii/campro');
 const factory=require('../docs/factory.json');
 const fields={},defaults={},banks=Array.from({length:10},(_,i)=>i+1);
 const list=(values,start=0)=>Object.fromEntries(values.map((v,i)=>[i+start,String(v)]));
@@ -25,6 +25,8 @@ field('threshold',exp,'ISO AUTO Min. SS',{0:'Standard',6:'1/60',7:'1/125',10:'1/
 field('ev',exp,'Exposure compensation',Object.fromEntries(span(-15,15).map(i=>[i,+(i/3).toFixed(1)+' EV'])),0);
 field('meter',exp,'Metering mode',meterNames,1,0x1d9);
 field('meterFace',exp,'Face priority in Multi',['Off','On'],1,0x73f);
+field('meterSize',exp,'Spot metering size',meterSizes,2,0x5d0);
+field('meterPoint',exp,'Spot metering point',meterPoints,1,0x5d4);
 field('focus','Focus','Focus mode',{2:'AF-S',3:'AF-C',4:'AF-A',6:'DMF'},3,722);
 field('area','Focus','Focus area',focusNames,1,ranges.area[0],{order:[1,11,2,...spotKeys,12]});
 field('eyePriority','Focus','Face/Eye priority in AF',['Off','On'],1);
@@ -110,6 +112,7 @@ function locked(k,s){
   if(['low','high','threshold'].includes(k)&&s.iso!==0)return 'Select Auto ISO';
   if(k==='threshold'&&![1,2].includes(s.mode))return 'Select P or A';
   if(k==='meterFace'&&s.meter!==1)return 'Choose Multi metering';
+  if((k==='meterSize'||k==='meterPoint')&&s.meter!==4)return 'Choose Spot metering';
   if(k==='raw'&&s.format===0)return 'Choose a RAW format';
   if(['quality','size','noise'].includes(k)&&s.format===1)return 'Choose a JPEG format';
   // Each white balance preset holds its own shifts, even when another preset is active.
@@ -178,6 +181,8 @@ function decoded(bytes,n){
     if(k==='area')v=focusReading(bytes).key;
     // Keep local On/Off values at 1/0 for existing profiles. Camera codes are 2/1.
     if(k==='meterFace')v=v===1||v===2?v-1:null;
+    // Earlier simulator fixtures have zero padding here. Never interpret zero on a real card.
+    if((k==='meterSize'||k==='meterPoint')&&v===0&&String.fromCharCode(...bytes.subarray(3900,3913))==='TRAINING ONLY')v=defaults[k];
     if(k==='dr')v=bytes[520]?2:bytes[518]?1:0;
     if(k==='crop')v=v===2?1:v<=1?0:null;
     if(k==='drive'&&v>1)v=null;
@@ -238,7 +243,7 @@ function verifySave(values,n=1){
   // The decoder independently verifies the timestamp, payload checksum and 256 trailer words.
   const result=decoded(seal(bytes),n).s;
   for(const k of Object.keys(values)){
-    if((fields[k].bank||fields[k].wb||k==='area'||k==='meter'||k==='meterFace')&&values[k]!==null)check(result[k]===values[k],'Cannot verify '+fields[k].label);
+    if((fields[k].bank||fields[k].wb||k==='area'||k.startsWith('meter'))&&values[k]!==null)check(result[k]===values[k],'Cannot verify '+fields[k].label);
   }
 }
 module.exports={saveConflicts,testedShift,verifySave,fields,keys,groups,defaults,banks,parameters,pk,bankKeys,format,valid,mp,locked,conflicts,jpegNeeded,addresses,decoded,put,synthetic};

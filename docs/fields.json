@@ -2750,6 +2750,20 @@
   },
   {
     "group": "Color & metering",
+    "name": "Spot metering size",
+    "offsets": [
+      1488
+    ]
+  },
+  {
+    "group": "Color & metering",
+    "name": "Spot metering point",
+    "offsets": [
+      1492
+    ]
+  },
+  {
+    "group": "Color & metering",
     "name": "Face priority in Multi",
     "offsets": [
       1855

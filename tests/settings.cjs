@@ -38,7 +38,7 @@ for(const meter of [1,3,6]){
     if(meter!==1&&meterFace)assert.equal(plan.rows.meterFace.state,'Retained');
   }
 }
-for(const [at,v] of [[0x1d9,2],[0x1d9,5],[0x73f,0],[0x73f,3],[0x73f,255]]){
+for(const [at,v] of [[0x1d9,2],[0x1d9,7],[0x73f,0],[0x73f,3],[0x73f,255]]){
   const b=base.slice();b[3900]=0;b[at]=v;M.seal(b);
   const key=at===0x1d9?'meter':'meterFace';
   assert.equal(C.decoded(b,1).s[key],null);
@@ -48,6 +48,44 @@ for(const [at,v] of [[0x1d9,2],[0x1d9,5],[0x73f,0],[0x73f,3],[0x73f,255]]){
 }
 const training=base.slice();training[0x73f]=0;
 assert.equal(B.review(M.pack(M.seal(training)),1,initial).output,m1);
+// Round 57. Mirror changes to the active setting, without moving the focus point.
+let prior=m2.output;
+for(const [meter,meterSize,meterPoint,at] of [[4,2,1,473],[4,3,1,1488],[4,3,2,1492],[5,3,2,473]]){
+  const s={...initial,meterFace:0,meter,meterSize,meterPoint};
+  C.verifySave(s);
+  const plan=B.review(prior,1,s);
+  assert.deepEqual(plan.errors,[]);
+  assert.deepEqual(plan.changes.filter(([i])=>i>=54&&i<4096).map(([i])=>i),[at]);
+  const b=M.unpack(plan.output),r=C.decoded(b,1);
+  assert.deepEqual(r.s,s);
+  assert.deepEqual([b[473],b[1488],b[1492]],[meter,meterSize,meterPoint]);
+  for(const k of ['meterSize','meterPoint']){
+    const field=r.file.fields.find(x=>x.offsets[0]===C.fields[k].offset);
+    assert.equal(field.value,C.format(k,s[k]));
+    assert.equal(field.grade,'Tested');
+    assert.equal(field.note.includes('inactive'),meter!==4);
+    assert.equal(!!C.locked(k,s),meter!==4);
+  }
+  prior=plan.output;
+}
+const retained=B.review(prior,1,{...initial,meter:5,meterFace:0});
+assert.equal(retained.output,prior);
+assert.equal(retained.rows.meterPoint.state,'Retained');
+assert.equal(retained.rows.meterSize.state,'Retained');
+for(const [key,v] of [['meterSize',0],['meterSize',4],['meterPoint',0],['meterPoint',3]]){
+  const b=base.slice();b[3900]=0;b[C.fields[key].offset]=v;M.seal(b);
+  assert.equal(C.decoded(b,1).s[key],null);
+  const plan=B.review(M.pack(b),1,{...initial,meter:4});
+  assert.equal(plan.rows[key].state,'Manual');
+  assert.ok(plan.errors.some(e=>e.includes('Review linked settings')));
+  assert.equal(M.unpack(plan.output)[C.fields[key].offset],v);
+}
+const oldTraining=base.slice();
+oldTraining[1488]=oldTraining[1492]=0;
+const legacySpot=B.review(M.pack(M.seal(oldTraining)),1,{...initial,meter:4,meterSize:3,meterPoint:2});
+assert.deepEqual(legacySpot.errors,[]);
+assert.equal(legacySpot.rows.meterPoint.result,2);
+assert.equal(legacySpot.rows.meterSize.result,3);
 const areaOffsets=[479,1679,1687],sizes=[499,1701,1703];
 const focusPlan=B.review(M.pack(base),1,{...initial,area:4,high:33});
 assert.deepEqual(focusPlan.errors,[]);

@@ -68,7 +68,7 @@ function controller(k,s){
   if(['aperture','shutter'].includes(k))return 'mode';
   if(k==='threshold'&&s.iso===0)return 'mode';
   if(['low','high','threshold'].includes(k))return 'iso';
-  if(k==='meterFace')return 'meter';
+  if(['meterFace','meterSize','meterPoint'].includes(k))return 'meter';
   if(f.wb||['priority','kelvin'].includes(k))return 'wb';
   if(['quality','raw','size','noise'].includes(k))return 'format';
   if(f.group==='Picture Effect')return s.format!==0?'format':s.pp?'pp':'effect';

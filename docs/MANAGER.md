@@ -27,9 +27,13 @@ In Basic, adjust the selected preset. Expand **White balance** or choose **Advan
 
 Both axes run from 0 to 7 in each direction. Amber/Blue changes by 0.5 and Green/Magenta by 0.25. A local save preserves exact values. The simulation can apply the [14 fractional values confirmed in Rounds 52 and 53](FIELDS.md#white-balance-precision) on their tested axes. A2.5 on Cloudy qualifies. G1.75 there still requires manual review. Unknown readings stay unspecified. To check the confirmed combination, use Cloudy A2.5 and G1.5 while Auto is selected.
 
-Expand **Exposure** or select **Advanced**. **Metering mode** offers Multi, Center and Highlight. In Multi, **Face priority in Multi** changes how exposure is metered on faces. Autofocus controls are separate. The local profile keeps the stored toggle when switching to Center or Highlight. During simulation those modes leave the destination’s inactive toggle untouched. To reproduce the Round 56 sequence, first set Off while in Multi and simulate that change, then change the metering mode.
+Expand **Exposure** or select **Advanced**. **Metering mode** offers Multi, Center, Spot, Entire Screen Avg. and Highlight.
 
-Save verifies the mode and the stored toggle. Earlier imported drafts may have no face-priority reading. Re-read the file to recover it. Unknown physical codes stay unspecified. Spot and Entire Screen Avg. require further tests.
+- **Multi** enables **Face priority in Multi**. This controls exposure metering independently of autofocus.
+- **Spot** enables **Spot metering size** (Standard or Large) and **Spot metering point** (Center or Focus Point Link). Linking follows the focus point without moving it.
+- **Center**, **Entire Screen Avg.** and **Highlight** keep those options visible and inactive.
+
+Save checks the mode and stored options. A simulation changes only the active options and preserves inactive values in the destination. To reproduce Round 57, start in Spot with Standard and Center. Switch to Large, then Focus Point Link, then Entire Screen Avg., simulating each change in order. Large and Focus Point Link should still be visible in the last step.
 
 **Focus & drive** lists Wide, Zone, Center, Flexible Spot S/M/L and Expand Flexible Spot. The manager also recognizes **16000** under Auto ISO maximum. Mixed area codes stay unspecified. Flexible Spot also requires three matching size codes. Other areas keep the target's stored size. The viewer shows that size in the focus note. Small, Medium and Large are confirmed on the camera and available in simulation. Simulated size changes require a known starting size. Changing area leaves the unresolved byte at `0x01DD` alone.
 
@@ -69,7 +73,7 @@ If the column has unsaved edits, choose **Save and read** or **Save and write** 
 
 Wait for **Offline ready** before going offline. After starting an updated local server, reload once, wait for **Saved locally**, close all manager tabs and installed windows, then reopen in the same browser at the same address. Check the build in the sidebar or Help. Keep site data intact.
 
-Use **Export workspace** under Backups before clearing browser data or changing computers. Exported JSON is unencrypted. Keep it private and away from camera media. Version 5 includes package colors and drafts for all tabs, as well as shooting profile colors and unnamed column drafts. Versions 1–4 remain readable. Imports default to merge. Select incoming assignments explicitly. Replacement keeps prior snapshots and a workspace safety copy.
+Use **Export workspace** under Backups before clearing browser data or changing computers. Exported JSON is unencrypted. Keep it private and away from camera media. Version 6 adds Spot size and point. It includes package colors and drafts for all tabs, as well as shooting profile colors and unnamed column drafts. Versions 1–5 remain readable. Older complete profiles with known metering start with Standard and Center, the values in every pre-Round 57 archive file. An unidentified mode stays unspecified. Re-read earlier imports to recover unrecognized camera values. Original backup bytes stay intact. Imports default to merge. Select incoming assignments explicitly. Replacement keeps prior snapshots and a workspace safety copy.
 
 Existing sets, comparisons, profile revisions and extended tools are retained behind the simplified interface. There is no user-facing switch. A profile’s display color belongs to the local library and exports. It does not affect the image or simulated file.
 

@@ -175,3 +175,9 @@ The camera remembered the point through a power cycle. The photographer wanted t
 Every archived memory had the same value at one distant byte. The first two memories of Round 56 finally separated it from the rest. Both used Multi metering. Turning face priority off changed just that one settings byte. The camera recalled both choices, and the setting persisted even after changing to Center or Highlight.
 
 The original Multi and Center codes held up, and Highlight added a third confirmed mode. A useful detail for other readers of the format is that toggling face priority leaves the short settings checksum unchanged. Its byte lies beyond that checksum’s range. The trailer still changes.
+
+## 2026-12-29 · What the camera remembers after leaving Spot
+
+We started with a small question. Would switching from Spot to Entire Screen Avg. erase the choice to meter at the focus point? Four saves gave us a way to check. In Spot we changed the size, then the point. In the fourth memory we changed only the mode. Each step moved exactly one byte in the settings comparison. Both Spot choices survived in M4.
+
+The manager now shows the stored choices even when they are inactive. Returning to Spot reveals the previous setup. A simulated transfer leaves the destination’s inactive options alone. We checked this sequence against all four camera files in memory. The camera recall tests used the camera’s own saves.

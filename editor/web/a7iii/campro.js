@@ -55,7 +55,8 @@ function readShift(bytes,offset){
 }
 // Keep the historical manager choice 4 for Medium. 40 and 42 are UI keys only.
 const spotKeys=[40,4,42];
-const meterNames={1:'Multi',3:'Center',6:'Highlight'};
+const meterNames={1:'Multi',3:'Center',4:'Spot',5:'Entire Screen Avg.',6:'Highlight'};
+const meterSizes={2:'Standard',3:'Large'},meterPoints={1:'Center',2:'Focus Point Link'};
 const focusNames={1:'Wide',2:'Center',4:'Flexible Spot: M',11:'Zone',12:'Expand Flexible Spot',40:'Flexible Spot: S',42:'Flexible Spot: L'};
 function focusReading(bytes){
   const common=offsets=>offsets.every(i=>bytes[i]===bytes[offsets[0]])?bytes[offsets[0]]:null;
@@ -344,9 +345,12 @@ function parseProfile(bytes, expectedSlot) {
     parameter('Hi-Light Detail',0x465,levels.slice(0,5),[3],[1],1);
   }
   // Append so existing research indices stay stable. The viewer groups this with Metering.
+  const spotNote=bytes[0x1d9]===4?'':meterNames[bytes[0x1d9]]?'Stored · inactive':'Metering mode unknown';
+  choice('Color & metering','Spot metering size',0x5d0,meterSizes,'Tested',spotNote);
+  choice('Color & metering','Spot metering point',0x5d4,meterPoints,'Tested',spotNote);
   choice('Color & metering','Face priority in Multi',0x73f,{1:'Off',2:'On'},'Tested',
     bytes[0x1d9]===1?'':meterNames[bytes[0x1d9]]?'Stored · inactive':'Metering mode unknown');
   return {bytes,slot:+match[1],stamp,fields,issues:checkProfile(bytes)};
 }
 
-if (typeof module !== 'undefined' && module.exports) module.exports = {meterNames,ranges,spotKeys,focusNames,focusReading,parseProfile,checkProfile,readShift,shiftOffsets,testedShift};
+if (typeof module !== 'undefined' && module.exports) module.exports = {meterNames,meterSizes,meterPoints,ranges,spotKeys,focusNames,focusReading,parseProfile,checkProfile,readShift,shiftOffsets,testedShift};
