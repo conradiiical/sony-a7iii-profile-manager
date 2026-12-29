@@ -1,5 +1,6 @@
 const assert=require('node:assert/strict');
 const T=require('../app/transaction'),L=require('../app/library'),S=require('../app/storage'),M=require('../app/media'),C=require('../app/settings');
+const A=require('../app/columns');
 const {copy}=L,{slots,pack,unpack}=M;
 function expected(encoded){
   // Independent training oracle for the AWB A3-only change.
@@ -38,9 +39,12 @@ async function sandbox(fault=0){
     assert.deepEqual(permits(),ns.map(n=>'permit '+n));assert.deepEqual(writes(),ns.map(n=>'write '+n));
     for(const n of slots)assert.equal(w.card[n],ns.includes(n)?expected(before[n]):before[n]);
     const first=ns[0],prior=copy(w.card);
+    assert.deepEqual(A.transfer(w,first),{differences:['drive']});
+    assert.ok(!A.transfer(w,first).current);
     const restore=await T.prepare(w,store,reader,[first],{source:w.backups[0].id});
     await T.run(w,store,reader,restore,true);
     assert.deepEqual(w.card,{...prior,[first]:before[first]});
+    assert.equal(A.transfer(w,first),null);
     await S.verifySnapshot(w.backups[1],prior);
   }
   for(const fault of ['empty','unassigned','invalid','cancel','copied','usb','stale','swapped','permission','damaged','quota','denied','progress','mutated','no-op']){

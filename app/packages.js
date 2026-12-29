@@ -19,6 +19,7 @@ function valid(p){
 }
 function save(w,draft,duplicate=false){
   valid(draft);
+  C.verifySave(draft.values);
   const p=build(draft.name.trim(),draft.names,draft.values);
   if(!duplicate){
     p.family=draft.family;

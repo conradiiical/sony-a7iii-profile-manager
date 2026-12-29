@@ -48,6 +48,17 @@ function validateRecords(w){
   for(const p of w.packages){validatePackage(p);P.valid(p)}
   unique(w.packages.map(p=>p.id));
   if(w.workbench)validatePackage(w.workbench);
+  const tabs=w.packageTabs??[];
+  list(tabs,record,'package tabs');
+  unique(tabs.map(t=>t.family));
+  for(const t of tabs){
+    shape(t,['family','color','draft']);
+    check(identity(t.family)&&validColor(t.color),'Invalid package tab color or identity');
+    if('draft' in t){
+      validatePackage(t.draft);
+      check(t.draft.family===t.family&&w.workbench?.family!==t.family,'Invalid package draft');
+    }else check(w.workbench?.family===t.family||w.packages.some(p=>p.family===t.family),'Missing tab package');
+  }
   const profiles=new Set(),refs=new Set();
   for(const r of w.revisions){
     shape(r,['id','profile','date','name','notes','source','tags','number','settings','includePP','bundle']);
@@ -112,9 +123,10 @@ function validateRecords(w){
     settings(w.studio.settings);
   }
 }
-const portable=['working','packages','workbench','revisions','sets','trials','studio','drafts','prefs','backups','history'];
+const portable=['working','packages','workbench','packageTabs','revisions','sets','trials','studio','drafts','prefs','backups','history'];
 async function archive(w,kind='workspace',rid){
   const data=Object.fromEntries(portable.map(k=>[k,copy(w[k])]));
+  data.packageTabs??=[];
   if(kind!=='workspace'){
     const empty=workspace();
     for(const k of portable)data[k]=empty[k];
@@ -126,7 +138,7 @@ async function archive(w,kind='workspace',rid){
       if(w.prefs.colors?.[rev.profile])data.prefs.colors[rev.profile]=w.prefs.colors[rev.profile];
     }
   }
-  const payload={version:4,kind,model:'ILCE-7M3',data};
+  const payload={version:5,kind,model:'ILCE-7M3',data};
   const bundle={payload,sha256:await digest(payload)};
   await openArchive(bundle);
   return bundle;
@@ -135,15 +147,17 @@ async function openArchive(bundle){
   shape(bundle,['payload','sha256']);
   const p=bundle.payload;
   shape(p,['version','kind','model','data']);
-  check([1,2,3,4].includes(p.version)&&p.model==='ILCE-7M3'&&['workspace','profile','backups'].includes(p.kind),'Unsupported archive');
+  check([1,2,3,4,5].includes(p.version)&&p.model==='ILCE-7M3'&&['workspace','profile','backups'].includes(p.kind),'Unsupported archive');
   check(await digest(p)===bundle.sha256,'Archive integrity mismatch');
   const data=copy(p.data);
   if(p.version<3)data.working=null;
   if(p.version===1){data.packages=[];data.workbench=null}
+  if(p.version<5)data.packageTabs=[];
+  check(Array.isArray(data.packageTabs),'Invalid package tabs');
   shape(data,portable);check(portable.every(k=>Object.hasOwn(data,k)));
   validateRecords(data);
   for(const b of p.data.backups)await verifySnapshot(b);
-  if(p.kind!=='workspace')check(!data.packages.length&&!data.workbench&&!p.data.sets.length&&!p.data.trials.length&&!p.data.history.length&&!p.data.studio&&
+  if(p.kind!=='workspace')check(!data.packages.length&&!data.packageTabs.length&&!data.workbench&&!p.data.sets.length&&!p.data.trials.length&&!p.data.history.length&&!p.data.studio&&
     !Object.keys(p.data.drafts).length&&(p.kind==='backups'?!p.data.revisions.length:p.data.revisions.length===1&&!p.data.backups.length));
   return data;
 }
@@ -177,7 +191,18 @@ async function merged(w,bundle,{replace=false,positions=[],preferences=false}={}
     remapPackage(incoming.workbench);
     remapPackage(incoming.studio?.bundle);
     for(const r of incoming.revisions)remapPackage(r.bundle);
-    if(!out.workbench)out.workbench=incoming.workbench;
+    // Merge independent package drafts without replacing an open local edit.
+    out.packageTabs??=[];
+    if(!out.workbench&&!out.packageTabs.some(t=>t.family===incoming.workbench?.family&&t.draft))out.workbench=incoming.workbench;
+    for(const tab of incoming.packageTabs){
+      const local=out.packageTabs.find(t=>t.family===tab.family);
+      if(local&&preferences)local.color=tab.color;
+      const dest=local||{family:tab.family,color:tab.color};
+      if(!local)out.packageTabs.push(dest);
+      if(tab.draft)remapPackage(tab.draft);
+      const draft=tab.draft||(incoming.workbench?.family===tab.family?incoming.workbench:null);
+      if(draft&&!dest.draft&&out.workbench?.family!==tab.family&&!out.packages.some(p=>same(p,draft)))dest.draft=draft;
+    }
     const oldProfiles=new Set(w.revisions.map(r=>r.profile));
     for(const r of incoming.revisions)map.set(r.id,await add(out.revisions,r));
     const fix=ds=>{for(const d of Object.values(ds)){if(!d.local)d.rid=map.get(d.rid);remapPackage(d.bundle)}};

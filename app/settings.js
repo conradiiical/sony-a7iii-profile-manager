@@ -194,4 +194,17 @@ function synthetic(n){
   for(const k of keys)if(fields[k].offset!==null)put(b,k,s);
   return seal(b);
 }
-module.exports={fields,keys,groups,defaults,banks,parameters,pk,bankKeys,format,valid,mp,locked,conflicts,jpegNeeded,addresses,decoded,put,synthetic};
+// A private encoding check only. Never return the scratch file or use it as a write plan.
+function verifySave(values,n=1){
+  const bytes=synthetic(n),s={...defaults,...values};
+  for(const [k,v] of Object.entries(values)){
+    check(Object.hasOwn(fields,k)&&(v===null||valid(k,v)),'Invalid saved setting · '+k);
+    if(v!==null&&fields[k].offset!==null)put(bytes,k,s);
+  }
+  // The decoder independently verifies the timestamp, payload checksum and 256 trailer words.
+  const result=decoded(seal(bytes),n).s;
+  for(const k of Object.keys(values)){
+    if(fields[k].bank&&values[k]!==null)check(result[k]===values[k],'Cannot verify '+fields[k].label);
+  }
+}
+module.exports={verifySave,fields,keys,groups,defaults,banks,parameters,pk,bankKeys,format,valid,mp,locked,conflicts,jpegNeeded,addresses,decoded,put,synthetic};

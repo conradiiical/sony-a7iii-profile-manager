@@ -115,3 +115,19 @@ We tested the four columns individually in Chrome using simulated memories. Deta
 A tray with a down arrow could mean downloading a profile to the computer or putting one on a card. We used an SD card as the reference point. Read takes settings out of the card. Write puts settings into it. The number on each button still identifies the memory.
 
 We checked the icons in four desktop window sizes and exercised both actions for each simulated slot. Physical writing stays disabled.
+
+## 2026-12-28 · Two ways to recognize a setup
+
+A shooting profile describes how to shoot. A Picture Profile package holds ten different looks. A photographer might use the same package indoors and outdoors, so each package gets its own color, independent of the shooting profile. The same dots appear in the dropdowns where those choices are made.
+
+Two tabs replaced the package selector in the editor. We tried leaving a name unfinished on one tab, editing a second and reopening the app offline. Both drafts still needed to be there. Save makes one package available to the memory columns. Picking a color or switching tabs never changes simulated memories.
+
+Testing a direct click on Save after typing uncovered a timing bug. Leaving the text field could rebuild the grid before the click reached its button. We now keep the button in place until the click and test that path in Chrome.
+
+## 2026-12-28 · What a green check promises
+
+A file can have valid checksums while retaining a different drive mode or shutter speed. The Save button now checks an in-memory Sony encoding and reads the complete local record back for a separate integrity check. We deliberately broke the payload checksum and a trailer word in independent tests. Both faults stopped both kinds of save.
+
+The Current indicator answers a different question. It compares the column with the verified simulated file. Even a successful write can leave differences. An amber Review button lists each one. Changing only a color leaves the status alone. Editing a camera setting brings back the transfer controls.
+
+These checks run in the browser. Whether a specific camera actually recalls a setting still requires a camera test.

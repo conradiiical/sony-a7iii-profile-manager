@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+- Verify the Sony checksums in memory on profile and package save, then compare the saved record read back from browser storage.
+- Offer Save and continue, continue without saving, or Cancel before replacing or writing an edited memory. Keep separate confirmation for simulated writes.
+- Track verified slot state across reloads. Show Loaded, Current or a review of differences. Restore transfer controls when the settings change.
+
+- Edit PP1–PP10 as one package per colored tab. Use **+** to start from factory settings. Keep Read and Write in Memory Manager.
+- Show the assigned colors in both the shooting profile and PP package dropdowns in Chrome.
+- Preserve multiple editing drafts across tab changes, offline restarts and version 5 workspace backups. Versions 1–4 still import.
+- Handle Save on the first click after editing a package or look name.
+
 - Show SD card arrows pointing out for Read and in for Write on M1–M4, including in compact desktop windows. Both actions remain simulated.
 
 - Simplify Memory Manager to four independent columns. Select, create and save a shooting profile in place. Keep only package and active look selection in the Picture Profile section.

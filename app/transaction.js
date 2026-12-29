@@ -142,6 +142,14 @@ async function run(w,store,reader,plan,confirmed){
     status[n]='Readback verified';
     await store.commit(w);
   }
+  // Record only verified readbacks, never proposed changes or imported history.
+  for(const n of p.changed){
+    const rows=Object.entries(p.plans[n].rows);
+    if(!rows.length){if(w.transfers)delete w.transfers[n];continue}
+    (w.transfers??={})[n]={kind:'write',file:expected[n],
+      actual:Object.fromEntries(rows.map(([k,r])=>[k,r.result])),
+      requested:Object.fromEntries(rows.map(([k,r])=>[k,r.request]))};
+  }
   w.scan={date:now(),files:expected,errors:{}};
   finish(w,p.kind+' · '+p.changed.map(n=>'M'+n).join(', ')+' verified in simulation');
   await store.commit(w);

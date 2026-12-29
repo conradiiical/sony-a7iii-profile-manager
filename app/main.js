@@ -76,7 +76,7 @@ async function start(isDemo){
   w=await db.read();
   const first=!w;
   if(first)w=L.workspace(demo);
-  w.working??=null;w.packages??=demo?L.starterPackages():[];w.workbench??=null;expanded.clear();differences=activeOnly=false;query='';packageOrigin=null;
+  w.working??=null;w.packages??=demo?L.starterPackages():[];w.workbench??=null;w.packageTabs??=[];expanded.clear();differences=activeOnly=false;query='';packageOrigin=null;
   if(!extended&&!w.packages.length)w.packages=L.starterPackages();
   S.validateRecords(w);if(first)await db.commit(w);draw();
 }
@@ -99,6 +99,9 @@ function draw(focus){
    ${screens[page]()}</main></div>`;
   status();
   for(const picker of app.querySelectorAll('[data-tint]'))picker.closest('th').style.setProperty('--tint',picker.value);
+  for(const item of app.querySelectorAll('[data-swatch]'))item.style.setProperty('--tint',item.dataset.swatch);
+  const currentTab=$('.packageTabs [aria-selected="true"]');
+  if(currentTab)currentTab.scrollIntoView({block:'nearest',inline:'nearest'});
   if(search)for(const el of app.querySelectorAll('[data-search]'))el.hidden=!el.dataset.search.includes(search.toLowerCase());
   for(const d of app.querySelectorAll('details'))if(details.includes(d.firstElementChild.textContent))d.open=true;
   const viewport=$('.matrix,.sheet');
@@ -137,12 +140,17 @@ function sectionKeys(i){
   return C.keys.filter(k=>i===1?['Focus','Drive'].includes(C.fields[k].group):C.fields[k].group===name);
 }
 function rowKey(k,s){return ['ab','gm'].includes(k)?k+s.wb:k}
+function colorSelect(id,choices,current,attrs){
+  return `<select class="colorSelect" id="${id}" ${attrs}><button type="button"><selectedcontent></selectedcontent></button>`+
+    each(choices,([key,name,tint])=>`<option value="${esc(key)}" ${key===current?'selected':''} ${!key?'disabled':''}>${tint?'<i aria-hidden="true" data-swatch="'+esc(tint)+'"></i>':''}<span>${esc(name)}</span></option>`)+'</select>';
+}
 function packageSelect(ctx,p){
   if(!extended){
     const list=A.packages(w),saved=list.find(x=>x.id===p?.id);
     const match=saved&&same(p,saved);
     const label=p?(p.name+(saved&&!match?' · Edited':!saved&&list.some(x=>x.family===p.family)?' · Earlier save':'')):'Current looks';
-    return select('package'+ctx,[...(!match?[['',label]]:[]),...list.map(x=>[x.id,x.name]),
+    const colors=new Map(A.tabs(w).map(t=>[t.family,t.color]));
+    return colorSelect('package'+ctx,[...(!match?[['',label,colors.get(p?.family)]]:[]),...list.map(x=>[x.id,x.name,colors.get(x.family)]),
       ...(!p||p.name!=='Factory settings'||!A.sameBank(p,C.defaults)?[['factory','Factory settings']]:[])],
       match?p.id:'','data-package="'+ctx+'" aria-label="M'+ctx+' PP package"');
   }
@@ -155,22 +163,29 @@ function packageSelect(ctx,p){
 function columnHead(n){
   const d=w.drafts[n],r=rev(d),s=state(d),older=r?.profile&&L.latest(w,r.profile)!==r;
   const profiles=A.profiles(w);
-  const options=profiles.map(x=>[x.id,profiles.some(v=>v.profile!==x.profile&&v.name===x.name)?x.name+' · '+x.profile.slice(0,5):x.name]);
-  if(!r?.id)options.unshift(['',d?'Unnamed profile':'Select profile…',true]);
-  else if(!options.some(([id])=>id===r.id))options.unshift([r.id,r.name+' · Earlier save']);
+  const options=profiles.map(x=>[x.id,profiles.some(v=>v.profile!==x.profile&&v.name===x.name)?x.name+' · '+x.profile.slice(0,5):x.name,A.color(w,{rid:x.id},n)]);
+  if(!r?.id)options.unshift(['',d?'Unnamed profile':'Select profile…',d&&A.color(w,d,n)]);
+  else if(!options.some(([id])=>id===r.id))options.unshift([r.id,r.name+' · Earlier save',A.color(w,d,n)]);
   const changed=A.modified(w,d);
   const summary=s?fmt('mode',s.mode).split(' · ')[0]+' / '+fmt('format',s.format):'Empty';
   return `<th class="memory m${n} ${n===slot?'selected':''} ${d?'':'empty'}" scope="col">
     <div class="coltop"><div class="slotId"><b>M${n}</b>${esc(summary)}</div>
     ${d?'<input id="color'+n+'" data-tint="'+n+'" type="color" value="'+A.color(w,d,n)+'" title="Profile color · local only" aria-label="M'+n+' profile color">':''}</div>
-    ${select('assign'+n,options,r?.id||'','data-assign="'+n+'" aria-label="M'+n+' shooting profile" '+(!profiles.length?'disabled':''))}
+    ${colorSelect('assign'+n,options,r?.id||'','data-assign="'+n+'" aria-label="M'+n+' shooting profile" '+(!profiles.length?'disabled':''))}
     <div class="colmeta">${btn('newColumn:'+n,'+ New profile','link')}<small>${changed?d.local?'Draft':'Edited':older?'Earlier save':''}</small></div></th>`;
 }
 function columnActions(){
   const rowFor=(name,body)=>'<tr class="slotActions"><th>'+name+'</th>'+each(slots,n=>'<td>'+body(n,w.drafts[n])+'</td>')+'</tr>';
   return rowFor('Local library',(n,d)=>btn('storeColumn:'+n,'Save profile','saveColumn',!d||!!C.conflicts(state(d)).length,'Save M'+n+' profile'))+
-    rowFor('Simulated SD card',(n,d)=>'<div class="cardActions">'+btn('readColumn:'+n,icon('readCard')+'Read M'+n,'',!!w.recovery)+
-      btn('writeColumn:'+n,icon('writeCard')+'Write M'+n,'',!d||!!w.recovery||!!C.conflicts(state(d)).length)+'</div>');
+    rowFor('Simulated SD card',(n,d)=>{
+      const t=A.transfer(w,n),blocked=!d||!!w.recovery||!!C.conflicts(state(d)).length;
+      const read=t?.loaded?btn('readColumn:'+n,icon('check')+'Loaded','synced',false,'Read M'+n+' again'):
+        btn('readColumn:'+n,icon('readCard')+'Read M'+n,'',!!w.recovery);
+      const write=t?.current?btn('writeColumn:'+n,icon('check')+'Current','synced',true,'M'+n+' matches the simulated file'):
+        t?.differences?btn('checkColumn:'+n,'Review ('+t.differences.length+')','partial',false,'M'+n+' written with differences'):
+        btn('writeColumn:'+n,icon('writeCard')+'Write M'+n,'',blocked);
+      return '<div class="cardActions">'+read+write+'</div>'+(t?.differences?'<small class="retained">Written with differences</small>':'');
+    });
 }
 function memoryHead(n){
   if(!extended)return columnHead(n);
@@ -357,6 +372,35 @@ function copyRows(k,index){
 }
 const factoryDraft=P.factory;
 function bench(){return w.workbench||w.packages.at(-1)||factoryDraft()}
+function tabBar(p,errors){
+  const list=A.tabs(w),active=list.find(t=>t.family===p.family);
+  const tabs=each(list,({family,color,p:item,dirty})=>{
+    const on=family===p.family,name=esc(item.name.trim()||'Untitled package');
+    return `<button type="button" role="tab" id="tab-${family}" data-a="packageTab:${family}" aria-controls="lookPanel"
+      aria-selected="${on}" tabindex="${on?0:-1}" data-swatch="${color}" title="${name}"><i aria-hidden="true"></i><span>${name}</span>${dirty?'<small>Draft</small>':''}</button>`;
+  });
+  return heading('Picture Profiles','Each package holds ten looks. Choose the active look in Memory Manager.')+
+    '<div class="tabStrip"><div class="packageTabs" role="tablist" aria-label="Picture Profile packages">'+tabs+'</div>'+
+    btn('newPackage','+','addTab',false,'New package')+'</div>'+
+    '<section class="lookPanel" id="lookPanel" role="tabpanel" aria-labelledby="tab-'+p.family+'">'+
+    '<div class="bar packbar"><div class="tools"><input type="color" id="packageColor" value="'+(active?.color||'#ed9759')+'" title="Package color · local only" aria-label="Package color">'+
+    label('Name ',input('packName',p.name,'placeholder="Package name"'))+'</div><div class="tools">'+
+    btn('copyBank','Copy parameters')+btn('savePackage','Save','primary',!!errors.length||!p.name.trim()||!active?.dirty)+'</div></div>';
+}
+async function openTab(family){
+  const tabs=A.tabs(w),item=tabs.find(t=>t.family===family);
+  if(family)check(item,'Unknown package');
+  let next=item?.p;
+  if(!next){
+    next=factoryDraft();
+    const used=new Set([...tabs.map(t=>t.p),...A.packages(w)].map(p=>p.name.trim().toLowerCase()));
+    next.name='New package';
+    for(let i=2;used.has(next.name.toLowerCase());i++)next.name='New package '+i;
+  }
+  if(!item||bench().family!==family)await change(item?'Switch package':'New package',x=>A.activate(x,next));
+  if(item)$('#tab-'+family)?.focus({preventScroll:true});
+  else $('#packName')?.select();
+}
 function packages(){
   const p=bench(),s={...C.defaults,...p.values},errors=C.conflicts(s);
   const exists=w.packages.some(x=>x.family===p.family);
@@ -367,17 +411,8 @@ function packages(){
     return '<tr><th>'+(group?'<small class="accent">'+group+'</small>':'')+name+'</th>'+each(C.banks,b=>'<td>'+control(C.pk(b,i),s,null,'package',true)+'</td>')+'</tr>';
   });
   if(!extended){
-    const list=A.packages(w),saved=list.find(x=>x.id===p.id);
-    const dirty=!saved||!same(saved,p);
-    const names=list.map(x=>[x.id,x.name]);
-    if(!saved)names.unshift(['',exists?p.name+' · Earlier save':'New package',true]);
-    return heading('Picture Profiles','Edit and save ten looks together. Choose the active look in Memory Manager.',
-      btn('newPackage','+ New package')+btn('savePackage','Save package','primary',!!errors.length))+
-      '<div class="bar packbar"><div class="tools">'+label('Package ',select('packageVersion',names,saved?p.id:''))+
-      label('Name ',input('packName',p.name))+(dirty?'<small class="accent">Editing draft</small>':'')+
-      '</div><div class="tools">'+btn('copyBank','Copy parameters')+'</div></div>'+
-      warn(errors.join(' · '))+'<div class="tools banknav">'+each(C.banks,b=>btn('jump:'+b,'PP'+b,'quiet'))+
-      '<small>↶ resets one look to factory settings</small></div>'+table(header,body,'matrix packageGrid');
+    return tabBar(p,errors)+warn(errors.join(' · '))+'<div class="tools banknav">'+each(C.banks,b=>btn('jump:'+b,'PP'+b,'quiet'))+
+      '<small>↶ resets one look to factory settings</small></div>'+table(header,body,'matrix packageGrid')+'</section>';
   }
   return heading('Picture Profiles','Build ten named looks together. White balance and exposure stay with the shooting profile.',
     (packageOrigin?btn('returnPackage','Return to '+originLabel())+btn('localPackage','Apply only to '+originLabel(),'',!!errors.length):'')+
@@ -463,14 +498,19 @@ function packageAction(a,n,more){
     case 'jump':$('#ppname'+n).scrollIntoView({block:'nearest',inline:'center'});return;
     case 'comparePackage':return comparePackage();
     case 'copyBank':return copyBank();
-    case 'newPackage':return switchPackage({...factoryDraft(),name:'New package'});
+    case 'newPackage':return extended?switchPackage({...factoryDraft(),name:'New package'}):openTab();
     case 'duplicatePackage':return switchPackage(P.build(p.name+' copy',p.names,p.values),packageOrigin);
     case 'fromSlot':return openSlotPackage(slot);
     case 'savePackage':{
+      if(!extended&&A.packages(w).some(x=>same(x,p))){
+        C.verifySave(p.values);
+        return verifyStored(p,'packages').then(()=>toast('Already saved · Checksums verified'));
+      }
       if(!extended)check(!A.packages(w).some(x=>x.family!==p.family&&x.name.toLowerCase()===p.name.trim().toLowerCase()),'Choose a different package name.');
       const commit=async()=>{
         await change(null,x=>{x.workbench=copy(P.save(x,p))});
-        toast('Package saved · Select it in Memory Manager to use these looks.');
+        await verifyStored(w.workbench,'packages');
+        toast('Package saved · Checksums verified');
       };
       if(!extended&&A.packages(w).some(x=>x.family===p.family&&x.number>p.number))
         return dialog('Update the saved package?','This draft comes from an earlier save. Existing memory columns will keep their current looks.','Save package',commit);
@@ -661,7 +701,7 @@ function trials(){
 }
 function settings(){
   return heading('Settings','Workspace preferences stay on this computer.')+(extended?panel('Default Picture Profile names',
-    '<p>Fallback labels for unpackaged profiles. Named packages and local copies retain their own labels.</p><div class="fields">'+each(C.banks,b=>label('PP'+b,input('name'+b,w.prefs.names[b-1],'data-name="'+b+'"')))+'</div>'):panel('Profile colors','<p>Select the circle beside a memory number. A saved profile keeps the same color everywhere you load it. Only the local workspace and its exports contain that color.</p>'))+
+    '<p>Fallback labels for unpackaged profiles. Named packages and local copies retain their own labels.</p><div class="fields">'+each(C.banks,b=>label('PP'+b,input('name'+b,w.prefs.names[b-1],'data-name="'+b+'"')))+'</div>'):panel('Profile colors','<p>Select the circle beside a memory number or a package name in Picture Profiles. Package and shooting colors are independent. A saved profile keeps the same color everywhere you load it. Only the local workspace and its exports contain that color.</p>'))+
     panel('Workspace',btn('workspace',demo?'Open personal workspace':'Open demo workspace')+btn('export','Export workspace')+btn('import','Import archive')+
       '<p>Chrome stores these spaces separately. Both use simulated files. Keep portable exports on your computer, away from camera media.</p>');
 }
@@ -671,10 +711,10 @@ function registration(reason){
 function help(){
   if(!extended)return heading('Help','Profile Manager · Build '+buildID)+
     panel('Create a profile','<p>Choose a saved shooting profile or select New profile in any column. Set the camera options, then use Save profile at the bottom. New profiles start in aperture priority with JPEG and the factory looks switched off. A color swatch identifies your profile across columns. Colors are saved locally and travel with your workspace export.</p>'+
-      '<p>The app keeps your working changes locally as you edit. Save profile updates the library. Other columns keep their own settings until you select the saved profile again. Undo can recover a replaced draft.</p>')+
-    panel('Choose a look','<p>Use Picture Profiles to edit and name PP1–PP10 together. Save the package, then pick it in Memory Manager and choose an active look, or Off. Package changes preserve the active number, exposure and white balance. Existing profiles keep their saved looks until you select a package again.</p>')+
+      '<p>The app keeps your working changes locally as you edit. Save profile updates the library. Saving checks the Sony file structure in memory and verifies the saved record against local storage. The final slot is checked again at write time. These checks do not test camera recall. Other columns keep their own settings until you select the saved profile again. Undo can recover a replaced draft.</p>')+
+    panel('Choose a look','<p>Each Picture Profiles tab has its own color and ten looks. Use + to add a package with factory values. Drafts stay with each tab. Choose Save, then pick it in Memory Manager and choose an active look, or Off. Package changes preserve the active number, exposure and white balance. Existing profiles keep their saved looks until you select a package again.</p>')+
     panel('Rehearse with a simulated card','<p>Read loads one simulated memory. A single exact match across all modeled settings restores a saved name. Otherwise, save the loaded settings under a new name. Unspecified values are left alone.</p>'+
-      '<p>Write reviews one column against the simulation. Only verified changes are included. Check manual steps and the active bank before confirming. Backups retains the four original simulated files. No physical card, camera or photo is accessed.</p>')+
+      '<p>Loaded means the column was read from that simulated memory. Current means every modeled setting matches. Review lists differences after a partial write. Editing a setting brings the actions back.</p><p>Write reviews one column against the simulation. Only verified changes are included. Check manual steps and the active bank before confirming. Backups retains the four original simulated files. No physical card, camera or photo is accessed.</p>')+
     panel('Offline workspaces','<p>Demo and Local save separately in this browser. Export each before clearing site data. To apply an update, wait for Saved locally, close every manager tab and window, then reopen at the same address.</p>'+btn('workspace',demo?'Use Local workspace':'Explore demo')+btn('export','Export workspace'));
   return heading('Help','The simulated reader only changes training data in this browser.')+
     panel('Your first set · Build '+buildID,'<p>Demo has examples. Local starts empty. Each saves separately on this computer. In Local, choose Start from scenario under M1, select Indoor Family, JPEG and a look. Save and assign to M1. Use A/S pair for M2, then save both as a set. Omitted slots stay untouched on load.</p>'+btn('workspace',demo?'Build my first set':'Explore examples')+btn('page:home','Memory Manager')+btn('export','Export workspace'))+
@@ -1139,7 +1179,6 @@ function replaceColumn(n,title,getDraft){
     const next=await getDraft();
     slot=n;
     await change(title+' · M'+n,x=>{x.working=null;x.drafts[n]=next});
-    if(title==='Read memory')toast('M'+n+' · '+(next.local?'No unique match. Save profile to name it.':'Matched '+rev(next).name));
   };
   if(A.modified(w,w.drafts[n])){
     draw();
@@ -1147,25 +1186,79 @@ function replaceColumn(n,title,getDraft){
   }
   return go();
 }
+// Include names and settings that have no camera offset in the local integrity check.
+async function verifyStored(record,collection){
+  const stored=(await db.read())[collection].find(item=>item.id===record.id);
+  check(stored&&await M.digest(stored)===await M.digest(record),'Local checksum failed. Reopen the workspace and verify this save.');
+}
+async function saveColumn(n,name){
+  let saved;
+  await change('Save M'+n+' profile',x=>{x.working=null;saved=A.save(x,n,name)});
+  await verifyStored(saved,'revisions');
+}
 function storeColumn(n){
   const d=w.drafts[n],r=rev(d);
-  if(!A.modified(w,d)&&r.id===L.latest(w,r.profile)?.id)return toast(r.name+' is already saved.');
+  if(!A.modified(w,d)&&r.id===L.latest(w,r.profile)?.id){
+    C.verifySave(state(d),n);
+    return verifyStored(r,'revisions').then(()=>toast(r.name+' · Already saved · Checksums verified'));
+  }
   const commit=async name=>{
-    await change('Save M'+n+' profile',x=>{x.working=null;A.save(x,n,name)});
-    toast('Saved '+rev(w.drafts[n]).name+' · M'+n);
+    await saveColumn(n,name);
+    toast('Saved '+rev(w.drafts[n]).name+' · M'+n+' · Checksums verified');
   };
   if(d.local)return dialog('Save M'+n+' profile',label('Profile name',input('columnName','','placeholder="e.g. Indoor family" autofocus'))+
     '<p>This saves your settings, package, active look and color to the local library.</p>','Save profile',()=>commit(value('columnName')));
   if(L.latest(w,r.profile)!==r)return dialog('Update '+esc(r.name)+'?','Another column or session saved newer settings. Use this column as the latest save? Other assignments stay unchanged.','Save profile',()=>commit());
   return commit();
 }
+async function readColumn(n){
+  const bytes=await T.virtual(w,db).read(n),actual=C.decoded(bytes,n).s;
+  const next=A.read(w,actual);
+  slot=n;
+  await change('Read memory · M'+n,x=>{
+    x.working=null;x.drafts[n]=next;
+    (x.transfers??={})[n]={kind:'read',file:x.card[n],actual};
+  });
+  toast('M'+n+' · '+(next.local?'No unique match. Save profile to name it.':'Matched '+rev(next).name));
+}
+function transferColumn(n,write){
+  check(!w.recovery,'Review the interrupted simulation first.');
+  const proceed=()=>write?writeColumn(n):readColumn(n);
+  const d=w.drafts[n],r=rev(d);
+  if(!A.modified(w,d))return proceed();
+  const op=write?'Write':'Read',old=!d.local&&L.latest(w,r.profile)!==r;
+  const errors=C.conflicts(state(d));
+  dialog('Save changes before '+(write?'writing':'reading')+' M'+n+'?',
+    (d.local?label('Profile name',input('columnName','','placeholder="Required only to save" autofocus')):
+      '<p>Save updates <strong>'+esc(r.name)+'</strong> in your local library.</p>')+
+    (old?warn('This will replace a newer save with the settings in this column.'):'')+
+    (write?'<p>Writing without saving keeps the draft. You’ll review the simulated write next. Cancelling that review won’t undo a local save.</p>':
+      '<p>Reading replaces this column with simulated M'+n+'. Read without saving to discard the current edits.</p>')+
+    warn(errors.join(' · ')),'Save and '+op.toLowerCase(),async()=>{
+      const name=d.local?value('columnName'):r.name;
+      await saveColumn(n,name);
+      await proceed();
+    },!!errors.length);
+  modal.querySelector('[data-a="confirm"]').insertAdjacentHTML('beforebegin',btn('skipSave:'+n+':'+op,op+' without saving'));
+}
+function transferDetails(n){
+  const t=A.transfer(w,n);check(t?.differences,'Check the current memory again.');
+  const {requested,actual}=w.transfers[n];
+  dialog('M'+n+' · Written with differences','<p>Readback verified the simulated file. These settings were retained or require manual adjustment. Inactive banks may be included.</p>'+
+    table(['Setting','Requested','On simulated card'],each(t.differences,k=>row([esc(keyName(k)),esc(fmt(k,requested[k])),esc(fmt(k,actual[k]))]))));
+}
 async function writeColumn(n){
   check(!w.recovery,'Review the interrupted simulation first.');
   const scan=await M.scan(T.virtual(w,db));
   const problems=Object.entries(scan.errors);
   if(problems.length)return dialog('Simulation blocked',each(problems,([k,v])=>warn('M'+k+' · '+v)+registration(v)));
-  await change(null,x=>{x.working=null;x.scan={...scan,date:L.now()}});
+  const actual=C.decoded(M.unpack(scan.files[n]),n).s;
+  await change(null,x=>{
+    x.working=null;x.scan={...scan,date:L.now()};
+    (x.transfers??={})[n]={kind:'scan',file:scan.files[n],actual};
+  });
   live=true;
+  if(A.transfer(w,n)?.current)return toast('M'+n+' already matches the simulated file.');
   return prepare([n]);
 }
 function handleClick(action){
@@ -1177,15 +1270,15 @@ function handleClick(action){
   if(unsaved)throw Error('Retry or export unsaved edits before continuing.');
   if(modal.open)close();
   switch(a){
+    case 'packageTab':return openTab(arg);
     case 'returnPackage':return returnPackage();
     case 'localPackage':return applyPackage(packageOrigin,null,copy(bench()));
     case 'newColumn':return replaceColumn(n,'New profile',A.fresh);
     case 'storeColumn':return storeColumn(n);
-    case 'readColumn':return replaceColumn(n,'Read memory',async()=>{
-      const bytes=await T.virtual(w,db).read(n);
-      return A.read(w,C.decoded(bytes,n).s);
-    });
-    case 'writeColumn':return writeColumn(n);
+    case 'readColumn':return transferColumn(n,false);
+    case 'writeColumn':return transferColumn(n,true);
+    case 'skipSave':return more==='Write'?writeColumn(n):readColumn(n);
+    case 'checkColumn':return transferDetails(n);
     case 'openPackages':packageOrigin=null;page='packages';window.scrollTo(0,0);break;
     case 'page':packageOrigin=null;page=arg;allFields=false;window.scrollTo(0,0);break;
     case 'slot':slot=n;comparing=false;tab='Shooting';break;
@@ -1306,12 +1399,23 @@ function handleClick(action){
   }
   draw();
 }
+// A blur saves and redraws the grid. Keep a pointer's target alive until its click is queued.
+const editingName=()=>!extended&&page==='packages'&&document.activeElement?.matches('#packName,[data-bank-name]');
+app.addEventListener('mousedown',e=>{
+  if(e.button===0&&editingName()&&e.target.closest('button[data-a]'))e.preventDefault();
+});
 document.addEventListener('click',e=>{
   const button=e.target.closest('button[data-a]');
+  if(button&&editingName())document.activeElement.blur();
   if(button&&!button.disabled){const a=button.dataset.a;enqueue(()=>handleClick(a))}
 });
 modal.addEventListener('change',e=>{if(refresh)enqueue(()=>refresh(e.target))});
 app.addEventListener('input',e=>{
+  if(editingName()){
+    const save=$('[data-a="savePackage"]');
+    save.disabled=!$('#packName').value.trim()||!!$('.lookPanel .warn');
+  }
+  if(e.target.id==='packageColor')$('.packageTabs [aria-selected="true"]')?.style.setProperty('--tint',e.target.value);
   if(e.target.dataset.tint)e.target.closest('th').style.setProperty('--tint',e.target.value);
   if(e.target.id==='findSetting'){
     const pos=e.target.selectionStart;query=e.target.value;draw();
@@ -1341,6 +1445,7 @@ app.addEventListener('change',e=>{
     if(data.assign){slot=+data.assign;draw();return v==='choose'?chooseRev(undefined,true):assign(v)}
     if(data.package)return applyPackage(data.package,v);
     if(id==='packageVersion')return v&&switchPackage(v==='factory'?factoryDraft():w.packages.find(x=>x.id===v),packageOrigin);
+    if(id==='packageColor')return change('Package color',x=>A.activate(x,bench(),v));
     if(id==='packName')return editPackage('Rename package',p=>p.name=v);
     if(data.bankName)return editPackage('Name PP'+data.bankName,p=>p.names[+data.bankName-1]=v);
     if(data.ctx==='package')return editPackage('Edit '+data.field,p=>{
@@ -1364,6 +1469,12 @@ app.addEventListener('change',e=>{
   });
 });
 document.addEventListener('keydown',e=>{
+  if(e.target.matches('.packageTabs [role=tab]')&&['ArrowLeft','ArrowRight','Home','End'].includes(e.key)){
+    e.preventDefault();
+    const list=A.tabs(w),i=list.findIndex(t=>t.family===bench().family);
+    const next=e.key==='Home'?0:e.key==='End'?list.length-1:(i+(e.key==='ArrowLeft'?-1:1)+list.length)%list.length;
+    return enqueue(()=>openTab(list[next].family));
+  }
   if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='z'&&!modal.open&&!e.target.matches('input,textarea,[contenteditable]')){
     e.preventDefault();const dir=e.shiftKey?'redo':'undo';if(w[dir].length)enqueue(()=>handleClick(dir));
   }

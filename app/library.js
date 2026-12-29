@@ -120,7 +120,7 @@ function assignment(w,d,r,choices={},include=true){
   }
   return {result,pending};
 }
-function remembered(w){return copy({drafts:w.drafts,studio:w.studio,trials:w.trials,workbench:w.workbench??null,working:w.working??null})}
+function remembered(w){return copy({drafts:w.drafts,studio:w.studio,trials:w.trials,workbench:w.workbench??null,packageTabs:w.packageTabs??[],working:w.working??null})}
 function action(w,label,change){
   const before=remembered(w),sets=w.sets.slice();
   change();
@@ -170,7 +170,7 @@ function starterPackages(){
   return [[1,'Everyday Film'],[0,'Indoor Film']].map(([i,name])=>P.build(name,names,starter(i).settings));
 }
 function workspace(demo=false){
-  const w={working:null,packages:[],workbench:null,revisions:[],sets:[],drafts:{},trials:[],studio:null,prefs:{colors:{},names:[...names],favorites:{},stars:[],archived:[],collapsed:false},
+  const w={working:null,packages:[],packageTabs:[],workbench:null,revisions:[],sets:[],drafts:{},trials:[],studio:null,prefs:{colors:{},names:[...names],favorites:{},stars:[],archived:[],collapsed:false},
     undo:[],redo:[],backups:[],history:[],safety:[],recovery:null,scan:null,
     card:Object.fromEntries(slots.map(n=>[n,pack(synthetic(n))])),version:0};
   if(demo){

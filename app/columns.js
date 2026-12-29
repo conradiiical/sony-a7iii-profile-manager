@@ -7,6 +7,34 @@ const profiles=w=>w.revisions.filter(r=>L.latest(w,r.profile)===r&&!w.prefs.arch
 const packages=w=>w.packages.filter(p=>!w.packages.some(x=>p.family===x.family&&x.number>p.number));
 const sameBank=(p,s)=>P.bankKeys.every(k=>p.values[k]===s[k]);
 const sameSettings=(a,b)=>C.keys.every(k=>a[k]===b[k]);
+// One tab per package family. The active editor lives in workbench, with other drafts parked here.
+function tabs(w){
+  const latest=new Map();
+  for(const p of w.packages)if(!latest.has(p.family)||latest.get(p.family).number<p.number)latest.set(p.family,p);
+  const meta=new Map((w.packageTabs||[]).map(t=>[t.family,t]));
+  const ids=new Set([...meta.keys(),...latest.keys()]);
+  if(w.workbench)ids.add(w.workbench.family);
+  const list=[];
+  for(const family of ids){
+    const saved=latest.get(family),entry=meta.get(family);
+    const p=w.workbench?.family===family?w.workbench:entry?.draft||saved;
+    if(!p)continue;
+    list.push({family,color:entry?.color||palette[list.length%palette.length],p,dirty:!L.same(p,saved)});
+  }
+  return list;
+}
+function activate(w,selected,tint){
+  const list=tabs(w);
+  const active=list.find(t=>t.family===selected.family);
+  if(!active)list.push({family:selected.family,p:selected,color:palette[list.length%palette.length]});
+  if(tint!==undefined){
+    check(active&&/^#[0-9a-f]{6}$/i.test(tint),'Invalid package color');
+    active.color=tint;
+  }
+  w.packageTabs=list.map(({family,color,p,dirty})=>
+    dirty&&family!==selected.family?{family,color,draft:copy(p)}:{family,color});
+  w.workbench=copy(active?.p||selected);
+}
 function color(w,d,n){
   if(!d||d.local)return d?.color||palette[n-1];
   const pid=baseRevision(w,d).profile;
@@ -45,6 +73,7 @@ function save(w,n,name){
   check(name,'Name this profile.');
   if(d.local)check(!w.revisions.some(x=>x.name.toLowerCase()===name.toLowerCase()),'That profile name is already in use. Choose another.');
   const bundle=p||P.build('Current looks',L.labels(w,s),s);
+  C.verifySave(s,n);
   const next=L.save(w,{...r,name,bundle,includePP:true},s,r.profile||null);
   w.drafts[n]=L.pin(next);
   setColor(w,n,tint);
@@ -55,4 +84,14 @@ function selectPackage(w,n,p){
   P.apply(d,p);
   // The existing active number (including Off) and all shooting settings survive a swap.
 }
-module.exports={profiles,packages,color,setColor,assigned,modified,fresh,read,save,selectPackage,sameBank};
+// Transfer evidence stays with the local simulated card, outside exports and undo history.
+function transfer(w,n){
+  const last=w.transfers?.[n],d=w.drafts[n];
+  if(!d||!last||w.recovery||last.file!==w.card[n])return null;
+  const s=effective(w,d);
+  if(sameSettings(last.actual,s))return {loaded:last.kind==='read',current:true};
+  if(last.kind==='write'&&sameSettings(last.requested,s))
+    return {differences:C.keys.filter(k=>last.actual[k]!==s[k])};
+  return null;
+}
+module.exports={transfer,profiles,packages,tabs,activate,color,setColor,assigned,modified,fresh,read,save,selectPackage,sameBank};

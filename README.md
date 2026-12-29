@@ -17,7 +17,9 @@ Inspect and compare the four M1–M4 shooting memories saved by a Sony α7 III (
 
 The [local manager](docs/MANAGER.md) puts M1–M4 side by side. Choose a saved shooting profile or start a new one in any column. Set a color to recognize it, adjust shooting settings and save it directly from that column. Selecting the same profile in another column brings its color with it.
 
-**Picture Profiles** edits the ten named looks in a package. Memory Manager only asks for the package and active look. The SD card icons show the direction of transfer for each simulated memory. **Read** points out of the card and **Write** points into it. The app backs up all four simulated memories before confirming a change to the selected slot. **Physical SD writing remains disabled.** The standalone viewer remains read-only.
+**Picture Profiles** starts with two color-coded tabs. Each tab holds ten named looks and remembers its own edits. Use **+** for a new factory-based package and **Save** to make it available in Memory Manager. The shooting profile and package dropdowns show the matching color beside each saved name in desktop Chrome. The SD card icons show the direction of transfer for each simulated memory. **Read** points out of the card and **Write** points into it. The app backs up all four simulated memories before confirming a change to the selected slot. **Physical SD writing remains disabled.**
+
+Save checks the Sony checksums in a scratch file in memory, then verifies local storage by reading back the complete saved record. Unsaved edits can be saved or skipped before a transfer. **Loaded** and **Current** track simulated readback. **Review** lists settings that still differ. The standalone viewer remains read-only.
 
 ## Local manager development
 

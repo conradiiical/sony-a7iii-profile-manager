@@ -8,7 +8,7 @@ const C=require('../app/settings'),M=require('../app/media'),B=require('../app/c
   w.drafts[1]=A.fresh();assert.equal(slot(1).format,0);assert.equal(slot(1).pp,0);
   A.setColor(w,1,'#0976fe');
   const scratch=await S.archive(w);
-  assert.equal(scratch.payload.version,4);
+  assert.equal(scratch.payload.version,5);
   assert.deepEqual((await S.merged(L.workspace(),scratch,{positions:[1]})).out.drafts[1],w.drafts[1]);
   const first=A.save(w,1,'Family');
   assert.equal(A.color(w,w.drafts[1],1),'#0976fe');
@@ -49,5 +49,21 @@ const C=require('../app/settings'),M=require('../app/media'),B=require('../app/c
   }
   const saved=P.save(w,w.packages[0]);
   assert.ok(A.packages(w).includes(saved)&&!A.packages(w).includes(w.packages[0]));
-  console.log('Column drafts, exact and ambiguous matches, independent saves, color isolation, v3 import and v4 restore passed');
+  // Inject faults only into the isolated save encoder. Neither save may publish a revision.
+  const seal=M.seal,verify=C.verifySave,settingsPath=require.resolve('../app/settings');
+  const originalModule=require.cache[settingsPath],beforeFault=L.copy(w);
+  try{
+    for(const offset of [53,4096]){
+      M.seal=b=>{seal(b);b[offset]^=1;return b};
+      delete require.cache[settingsPath];
+      C.verifySave=require(settingsPath).verifySave;
+      const failure=offset===53?/settings checksum/:/trailer checks/;
+      assert.throws(()=>A.save(w,1),failure);
+      assert.throws(()=>P.save(w,saved),failure);
+      assert.deepEqual(w,beforeFault);
+    }
+  }finally{
+    M.seal=seal;C.verifySave=verify;require.cache[settingsPath]=originalModule;
+  }
+  console.log('Save checksum rejection, column drafts, exact and ambiguous matches, independent saves, color isolation, v3 import and v5 restore passed');
 })();

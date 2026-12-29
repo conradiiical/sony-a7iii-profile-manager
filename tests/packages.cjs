@@ -1,6 +1,6 @@
 'use strict';
 const assert=require('node:assert/strict'),L=require('../app/library'),P=require('../app/packages');
-const S=require('../app/storage'),C=require('../app/settings'),M=require('../app/media');
+const A=require('../app/columns'),S=require('../app/storage'),C=require('../app/settings'),M=require('../app/media');
 (async()=>{
   const w=L.workspace(true),other=L.copy(w.drafts),v1=w.packages[0],draft=L.copy(v1);
   assert.equal(P.bankKeys.length,250);assert.equal(new Set(P.bankKeys).size,250);
@@ -52,5 +52,34 @@ const S=require('../app/storage'),C=require('../app/settings'),M=require('../app
   assert.equal(migrated.workbench,null);assert.deepEqual(migrated.revisions,legacy.payload.data.revisions);
   const broken=L.copy(bundle);delete broken.payload.data.packages[0].values.p1_10;
   broken.sha256=await M.digest(broken.payload);await assert.rejects(S.openArchive(broken));
-  console.log('Package isolation, ten banks, inclusion modes, version 1 imports and version 4 restore passed');
+  const tabs=L.workspace(true),original=L.copy(tabs.card);
+  const [everyday,indoor]=tabs.packages;
+  A.activate(tabs,everyday,'#0182bb');
+  tabs.workbench.names[1]='Unfinished';
+  A.activate(tabs,indoor,'#abcdef');
+  const fresh=P.factory();
+  A.activate(tabs,fresh);tabs.workbench.name='Extra';
+  A.activate(tabs,indoor);
+  assert.equal(A.tabs(tabs).length,3);
+  assert.equal(A.packages(tabs).length,2);
+  assert.equal(everyday.names[1],'Vintage Warm');
+  const tabBundle=await S.archive(tabs);
+  for(const replace of [true,false]){
+    const restored=(await S.merged(L.workspace(),tabBundle,{replace})).out;
+    assert.deepEqual(A.tabs(restored),A.tabs(tabs));
+    A.activate(restored,everyday);
+    assert.equal(restored.workbench.names[1],'Unfinished');
+    restored.workbench=P.save(restored,restored.workbench);
+    assert.equal(A.tabs(restored)[0].color,'#0182bb');
+    assert.equal(A.tabs(restored).length,3);
+    assert.equal(A.tabs(restored)[0].dirty,false);
+    assert.deepEqual(A.tabs(restored)[2].p.values,P.values(C.defaults));
+  }
+  assert.deepEqual(tabs.card,original);
+  assert.throws(()=>A.activate(tabs,indoor,'invalid'),/color/);
+  const bad=L.copy(tabBundle);bad.payload.data.packageTabs[0].color='bad';bad.sha256=await M.digest(bad.payload);
+  await assert.rejects(S.openArchive(bad),/color/);
+  const v4=L.copy(bundle);v4.payload.version=4;delete v4.payload.data.packageTabs;v4.sha256=await M.digest(v4.payload);
+  assert.deepEqual((await S.openArchive(v4)).workbench,w.workbench);
+  console.log('Package isolation, ten banks, colors, draft tabs, version 1 and 4 imports and v5 restore passed');
 })().catch(e=>{console.error(e.message.slice(0,450),e.stack.split('\n').slice(-3));process.exitCode=1});
