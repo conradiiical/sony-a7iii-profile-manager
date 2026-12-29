@@ -32,7 +32,7 @@ const preview=require('../tools/preview.cjs');
     await other.selectOption('#cell1-aperture','50');await other.waitForSelector('[data-a="retry"]');
     assert.equal(await other.inputValue('#cell1-aperture'),'50');await other.close({runBeforeUnload:false});
     await ready(p);assert.equal(await p.inputValue('#cell1-aperture'),'63');
-    await act(p,'page:settings');await p.fill('#name3','LocalMarker private <b>');await p.keyboard.press('Tab');await wait();
+    await act(p,'page:settings');await p.fill('#name3','LocalMarker private <b>');await p.keyboard.press('Tab');await wait();await act(p,'confirm');
     await act(p,'page:home');await act(p,'slot:3');
     assert.match(await p.locator('.selected').innerText(),/LocalMarker private <b>/);
     assert.ok(!requests.some(x=>x.includes('Marker')));
@@ -79,7 +79,7 @@ const preview=require('../tools/preview.cjs');
       if(reg.waiting)return;
       await new Promise(resolve=>{const next=reg.installing;next.onstatechange=()=>{if(next.state==='installed')resolve()}});
     });
-    await p.close();
+    await p.waitForSelector('#update:visible');await p.close();
     const q=await ctx.newPage();await ready(q);
     assert.equal(await q.inputValue('#cell1-aperture'),'63');
     await q.evaluate(async()=>{

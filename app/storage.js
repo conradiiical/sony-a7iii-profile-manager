@@ -59,16 +59,25 @@ function validateRecords(w){
   function drafts(ds){
     shape(ds,slots.map(String));
     for(const d of Object.values(ds)){
-      shape(d,['rid','over','exception','bundle']);
+      shape(d,['rid','over','exception','bundle','name']);
+      if('name' in d)check(string(d.name),'Invalid slot name');
       if(d.bundle)validatePackage(d.bundle);
       check(refs.has(d.rid)&&typeof d.exception==='boolean','Missing pinned revision');
       settings(d.over,true);
     }
   }
   drafts(w.drafts);
-  for(const set of w.sets){
-    shape(set,['id','name','drafts']);
+  function validateSet(set,nested=false){
+    shape(set,['id','name','drafts','number','draft',...(nested?[]:['previous'])]);
     check(identity(set.id)&&string(set.name)&&Object.keys(set.drafts).length,'Invalid set');drafts(set.drafts);
+    if('number' in set)check(Number.isSafeInteger(set.number)&&set.number>0,'Invalid version');
+    if('draft' in set)check(typeof set.draft==='boolean','Invalid set status');
+    if(set.previous){check(set.previous.id===set.id,'Wrong previous set');validateSet(set.previous,true)}
+  }
+  for(const set of w.sets)validateSet(set);
+  if(w.working){
+    shape(w.working,['id','outside']);
+    check(w.sets.some(s=>s.id===w.working.id),'Unknown working set');drafts(w.working.outside);
   }
   for(const t of w.trials){
     shape(t,['id','name','rid','variants']);
@@ -88,14 +97,15 @@ function validateRecords(w){
     check(identity(h.id)&&string(h.date)&&string(h.summary)&&identity(h.backup)&&typeof h.report==='string','Invalid history');
   }
   if(w.studio){
-    shape(w.studio,['name','notes','tags','source','profile','settings','bundle','includePP']);
+    shape(w.studio,['name','notes','tags','source','profile','settings','bundle','includePP','target']);
+    if('target' in w.studio)check(slots.includes(w.studio.target),'Invalid destination');
     if('includePP' in w.studio)check(typeof w.studio.includePP==='boolean','Invalid inclusion mode');
     if(w.studio.bundle)validatePackage(w.studio.bundle);
     check([w.studio.name,w.studio.notes,w.studio.tags,w.studio.source].every(string)&&(!w.studio.profile||profiles.has(w.studio.profile)));
     settings(w.studio.settings);
   }
 }
-const portable=['packages','workbench','revisions','sets','trials','studio','drafts','prefs','backups','history'];
+const portable=['working','packages','workbench','revisions','sets','trials','studio','drafts','prefs','backups','history'];
 async function archive(w,kind='workspace',rid){
   const data=Object.fromEntries(portable.map(k=>[k,copy(w[k])]));
   if(kind!=='workspace'){
@@ -108,7 +118,7 @@ async function archive(w,kind='workspace',rid){
       data.prefs.names=copy(w.prefs.names);
     }
   }
-  const payload={version:2,kind,model:'ILCE-7M3',data};
+  const payload={version:3,kind,model:'ILCE-7M3',data};
   const bundle={payload,sha256:await digest(payload)};
   await openArchive(bundle);
   return bundle;
@@ -117,9 +127,10 @@ async function openArchive(bundle){
   shape(bundle,['payload','sha256']);
   const p=bundle.payload;
   shape(p,['version','kind','model','data']);
-  check([1,2].includes(p.version)&&p.model==='ILCE-7M3'&&['workspace','profile','backups'].includes(p.kind),'Unsupported archive');
+  check([1,2,3].includes(p.version)&&p.model==='ILCE-7M3'&&['workspace','profile','backups'].includes(p.kind),'Unsupported archive');
   check(await digest(p)===bundle.sha256,'Archive integrity mismatch');
   const data=copy(p.data);
+  if(p.version<3)data.working=null;
   if(p.version===1){data.packages=[];data.workbench=null}
   shape(data,portable);check(portable.every(k=>Object.hasOwn(data,k)));
   validateRecords(data);
@@ -141,13 +152,16 @@ async function merged(w,bundle,{replace=false,positions=[],preferences=false}={}
     let old=a.find(y=>y.id===x.id);
     if(old&&!same(x,old)){
       x.id=original+'-'+(await digest(x)).slice(0,16);
+      if(x.previous)x.previous.id=x.id;
       old=a.find(y=>y.id===x.id);stats.separate++;
     }
     if(old){check(same(x,old),'Conflicting duplicate');stats.skipped++}
     else{a.push(x);stats.added++}
     return x.id;
   }
-  for(const b of incoming.backups)await add(out.backups,b);
+  const backupIDs=new Map();
+  for(const b of incoming.backups)backupIDs.set(b.id,await add(out.backups,b));
+  for(const h of incoming.history)if(backupIDs.has(h.backup))h.backup=backupIDs.get(h.backup);
   if(!replace){
     const packageIDs=new Map();
     for(const p of incoming.packages)packageIDs.set(p.id,await add(out.packages,p));
@@ -164,7 +178,15 @@ async function merged(w,bundle,{replace=false,positions=[],preferences=false}={}
       if(incoming.drafts[n])out.drafts[n]=incoming.drafts[n];
       else delete out.drafts[n];
     }
-    for(const set of incoming.sets){fix(set.drafts);await add(out.sets,set)}
+    for(const set of incoming.sets){
+      const active=set.id===incoming.working?.id;
+      fix(set.drafts);if(set.previous)fix(set.previous.drafts);
+      const id=await add(out.sets,set);
+      if(active&&positions.length===4){
+        fix(incoming.working.outside);
+        out.working={...incoming.working,id};
+      }
+    }
     for(const t of incoming.trials){t.rid=map.get(t.rid);await add(out.trials,t)}
     for(const h of incoming.history)await add(out.history,h);
     if(!out.studio)out.studio=incoming.studio;

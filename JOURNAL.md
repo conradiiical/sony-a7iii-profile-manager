@@ -93,3 +93,11 @@ The rehearsal revealed a subtle ambiguity. The existing ISO limit of 6400 had a 
 Changing from an indoor family setup to outdoor sports can mean changing the shutter, focus and white balance while keeping a favorite look. The new worksheet lines up those choices across four memories. A separate editor lets PP2 have a different name and settings in each package. A saved package has ten banks. An assigned memory can keep its own edits as the original package evolves.
 
 One awkward case came up during testing. What should happen if someone loads only the shooting settings into a completely empty memory? There are no existing looks to preserve. The preview now explains that the destination starts with the reset bank values and PP Off. An occupied memory keeps its looks. Automated checks cover both paths, version changes and offline reopening. The rehearsal uses browser data. A physical card and camera still require independent verification.
+
+## 2026-12-28 · When a white balance test changed the look
+
+The plan was to compare one shift toward magenta. With the reference in the first memory, PP2 stayed active there while the second memory used PP4. Moving the reference to the second memory changed the result. One side was keeping a local edit from a previous setup. We now stage both from the same saved revision. A browser test reverses the slots and checks every modeled setting. Only the chosen white balance axis should differ.
+
+Another surprise was the label Everyday Mono on a factory bank using ITU709 Matrix. A number such as PP4 identifies a position. The settings determine the color mode. The manager now checks the whole bank before using an automatic recipe label and shows the mode alongside personal names.
+
+The sports example brought the same lesson to shutter speed. A simulated file can pass readback with 1/250 s still in place when the photographer requested 1/1250 s. That difference now leads the checklist before and after rehearsal. Whether the camera recalls a setting is a separate experiment.

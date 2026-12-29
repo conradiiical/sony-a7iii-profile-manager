@@ -67,6 +67,8 @@ const fs=require('node:fs'),path=require('node:path'),os=require('node:os');
     assert.equal((await db()).recovery,null);await click('close');
     await click('page:backups');await click('restore:'+broken.backups[0].id);await checked('targets',2);await accept();await checked('confirm',1);await accept();await click('close');
     assert.equal((await db()).card[2],initial.card[2]);
+    assert.match(await p.innerText('main'),/Restore · M2 verified/);
+    assert.match(await p.innerText('main'),/Attempted · unverified/);
     const dl=p.waitForEvent('download');await click('export');const file=await dl;
     const data=fs.readFileSync(await file.path());assert.ok(data.length>4608*12);
     await click('import');await p.setInputFiles('#bundle',{name:'transfer.json',mimeType:'application/json',buffer:data});

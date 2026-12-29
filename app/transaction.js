@@ -2,6 +2,7 @@
 const M=require('./media'),L=require('./library'),S=require('./storage'),B=require('./compiler');
 const {slots,check,scan,pack,unpack,validate,digest}=M;
 const {now,id,same,copy}=L;
+const W=require('./workflow');
 const approved=new WeakMap();
 const validSet=ns=>ns.length>0&&ns.every(n=>slots.includes(n))&&new Set(ns).size===ns.length;
 const lookup=(w,id)=>w.backups.find(b=>b.id===id);
@@ -57,6 +58,8 @@ async function prepare(w,store,reader,ns,options={}){
   const {source,extras={},retry=false}=options;
   check(!w.recovery||source||retry,'Resolve recovery first');
   check(w.scan&& !Object.keys(w.scan.errors).length,'Scan all four files first');
+  const set=W.current(w);
+  if(!source&&!retry&&set)check(!set.draft&&!W.issues(w,set.drafts).length,'Save a ready set before installation.');
   const files=w.scan.files;
   await current(w,store,reader,files);
   const backup=source&&lookup(w,source);
@@ -74,7 +77,12 @@ async function prepare(w,store,reader,ns,options={}){
     else{
       const d=w.drafts[n];check(d,'Unassigned M'+n);
       plans[n]=B.review(files[n],n,L.effective(w,d),extras[n]);
+      const s=L.effective(w,d);
       plans[n].draft=copy(d);
+      plans[n].name=d.name||L.find(w,d.rid).name;
+      plans[n].included=[...new Set([s.pp,...(extras[n]||[])].filter(Boolean))];
+      plans[n].look=W.look(w,s.pp,s,d.bundle||L.find(w,d.rid).bundle,true);
+      plans[n].setName=set&&set.drafts[n]?set.name+' · v'+(set.number||1)+(W.dirty(w).includes(n)?' + edits':''):'Local drafts';
     }
   }
   for(const n of targets)plans[n].sha256=await digest(unpack(plans[n].output));
@@ -85,6 +93,9 @@ async function prepare(w,store,reader,ns,options={}){
   // On persistent stores, verify a separate staging record before publishing it in history.
   if(store.stage)await store.stage(b,files);
   const staged=copy(w);staged.backups.push(b);
+  // Persist the no-write outcome even when the user closes the tab during review.
+  staged.history.push({id:id(),date:b.date,backup:b.id,summary:'Backup created · no '+plan.kind.toLowerCase(),
+    report:JSON.stringify({pending:true,targets,sets:[...new Set(targets.map(n=>plans[n].setName||'Snapshot'))]})});
   await store.commit(staged);
   const reread=await store.read();
   await S.verifySnapshot(lookup(reread,b.id),files);
@@ -110,6 +121,7 @@ async function run(w,store,reader,plan,confirmed){
   if(w.recovery)finish(w,'Continued in another review');
   const status={};
   for(const n of slots)status[n]=!p.targets.includes(n)?'Unselected':p.changed.includes(n)?'Not attempted':'No change';
+  w.history=w.history.filter(h=>h.backup!==p.backup);
   w.recovery={id:id(),date:now(),backup:p.backup,source:p.source,plans:p.plans,hash:await digest(p.plans),status,prior};
   await store.commit(w);
   for(const n of p.changed){

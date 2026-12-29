@@ -46,11 +46,11 @@ const S=require('../app/storage'),C=require('../app/settings'),M=require('../app
   assert.equal(first.drafts[1].bundle.id,first.sets.at(-1).drafts[1].bundle.id);
   assert.deepEqual((await S.merged(first,bundle,{positions:[1]})).out,first);
   const legacy=await S.archive(L.workspace(true));legacy.payload.version=1;
-  delete legacy.payload.data.packages;delete legacy.payload.data.workbench;
+  delete legacy.payload.data.working;delete legacy.payload.data.packages;delete legacy.payload.data.workbench;
   legacy.sha256=await M.digest(legacy.payload);
   const migrated=await S.openArchive(legacy);assert.deepEqual(migrated.packages,[]);
   assert.equal(migrated.workbench,null);assert.deepEqual(migrated.revisions,legacy.payload.data.revisions);
   const broken=L.copy(bundle);delete broken.payload.data.packages[0].values.p1_10;
   broken.sha256=await M.digest(broken.payload);await assert.rejects(S.openArchive(broken));
-  console.log('Package isolation, ten banks, inclusion modes, version 1 imports and version 2 restore passed');
+  console.log('Package isolation, ten banks, inclusion modes, version 1 imports and version 3 restore passed');
 })().catch(e=>{console.error(e.message.slice(0,450),e.stack.split('\n').slice(-3));process.exitCode=1});

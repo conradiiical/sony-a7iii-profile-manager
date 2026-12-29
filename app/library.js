@@ -1,6 +1,7 @@
 'use strict';
 const {check,slots,pack}=require('./media');
 const {defaults,keys,fields,banks,pk,bankKeys,jpegNeeded,conflicts,valid,synthetic}=require('./settings');
+const settings=require('./settings');
 const P=require('./packages');
 const id=()=>crypto.randomUUID(),now=()=>new Date().toISOString();
 const copy=structuredClone;
@@ -44,6 +45,17 @@ function starter(i){
   }
   return {name,notes,tags:'Starter, '+(mode===2?'Aperture':'Shutter'),source:'A7 III study · '+name,settings:s};
 }
+const baseline=[starter(0).settings,starter(1).settings];
+function tone(b,s){
+  return [9,1].map(i=>{const k=settings.pk(b,i);return settings.valid(k,s?.[k])?settings.format(k,s[k]):'Unknown'}).join(' / ');
+}
+function alias(w,b,s,p){
+  const name=p?.names[b-1]??w.prefs.names[b-1];
+  if(p||name!==names[b-1])return name;
+  if(baseline.some(v=>settings.bankKeys(b).every(k=>s?.[k]===v[k])))return name;
+  return '';
+}
+const labels=(w,s)=>settings.banks.map(b=>alias(w,b,s)||tone(b,s));
 function lamplight(){
   const s={...starter(9).settings,mode:4,aperture:40,shutter:40,format:0,high:29,pp:7,ab1:3,gm1:2};
   return {name:'Lamplight study',settings:s,source:references[4],notes:'Reconstruction with draft defaults outside the reference controls. Check shutter manually.',tags:'Night'};
@@ -91,7 +103,7 @@ function assignment(w,d,r,choices={},include=true){
     const retain=!include||r.includePP===false;
     if(retain){
       const prior=effective(w,d),bundle=d.bundle||base.bundle;
-      result.bundle=bundle?copy(bundle):P.build('Slot copy',w.prefs.names,prior);
+      result.bundle=bundle?copy(bundle):P.build('Slot copy',labels(w,prior),prior);
       result.bundle.values=P.values(prior);
       check(prior.pp!=null,'Choose an active bank or Off before retaining this slot');
       edit(w,result,{pp:prior.pp});
@@ -106,16 +118,29 @@ function assignment(w,d,r,choices={},include=true){
   }
   return {result,pending};
 }
-function remembered(w){return copy({drafts:w.drafts,studio:w.studio,trials:w.trials,workbench:w.workbench??null})}
+function remembered(w){return copy({drafts:w.drafts,studio:w.studio,trials:w.trials,workbench:w.workbench??null,working:w.working??null})}
 function action(w,label,change){
-  const before=remembered(w);change();
-  if(same(remembered(w),before))return;
-  w.undo=[...w.undo.slice(-49),{label,state:before}];w.redo=[];
+  const before=remembered(w),sets=w.sets.slice();
+  change();
+  // Set saves replace one immutable entry. Avoid cloning the whole library into every undo step.
+  const updated=w.sets.find((s,i)=>sets[i]!==s);
+  if(!updated&&same(remembered(w),before))return;
+  const record={label,state:before};
+  if(updated)record.set={id:updated.id,value:sets.find(s=>s.id===updated.id)};
+  w.undo=[...w.undo.slice(-49),record];w.redo=[];
 }
 function undo(w,forward=false){
   const from=forward?w.redo:w.undo,to=forward?w.undo:w.redo;
   const entry=from.pop();check(entry,'No history');
-  to.push({label:entry.label,state:remembered(w)});Object.assign(w,entry.state);
+  const reverse={label:entry.label,state:remembered(w)};
+  if(entry.set){
+    const {id,value}=entry.set,i=w.sets.findIndex(s=>s.id===id);
+    reverse.set={id,value:w.sets[i]};
+    if(value&&i<0)w.sets.push(value);
+    else if(value)w.sets[i]=value;
+    else if(i>=0)w.sets.splice(i,1);
+  }
+  to.push(reverse);Object.assign(w,entry.state);
 }
 function setOf(w,name,ns){
   check(name.trim()&&ns.length&&new Set(ns).size===ns.length,'Choose a name and distinct slots');
@@ -123,11 +148,11 @@ function setOf(w,name,ns){
   for(const n of ns){check(slots.includes(n)&&w.drafts[n],'Missing assignment');effective(w,w.drafts[n]);drafts[n]=copy(w.drafts[n])}
   return {id:id(),name:name.trim(),drafts};
 }
-function remap(w,set,map){
+function remap(w,set,map,repair=false){
   const out={};
   for(const [from,d] of Object.entries(set.drafts)){
     const n=map[from];check(slots.includes(n)&&!out[n],'Choose a distinct position for each assignment');
-    const problems=conflicts(effective(w,d));check(!problems.length,problems.join(' · '));out[n]=copy(d);
+    const problems=conflicts(effective(w,d));check(repair||!problems.length,problems.join(' · '));out[n]=copy(d);
   }
   return out;
 }
@@ -140,7 +165,7 @@ function subset(s,selected){
   return Object.fromEntries(selected.map(k=>{check(valid(k,s[k]),'Unavailable · '+fields[k].label);return [k,s[k]]}));
 }
 function workspace(demo=false){
-  const w={packages:[],workbench:null,revisions:[],sets:[],drafts:{},trials:[],studio:null,prefs:{names:[...names],favorites:{},stars:[],archived:[],collapsed:false},
+  const w={working:null,packages:[],workbench:null,revisions:[],sets:[],drafts:{},trials:[],studio:null,prefs:{names:[...names],favorites:{},stars:[],archived:[],collapsed:false},
     undo:[],redo:[],backups:[],history:[],safety:[],recovery:null,scan:null,
     card:Object.fromEntries(slots.map(n=>[n,pack(synthetic(n))])),version:0};
   if(demo){
@@ -154,4 +179,4 @@ function workspace(demo=false){
   }
   return w;
 }
-module.exports={blank,id,now,copy,same,names,references,starters,flash,starter,lamplight,save,find,latest,pin,effective,edit,assignment,action,undo,setOf,remap,selectedSettings,subset,workspace};
+module.exports={labels,tone,alias,blank,id,now,copy,same,names,references,starters,flash,starter,lamplight,save,find,latest,pin,effective,edit,assignment,action,undo,setOf,remap,selectedSettings,subset,workspace};

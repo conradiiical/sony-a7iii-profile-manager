@@ -1,0 +1,95 @@
+'use strict';
+const {chromium}=require('playwright'),assert=require('node:assert/strict'),preview=require('../tools/preview.cjs');
+(async()=>{
+  const server=await preview(),url='http://127.0.0.1:'+server.address().port+'/',browser=await chromium.launch({channel:'chrome'});
+  const ctx=await browser.newContext({viewport:{width:1440,height:980}}),p=await ctx.newPage(),errors=[];
+  let step;
+  p.setDefaultTimeout(7000);
+  p.on('pageerror',e=>errors.push(e.message));
+  ctx.on('request',r=>{if(!r.url().startsWith(url))errors.push(r.url())});
+  const wait=async()=>{await p.waitForTimeout(80);await p.waitForFunction(()=>document.querySelector('#status')?.textContent.includes('Saved locally'))};
+  const act=async a=>{step=a;await p.locator('[data-a="'+a+'"]').first().click();await wait()};
+  const pick=async(id,v)=>{step=id;await p.selectOption('#'+id,String(v));await wait()};
+  const fill=async(id,v)=>{step=id;await p.fill('#'+id,v);await p.keyboard.press('Tab');await wait()};
+  const db=()=>p.evaluate(()=>new Promise(resolve=>{
+    const r=indexedDB.open('studio-personal');r.onsuccess=()=>{const q=r.result.transaction('local').objectStore('local').get('workspace');q.onsuccess=()=>{resolve(q.result);r.result.close()}};
+  }));
+  const text=()=>p.locator('dialog').innerText(),ok=()=>act('confirm');
+  const L=require('../app/library'),C=require('../app/settings');
+  try{
+    await p.goto(url);await p.waitForFunction(()=>navigator.serviceWorker.controller);await ctx.setOffline(true);
+    await act('workspace');await ok();
+    assert.ok(await p.isDisabled('[data-a=pair]'));
+    await act('first:1');assert.match(await p.innerText('#initialPP'),/Everyday Mono.*Black & White/);
+    await pick('initialFormat',0);await pick('initialPP',4);await ok();
+    assert.match(await p.innerText('[data-a=saveStudio]'),/assign to M1/);
+    await act('saveStudio');assert.equal(await p.inputValue('#cell1-format'),'0');
+    const ref=(await db()).revisions[0];
+    await act('blank:2');await act('tab:Color');
+    assert.match(await p.innerText('#studio-pp option[value="4"]'),/ITU709 Matrix/);
+    await fill('meta-name','Kitchen');await act('saveStudio');
+    await pick('cell2-format',0);await pick('cell2-aperture',50);await pick('cell2-pp',4);await pick('cell2-ab1',2);
+    await act('pair');assert.equal(await p.inputValue('#revision'),'current');await pick('pairS',4);await ok();
+    await pick('pairSpeed',1250);await fill('pairName4','Action');assert.match(await text(),/1\/1250 s on camera/);await ok();
+    const pair=await db(),a=L.effective(pair,pair.drafts[2]),s=L.effective(pair,pair.drafts[4]);
+    assert.deepEqual([a.format,a.aperture,a.pp,a.ab1,s.shutter],[0,50,4,2,1250]);
+    assert.deepEqual({...a,mode:3,shutter:1250},s);assert.equal(pair.drafts[4].name,'Action');
+    await act('undo');await pick('cell1-pp',2);await pick('cell1-aperture',50);await pick('cell1-ab1',3);
+    const before=(await db()).drafts;
+    await act('page:trials');await act('newTrial');await pick('trialRef',ref.id);await ok();await pick('trial-gm1',2);
+    for(const [from,to] of [[1,2],[2,1]]){
+      await act('stageTrials');await pick('choose0',from);await pick('choose1',to);await ok();await ok();
+      const x=await db(),values=n=>L.effective(x,x.drafts[n]);
+      assert.deepEqual(values(from),ref.settings);
+      assert.deepEqual(C.keys.filter(k=>values(from)[k]!==values(to)[k]),['gm1']);
+      await act('undo');assert.deepEqual((await db()).drafts,before);await act('page:trials');
+    }
+    await act('stageTrials');await pick('choose0',1);await pick('choose1',2);
+    await p.check('[name=retainTrial]');await ok();assert.match(await text(),/Destination edits/);await act('close');
+    await act('page:home');await act('expand:0');await pick('cell1-low',29);await pick('cell1-high',17);
+    await act('saveSet');await fill('setname','Weekend');assert.ok(await p.isDisabled('dialog [data-a=confirm]'));await act('draftSet');
+    const id=(await db()).working.id;
+    await act('page:sets');await act('load:'+id);await ok();await ok();await act('jumpField:1:low');await pick('cell1-low',11);
+    await act('replaceSet:'+id);await ok();await ok();
+    assert.equal((await db()).sets[0].draft,false);
+    await act('menu:1');await act('clear');await ok();await act('replaceSet:'+id);assert.equal(await p.inputValue('#member1'),'keep');
+    await pick('member1','remove');await ok();await ok();assert.ok(!(await db()).sets[0].drafts[1]);
+    await act('undo');await p.reload();await p.waitForSelector('#cell2-format');assert.ok((await db()).sets[0].drafts[1]);
+    assert.match(await p.innerText('h1+p'),/Weekend.*v2.*M1/);
+    await act('load');await act('load:'+id);await pick('map1',2);await ok();assert.match(await text(),/distinct position/);
+    await pick('map1',1);await act('beforeLoad');await fill('setname','Weekend');await ok();
+    assert.match(await text(),/Save a copy/);await ok();assert.match(await text(),/Load Weekend/);await ok();await ok();
+    await act('page:settings');await fill('name3','Cool');assert.match(await text(),/Weekend.*v2/);await act('close');
+    await act('page:home');await act('slot:2');await p.fill('#findSetting','PP6 Saturation');await pick('cell2-p6_10',-3);
+    await act('basic');await pick('scope',1);await act('reveal:4');
+    assert.equal(await p.inputValue('#cell2-p6_10'),'-3');assert.match(await p.innerText('.selected'),/M2/);
+    await act('basic');await pick('jumpSection',0);
+    const lock=p.locator('#cell1-shutter').locator('..').locator('.lock button');await lock.focus();
+    assert.ok(await p.locator('.lock:focus-within span').isVisible());await lock.click();assert.ok(await p.locator('#cell1-mode:focus').count());
+    await act('page:packages');await act('newPackage');await fill('packName','Sunday Film');await act('savePackage');
+    const v1=(await db()).packages[0];
+    await act('page:home');for(const n of [1,2]){await pick('package'+n,v1.id);await ok()}
+    await pick('package1','edit');assert.equal(await p.inputValue('#packageVersion'),v1.id);
+    await fill('ppname2','Candlelight');await act('savePackage');await act('returnPackage');
+    await pick('package2','edit');assert.equal(await p.inputValue('#packageVersion'),v1.id);
+    await fill('ppname2','Local');await act('localPackage');await ok();
+    const local=await db();assert.equal(local.drafts[2].bundle.names[1],'Local');assert.deepEqual(local.drafts[1].bundle,v1);
+    await act('page:library');await act('view:'+ref.id);
+    const dl=p.waitForEvent('download');await act('exportOne:'+ref.id);const file=await dl;
+    await act('page:home');await act('importFor:3');await p.setInputFiles('#bundle',{name:'test.json',mimeType:'application/json',buffer:require('node:fs').readFileSync(await file.path())});
+    await ok();await act('saveStudio');assert.equal(await p.inputValue('#cell3-pp'),'4');
+    await act('page:help');assert.match(await p.innerText('main'),/Your first set · Build [\da-f]{16}/);
+    await act('workspace');await ok();await pick('cell3-shutter',1250);
+    await act('quick:1:4');assert.equal(await p.inputValue('#cell1-pp'),'4');
+    await act('connect');await ok();await act('review');await p.check('[name=targets][value="3"]');
+    await p.locator('dialog summary').nth(2).click();await p.check('[name=banks3][value="2"]');await ok();
+    assert.match(await text(),/Set 1\/1250 s on camera. File retains 1\/250 s/);assert.match(await text(),/Included PP3, PP2/);
+    await act('close');await act('page:backups');assert.match(await p.innerText('main'),/Backup created · no install/);
+    await act('page:home');await act('review');await p.check('[name=targets][value="3"]');await ok();
+    await p.check('[name=confirm]');await ok();await p.waitForSelector('dialog:has-text("Simulated readback complete")');
+    assert.match(await text(),/Camera check needed/);assert.match(await text(),/Readback verified/);
+    await act('close');await act('page:backups');assert.match(await p.innerText('main'),/Readback verified/);
+    assert.deepEqual(errors,[]);console.log('Photographer walkthrough passed from empty workspace through offline repair, comparison, versioning and rehearsal');
+  }catch(e){console.error(step,e.stack.slice(0,620),errors,(await p.locator('#notice').innerText()).slice(0,180));process.exitCode=1}
+  finally{await browser.close();server.close()}
+})();

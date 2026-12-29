@@ -6,7 +6,7 @@ const isPP=k=>k==='pp'||!!C.fields[k]?.bank;
 const values=s=>Object.fromEntries(bankKeys.map(k=>[k,s[k]]));
 const copy=structuredClone;
 function factory(){
-  return build('Factory settings',C.banks.map(b=>C.format(C.pk(b,1),C.defaults[C.pk(b,1)])),C.defaults);
+  return build('Factory settings',C.banks.map(b=>[9,1].map(i=>C.format(C.pk(b,i),C.defaults[C.pk(b,i)])).join(' / ')),C.defaults);
 }
 function build(name,names,s){
   return {id:crypto.randomUUID(),family:crypto.randomUUID(),number:1,name,names:[...names],values:values(s)};

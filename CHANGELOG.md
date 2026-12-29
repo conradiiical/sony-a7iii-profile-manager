@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- Start from an empty memory, save directly into it and build a named A/S pair from current edits.
+- Distinguish factory banks from recipes. Preview shared label changes, switch favorite looks and open the assigned package version.
+- Compare variations from a shared reference, preview retained edits and reveal differences in hidden controls.
+- Separate draft and ready sets, support repairs, resolve duplicate names, preserve the previous version and resume a pending load after saving.
+- Show manual camera steps before and after simulated readback. Summarize skipped, interrupted and completed operations with backup coverage.
+- Display the build and waiting offline update. Read v1 and v2 exports and save v3 archives. Camera mappings and physical access remain unchanged.
+
 - Edit M1–M4 in aligned columns with expandable sections, row copy and difference filters.
 - Add a versioned ten-bank Picture Profile editor with local names, comparison, copy, reset and per-memory edits.
 - Include the package and active look by default on shooting profile save and load. Support shooting-only profiles and version 1 archive imports.

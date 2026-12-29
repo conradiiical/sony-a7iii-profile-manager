@@ -245,3 +245,30 @@ html{scroll-padding-top:76px}
  .sheet .band button:last-child{margin-left:0}
  .banknav{gap:0}
 }
+
+[hidden]{display:none!important}
+.guide{margin:-4px 0 12px;color:var(--muted);font-size:.9rem}
+.guide button,.quick button{min-height:24px;padding:2px 6px}
+.start,.quick,.checkline{display:flex;align-items:center;flex-wrap:wrap;gap:4px}
+.start{padding:8px 0;justify-content:center}
+.start button{min-height:28px;padding:4px 6px}
+.start button:first-child{width:100%}
+.quick small{flex:1 1 95px;overflow-wrap:anywhere}
+.sheetbar{gap:8px}
+.sheetbar input[type=search]{width:165px}
+.sheetbar select{max-width:155px}
+.sheetbar input[type=search],.sheetbar select{min-height:33px;padding:5px 8px;font-size:.88rem}
+.lock{position:relative}
+.lock button{min-height:23px;padding:1px 6px;color:var(--muted);font-size:.82rem}
+.lock span{display:none;position:absolute;right:0;bottom:100%;width:165px;background:#091019;border:1px solid #60626a;padding:7px;color:#fff;border-radius:6px;z-index:3;font-size:.85rem}
+.lock:is(:hover,:focus-within) span{display:block}
+.sheet .field:has(.lock){position:relative}
+.sheet .field .lock span{bottom:auto;top:100%;z-index:6}
+.sheet .field:has(.lock:focus-within){z-index:2}
+.checklist{padding:12px 16px;border:1px solid #484b52;background:#191b20;border-radius:10px;margin:10px 0}
+.checklist h3{margin:4px 0}
+.checkline{border-top:1px solid #353942;margin-top:8px;padding:8px 0 0;gap:6px 14px}
+.checkline small{flex-basis:100%;margin:0}
+#update{padding:12px}
+#findSetting{min-width:0}
+.packageGrid th small{white-space:normal}
