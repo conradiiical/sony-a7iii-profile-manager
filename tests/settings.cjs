@@ -13,6 +13,41 @@ for(const code of [32,33,255]){
   assert.deepEqual(L.save(w,{name:'Test '+code},s).settings,s);
 }
 assert.ok(C.conflicts({...initial,iso:0,low:29,high:17}).length);
+// Round 56. Change one metering setting at a time and retain the inactive value.
+const m1=M.pack(base);
+const m2=B.review(m1,1,{...initial,meterFace:0});
+assert.deepEqual(m2.errors,[]);
+assert.deepEqual(m2.changes.filter(([i])=>i>=54&&i<4096),[[0x73f,2,1]]);
+assert.equal(M.unpack(m2.output)[53],base[53]);
+assert.equal(B.review(m2.output,1,initial).output,m1);
+for(const meter of [1,3,6]){
+  for(const meterFace of [0,1]){
+    const s={...initial,meter,meterFace};
+    C.verifySave(s);
+    const plan=B.review(m2.output,1,s);
+    assert.deepEqual(plan.errors,[]);
+    const out=M.unpack(plan.output),r=C.decoded(out,1);
+    assert.equal(r.s.meter,meter);
+    assert.equal(out[0x1d9],meter);
+    assert.equal(r.s.meterFace,meter===1?meterFace:0);
+    assert.equal(out[0x73f],r.s.meterFace+1);
+    assert.equal(r.file.fields[14].grade,'Tested');
+    assert.equal(r.file.fields[14].value,C.format('meter',meter));
+    assert.equal(!!C.locked('meterFace',s),meter!==1);
+    assert.equal(r.file.fields.at(-1).note.includes('inactive'),meter!==1);
+    if(meter!==1&&meterFace)assert.equal(plan.rows.meterFace.state,'Retained');
+  }
+}
+for(const [at,v] of [[0x1d9,2],[0x1d9,5],[0x73f,0],[0x73f,3],[0x73f,255]]){
+  const b=base.slice();b[3900]=0;b[at]=v;M.seal(b);
+  const key=at===0x1d9?'meter':'meterFace';
+  assert.equal(C.decoded(b,1).s[key],null);
+  const plan=B.review(M.pack(b),1,{...initial,meterFace:0});
+  assert.equal(plan.rows[key].state,'Manual');
+  assert.equal(plan.output,M.pack(b));
+}
+const training=base.slice();training[0x73f]=0;
+assert.equal(B.review(M.pack(M.seal(training)),1,initial).output,m1);
 const areaOffsets=[479,1679,1687],sizes=[499,1701,1703];
 const focusPlan=B.review(M.pack(base),1,{...initial,area:4,high:33});
 assert.deepEqual(focusPlan.errors,[]);

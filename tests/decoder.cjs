@@ -34,6 +34,7 @@ if(require.main===module){
     const b=synthetic(slot), saved=Buffer.from(b), p=parseProfile(b,slot);
     assert.deepEqual(b,saved);
     assert.equal(p.slot,slot);
+    assert.equal(p.fields.length,381);
     assert.deepEqual(p.issues,[]);
     assert.equal(p.fields[0].value[0],' PASM'[slot]);
     assert.deepEqual(p.fields.map(({group,name,offsets})=>({group,name,offsets})),fields);
@@ -47,5 +48,5 @@ if(require.main===module){
     }
     b[0]=0;assert.throws(()=>parseProfile(b));
   }
-  console.log('Four slots, 380 rows, 250 PP fields and rejection tests passed.');
+  console.log('Four slots, 381 rows, 250 PP fields and rejection tests passed.');
 }

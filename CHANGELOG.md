@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Confirm Multi, Center and Highlight and decode Face priority in Multi separately. Preserve inactive face priority in local profiles. Simulated changes apply the toggle only in Multi.
+- Check both settings during Save and add a separate viewer row for the stored toggle. Verify 224 archived memories. Physical writes remain disabled.
+
 - Confirm Flexible Spot S with an isolated size comparison. Allow all three sizes in simulation and preserve legacy training data.
 - Correct the former temperature label to stored focus coordinates in the viewer. Keep position out of profile settings and matching. Preserve destination coordinates in simulation.
 - Verify the private viewer against 220 backups. Physical writing remains disabled.

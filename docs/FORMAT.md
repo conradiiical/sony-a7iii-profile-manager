@@ -24,7 +24,7 @@ A renamed M4 file still identifies itself as M4. Compare like fields across memo
 | 0x0036–0x0FFF | Working comparison region, including unmapped bytes |
 | 0x1000–0x11FF | 256 little-endian unsigned 16-bit check values |
 
-The empirical model below matches 220 archived files. It is limited to the observed layout. The camera may use additional checks. The [decoder](../editor/web/a7iii/campro.js) implements the reference reader.
+The empirical model below matches 224 archived files. It is limited to the observed layout. The camera may use additional checks. The [decoder](../editor/web/a7iii/campro.js) implements the reference reader.
 
 For a weighted header check, multiply successive input bytes by 1, 2, 4, 8, 16, 32, 64, 128 and repeat. Add the seed and keep the low byte. Using decimal offsets, the first check covers 21 through 32 with seed 52. The second covers 54 through 1111 with seed 0. These are fitted boundaries. Earlier files alone suggested a shorter span that later Detail experiments contradicted.
 
@@ -49,3 +49,5 @@ Register two memories in camera with the same starting setup and one changed set
 Round 54 M2 changed only the three size bytes. M3 and M4 each changed only the three active area bytes. Applying those changes to the corresponding Round 53 files, reusing the new headers and recalculating the checks reproduced all three files byte for byte. M1 had 208 differences in the comparison region. Round 55 confirmed its Small size. No files from this experiment were written back by software.
 
 Round 55 M1 and M4 differ only at the three size positions in the comparison region. M1 to M2 changes six horizontal coordinate bytes and M2 to M3 changes six vertical coordinate bytes. The archived M1 body, each target header, observed coordinates and size, and regenerated checks reproduced M2–M4 exactly in memory. This experiment establishes the observed positions only. It does not establish step rounding, bounds or the purpose of the repeated copies.
+
+Round 56 isolates two settings. The face-metering byte at `0x073F` is outside the settings checksum range. Changing On to Off leaves byte 53 unchanged and affects the trailer. The metering-mode byte at `0x01D9` affects both checks. Reusing each header, starting with Round 55 M4 and setting these two values reproduced all four files exactly. The same files matched a simulation that first switched face priority Off in Multi before changing modes. This was an in-memory comparison. No edited metering profile was installed.

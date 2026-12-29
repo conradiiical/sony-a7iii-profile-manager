@@ -169,3 +169,9 @@ Testing that same sample exposed a second issue. A dormant PP9 combination preve
 Three numbers in the early files looked like plausible white balance temperatures. When the photographer changed Kelvin, those numbers stayed put. Five joystick taps to the right finally changed all three from 3200 to 4700. Three taps up changed three neighboring values from 2400 to 1727. They were the coordinates of the focusing frame.
 
 The camera remembered the point through a power cycle. The photographer wanted to reuse a shooting profile without moving that point. The manager now treats three otherwise identical memories as one profile even when their focus points differ. The viewer keeps the raw evidence. The same experiment confirmed Small by comparing the two centered memories.
+
+## 2026-12-29 · The switch that stayed on for 220 files
+
+Every archived memory had the same value at one distant byte. The first two memories of Round 56 finally separated it from the rest. Both used Multi metering. Turning face priority off changed just that one settings byte. The camera recalled both choices, and the setting persisted even after changing to Center or Highlight.
+
+The original Multi and Center codes held up, and Highlight added a third confirmed mode. A useful detail for other readers of the format is that toggling face priority leaves the short settings checksum unchanged. Its byte lies beyond that checksum’s range. The trailer still changes.

@@ -27,6 +27,10 @@ In Basic, adjust the selected preset. Expand **White balance** or choose **Advan
 
 Both axes run from 0 to 7 in each direction. Amber/Blue changes by 0.5 and Green/Magenta by 0.25. A local save preserves exact values. The simulation can apply the [14 fractional values confirmed in Rounds 52 and 53](FIELDS.md#white-balance-precision) on their tested axes. A2.5 on Cloudy qualifies. G1.75 there still requires manual review. Unknown readings stay unspecified. To check the confirmed combination, use Cloudy A2.5 and G1.5 while Auto is selected.
 
+Expand **Exposure** or select **Advanced**. **Metering mode** offers Multi, Center and Highlight. In Multi, **Face priority in Multi** changes how exposure is metered on faces. Autofocus controls are separate. The local profile keeps the stored toggle when switching to Center or Highlight. During simulation those modes leave the destination’s inactive toggle untouched. To reproduce the Round 56 sequence, first set Off while in Multi and simulate that change, then change the metering mode.
+
+Save verifies the mode and the stored toggle. Earlier imported drafts may have no face-priority reading. Re-read the file to recover it. Unknown physical codes stay unspecified. Spot and Entire Screen Avg. require further tests.
+
 **Focus & drive** lists Wide, Zone, Center, Flexible Spot S/M/L and Expand Flexible Spot. The manager also recognizes **16000** under Auto ISO maximum. Mixed area codes stay unspecified. Flexible Spot also requires three matching size codes. Other areas keep the target's stored size. The viewer shows that size in the focus note. Small, Medium and Large are confirmed on the camera and available in simulation. Simulated size changes require a known starting size. Changing area leaves the unresolved byte at `0x01DD` alone.
 
 The camera can remember a different focus point in each slot. Position is excluded from the manager’s shooting profiles and matching. Two memories that differ only in point placement can match the same profile. Simulated changes keep the destination coordinates. Full-file backups still preserve every byte. The viewer shows raw X and Y for research only.

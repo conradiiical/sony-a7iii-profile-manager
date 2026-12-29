@@ -11,8 +11,15 @@ page.on('request',r=>{if(r.url()!==url)errors.push(r.url())});
 await page.goto(url);
 await page.screenshot({path:path.join(__dirname,'../../../private/check.png')});
 const get=fn=>page.evaluate(fn);
-assert.equal(await get(()=>profiles.length),220);
-assert.deepEqual(await get(()=>profiles.slice(216).map(p=>[p.fields[8].value,p.fields[8].grade,p.fields[10].value,p.fields[55].value])),[
+assert.equal(await get(()=>profiles.length),224);
+assert.deepEqual(await get(()=>profiles.slice(220).map(p=>{
+ const m=p.fields[14],f=p.fields.at(-1);
+ return [m.value,m.grade,f.value,f.grade,f.note];
+})),[
+ ['Multi','Tested','On','Tested',''],['Multi','Tested','Off','Tested',''],
+ ['Center','Tested','Off','Tested','Stored · inactive'],['Highlight','Tested','Off','Tested','Stored · inactive']]);
+assert.equal(await get(()=>profiles.slice(0,220).every(p=>p.fields.at(-1).value==='On')),true);
+assert.deepEqual(await get(()=>profiles.slice(216,220).map(p=>[p.fields[8].value,p.fields[8].grade,p.fields[10].value,p.fields[55].value])),[
  ['Flexible Spot: S','Tested','Cloudy','3200, 2400'],['Flexible Spot: S','Tested','Cloudy','4700, 2400'],
  ['Flexible Spot: S','Tested','Cloudy','4700, 1727'],['Flexible Spot: M','Tested','Cloudy','3200, 2400']]);
 assert.deepEqual(await get(()=>profiles.slice(212,216).map(p=>[p.fields[8].value,p.fields[8].grade,p.fields[10].value])),[
@@ -36,7 +43,7 @@ assert.equal(await page.locator('tbody tr[id]').count(),4);
 await page.click('[data-set="Round 50"]');
 const info=await get(()=>profiles.map(p=>p.fields.map(f=>f.value)));
 assert.deepEqual(info.slice(16,20).map(a=>a[2]),['1/125 s','30 s','1/125 s','1/2 s']);
-assert.deepEqual(info.slice(4).map(a=>a[0][0]).join(''),'MMMMMMMMAAAAMASP'+'M'.repeat(200));
+assert.deepEqual(info.slice(4).map(a=>a[0][0]).join(''),'MMMMMMMMAAAAMASP'+'M'.repeat(204));
 assert.deepEqual(info.slice(12,16).map(a=>a.slice(4,7)),[['100','6400','1/125 s'],['400','6400','1/125 s'],['100','25600','1/125 s'],['100','6400','1/1000 s']]);
 assert.deepEqual(info.slice(4,8).map(a=>a[3]),['100','400','1600','6400']);
 assert.deepEqual(info.slice(16,20).map(a=>a[1]),['ƒ/4','ƒ/4','ƒ/2.8','ƒ/2.8']);
@@ -63,7 +70,7 @@ assert.equal(await get(()=>profiles.slice(196,200).every((p,i)=>{
  return diff.length===[23,4,27,26][i]&&diff.every(k=>k===0x313||(k>=0x523&&k<=0x5b7&&k%2)) &&
  p.fields.slice(j,j+25).every((f,k)=>f.grade===(k===3?(i===1||i===2?'Tested':'Supported'):i===0&&[10,11].includes(k)?'Inferred':'Pattern'));
 })),true);
-assert.equal(await get(()=>profiles[199].fields.slice(305).every((f,k)=>f.raw!==profiles[195].fields[k+305].raw)
+assert.equal(await get(()=>profiles[199].fields.slice(305,380).every((f,k)=>f.raw!==profiles[195].fields[k+305].raw)
  && profiles[198].fields[308].grade==='Tested' && profiles[198].fields[333].grade==='Tested'),true);
 for(let i=0;i<4;i++){
  const start=[305,305,330,355][i];
@@ -104,7 +111,7 @@ assert.deepEqual(info.slice(188,192).map((a,i)=>{
 assert.equal(await get(()=>profiles.every((p,i)=>{
  let prior=1;
  for(let j=54;j<1078;j++)prior+=p.bytes[j]<<((j-54)%8);
- const predicted=p.fields.slice(305);
+ const predicted=p.fields.slice(305,380);
  return !p.issues.length && ((prior&255)===p.bytes[53])===(i<189||i===212) && // Round 54 M1 also matches the older partial sum.
  predicted.length===75 && new Set(predicted.map(f=>f.offsets[0])).size===75 &&
  predicted.every((f,k)=>['Tested','Supported','Inferred','Pattern'].includes(f.grade)&&f.offsets[0]===
@@ -674,9 +681,9 @@ await page.selectOption('#filter','diff');
 assert.equal(await page.locator('tbody tr[id]').count(),1);
 assert.deepEqual(await page.locator('tbody td').allTextContents(),['AF-S','AF-A','AF-C','DMF']);
 assert.equal(await get(()=>profiles.slice(20,24).every(p=>p.bytes.slice(54,4096).every((v,i)=>i+54===0x2d2||profiles[20].bytes[i+54]===v))),true);
-for(const group of ['Originals','Round 1','Round 2','Round 3','Round 5','Round 6','Round 7','Round 8','Round 9','Round 10','Round 11','Round 12','Round 13','Round 14','Round 15','Round 16','Round 17','Round 18','Round 19','Round 20','Round 21','Round 22','Round 23','Round 24','Round 25','Round 26','Round 27','Round 28','Round 29','Round 30','Round 31','Round 32','Round 33','Round 34','Round 35','Round 36','Round 37','Round 38','Round 39','Round 40','Round 41','Round 42','Round 43','Round 44','Round 45','Round 46','Round 47','Round 48','Round 49','Round 50','Round 52','Round 53','Round 54','Round 55','Round 4']){
+for(const group of ['Originals','Round 1','Round 2','Round 3','Round 5','Round 6','Round 7','Round 8','Round 9','Round 10','Round 11','Round 12','Round 13','Round 14','Round 15','Round 16','Round 17','Round 18','Round 19','Round 20','Round 21','Round 22','Round 23','Round 24','Round 25','Round 26','Round 27','Round 28','Round 29','Round 30','Round 31','Round 32','Round 33','Round 34','Round 35','Round 36','Round 37','Round 38','Round 39','Round 40','Round 41','Round 42','Round 43','Round 44','Round 45','Round 46','Round 47','Round 48','Round 49','Round 50','Round 52','Round 53','Round 54','Round 55','Round 56','Round 4']){
  await page.click('[data-set="'+group+'"]');
- assert.equal(await page.locator('tbody tr[id]').count(),380);
+ assert.equal(await page.locator('tbody tr[id]').count(),381);
  console.log(group,await page.innerText('#count'),await page.innerText('#summary'));
  assert.equal(await get(()=>document.querySelector('.wrap').scrollWidth<=document.querySelector('.wrap').clientWidth),true);
 }
@@ -689,10 +696,10 @@ await page.selectOption('[aria-label="Profile 2"]','1');
 await page.click('#summary');assert(await page.locator('#bytes .delta').count()>0);
 await page.setInputFiles('#input',__filename);assert(await page.innerText('#msg'));
 await page.setInputFiles('#input',path.resolve(__dirname,'../../../../Sony A7 III - Round 3/PRIVATE/SONY/SETTING/7M3N/CAMPRO04.DAT'));
-await page.waitForFunction(()=>profiles.length===221);
-assert.equal(await page.locator('th select').last().inputValue(),'220');
-assert.equal(await get(()=>{const all=profiles.map(p=>p.bytes.slice(54,4096));return new Set(all.map(x=>x.join())).size}),203);
-assert.equal(await get(()=>Array.from({length:4096-54},(_,i)=>i+54).filter(i=>profiles.some(p=>p.bytes[i]!==profiles[0].bytes[i])).length),342);
+await page.waitForFunction(()=>profiles.length===225);
+assert.equal(await page.locator('th select').last().inputValue(),'224');
+assert.equal(await get(()=>{const all=profiles.map(p=>p.bytes.slice(54,4096));return new Set(all.map(x=>x.join())).size}),206);
+assert.equal(await get(()=>Array.from({length:4096-54},(_,i)=>i+54).filter(i=>profiles.some(p=>p.bytes[i]!==profiles[0].bytes[i])).length),343);
 assert.equal(await get(()=>profiles.every(p=>!p.issues.length)),true);
 await page.click('#compareEdit');
 assert.equal(await page.locator('th select').count(),2);

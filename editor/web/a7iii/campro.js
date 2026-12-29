@@ -55,6 +55,7 @@ function readShift(bytes,offset){
 }
 // Keep the historical manager choice 4 for Medium. 40 and 42 are UI keys only.
 const spotKeys=[40,4,42];
+const meterNames={1:'Multi',3:'Center',6:'Highlight'};
 const focusNames={1:'Wide',2:'Center',4:'Flexible Spot: M',11:'Zone',12:'Expand Flexible Spot',40:'Flexible Spot: S',42:'Flexible Spot: L'};
 function focusReading(bytes){
   const common=offsets=>offsets.every(i=>bytes[i]===bytes[offsets[0]])?bytes[offsets[0]]:null;
@@ -119,7 +120,7 @@ function parseProfile(bytes, expectedSlot) {
   for(const [name,offset,positive,negative] of [
     ['Kelvin Amber–Blue',0x1b5,'A','B'],['Kelvin Green–Magenta',0x1d3,'M','G']
   ])shift('Color & metering',name,offset,positive,negative,'Tested',wb===14?'':'Kelvin only · inactive');
-  choice('Color & metering','Metering',0x1d9,{1:'Multi',3:'Center'},'Pattern');
+  choice('Color & metering','Metering',0x1d9,meterNames);
   choice('Image quality','Still format',0x200,{0:'JPEG',1:'RAW',2:'RAW + JPEG'},'Tested');
   choice('Image quality','JPEG quality',0x1fe,{0:'Standard',1:'Fine',2:'Extra Fine'},'Tested',bytes[0x200]===1?'Stored · inactive for RAW only':'');
   // Selector IDs and adjustment table indices diverge after Neutral.
@@ -342,7 +343,10 @@ function parseProfile(bytes, expectedSlot) {
     parameter('Crispning',0x457,levels,[5],[2],1);
     parameter('Hi-Light Detail',0x465,levels.slice(0,5),[3],[1],1);
   }
+  // Append so existing research indices stay stable. The viewer groups this with Metering.
+  choice('Color & metering','Face priority in Multi',0x73f,{1:'Off',2:'On'},'Tested',
+    bytes[0x1d9]===1?'':meterNames[bytes[0x1d9]]?'Stored · inactive':'Metering mode unknown');
   return {bytes,slot:+match[1],stamp,fields,issues:checkProfile(bytes)};
 }
 
-if (typeof module !== 'undefined' && module.exports) module.exports = {ranges,spotKeys,focusNames,focusReading,parseProfile,checkProfile,readShift,shiftOffsets,testedShift};
+if (typeof module !== 'undefined' && module.exports) module.exports = {meterNames,ranges,spotKeys,focusNames,focusReading,parseProfile,checkProfile,readShift,shiftOffsets,testedShift};

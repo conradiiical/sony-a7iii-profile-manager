@@ -2747,5 +2747,12 @@
     "offsets": [
       1463
     ]
+  },
+  {
+    "group": "Color & metering",
+    "name": "Face priority in Multi",
+    "offsets": [
+      1855
+    ]
   }
 ]

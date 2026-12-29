@@ -7,8 +7,6 @@ const manual={
   threshold:'ISO AUTO Min. SS → choose the requested threshold. Standard is unmapped.',
   drive:'Drive Mode → select the rate manually. Continuous speed is unresolved.',
   shutter:'Set shutter after recall. Round 51 did not establish shutter recall.',
-  meter:'Metering Mode → verify in camera. Codes are provisional.',
-  meterFace:'Face Priority in Multi Metering → verify manually.',
   ev:'Check the physical exposure compensation dial.',
   eyePriority:'Face/Eye AF Set. → check priority in AF.',
   eye:'Face/Eye AF Set. → check subject detection on camera.'
@@ -55,7 +53,12 @@ function review(encoded,n,s,extras=[]){
     if(f.wb&&(!eligible(k,request)||(old!=null&&!Number.isInteger(old)&&!testedShift(f.offset,old)))){
       row.state='Manual';row.note='WB shift encoding unverified. Set this preset on camera.';continue;
     }
-    if(!eligible(k,request)||old==null){
+    // Older training files left this newly mapped byte empty. Unknown camera values stay untouched.
+    const emptyTrainingFace=k==='meterFace'&&bytes[0x73f]===0&&String.fromCharCode(...bytes.subarray(3900,3913))==='TRAINING ONLY';
+    if(k==='meterFace'&&current.meter==null){
+      row.state='Manual';row.note='Check the existing metering mode before changing face priority.';continue;
+    }
+    if(!eligible(k,request)||(old==null&&!emptyTrainingFace)){
       row.state='Manual';row.note=manual[k]||'Unknown or unverified value. Check '+f.label+' on camera.';continue;
     }
     row.state='Change';put(trial,k,s);
