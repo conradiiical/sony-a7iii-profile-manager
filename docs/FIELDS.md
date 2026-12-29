@@ -6,6 +6,8 @@ All offsets are zero-based hexadecimal from the beginning of the file. Values ar
 
 Across 228 archived files there are **210 distinct comparison regions and 345 byte positions that vary**. The field map covers 333 of these positions. A setting can use multiple positions, and a changing byte can be an automatically calculated value. Equal comparison regions do not imply identical whole files.
 
+Face/Eye priority in AF, subject detection and exposure compensation have no verified offsets. Keep them unknown on read. A local manual value cannot establish what the camera stored.
+
 The Save check uses a scratch buffer with the Sony timestamp check, settings checksum and all 256 trailer checks. Unmapped and unknown values do not establish camera behavior. A separate digest comparison covers local record integrity. The scratch buffer is discarded. A write uses the target slot and verifies its checksums independently.
 
 ## White balance precision
@@ -49,7 +51,7 @@ Round 52 verified Auto A0.5, B1.5, G0.25 and M0.75 plus inactive Cloudy A2.5 and
 | Auto ISO maximum | `0x0279` | 29 for 6400, 35 for 25600. 33 for 16000. Code 32 likely 12800 | 29 and 35 tested in Round 3. Code 33 confirmed by the camera menu and Rounds 52–53 |
 | Auto ISO minimum | `0x027B` | 11 for 100, 17 for 400 | Tested, Round 3 |
 | ISO AUTO Min. SS | `0x049B` | 7 for 1/125 s, 10 for 1/1000 s. Code 6 likely 1/60 s | Tested except 6, Round 3 |
-| Focus mode | `0x02D2` | 2 AF-S, 4 AF-A, 3 AF-C, 6 DMF | Tested, Round 5 |
+| Focus mode | `0x02D2` | 2 Single-shot AF (AF-S), 4 Automatic AF (AF-A), 3 Continuous AF (AF-C), 6 Direct manual focus (DMF) | Tested, Round 5. [Focus modes](https://helpguide.sony.net/ilc/1720/v1/en/contents/TP0001661940.html) |
 | Active focus area | `0x01DF`, `0x068F`, `0x0697` | 1 Wide, 2 Center, 4 Flexible Spot, 11 Zone, 12 Expand Flexible Spot | Require three equal values. Round 54 isolates 11 and 12 for stills. Original M2 code 12 is an inference for a possible movie memory |
 | Flexible Spot size | `0x01F3`, `0x06A5`, `0x06A7` | 0 S, 1 M, 2 L | Require three equal values for area 4. Preserve size under other areas. Round 55 M1 vs M4 isolates Small vs Medium. All three sizes qualify for simulation |
 | Separate value | `0x01DD` | 1, 4, 4, 4 in Round 54 | Raw reference only. Purpose unresolved. Preserve unchanged |
@@ -77,7 +79,7 @@ Round 52 verified Auto A0.5, B1.5, G0.25 and M0.75 plus inactive Cloudy A2.5 and
 | Posterization | `0x02B3` | 0 Color, 1 Black & White | Both tested |
 | Partial Color | `0x02B5` | 0 Red, 1 Green, 2 Blue, 3 Yellow | All tested |
 | Creative Style | `0x0256` | 1 Standard, 2 Vivid, 3 Neutral, 4 Portrait, 5 Landscape, 6 Black & White, 7 Clear, 8 Deep, 9 Light, 10 Sunset, 11 Night Scene, 12 Autumn Leaves, 14 Sepia | Rounds 6 and 15–17. Code 13 is unknown. See adjustment map below. Only Standard adjustments checked on recall |
-| Active Style Box | `0x0264` | 255 none, 0–5 Boxes 1–6 | Rounds 17–19. See custom adjustment table below |
+| Active Style Box | `0x0264` | 255 none, 0–5 Boxes 1–6 | Rounds 17–19. For an active box, `0x0256` repeats its base at `0x0258 + 2i` for zero-based box `i`. [Style Box controls](https://helpguide.sony.net/ilc/1720/v1/en/contents/TP0001653152.html) |
 | Standard contrast | `0x020A` | Signed byte, −3 through +3 | Tested in files, Rounds 7–9. Recall confirmed for Round 7 |
 | Standard saturation | `0x0224` | Signed byte, −3 through +3 | Tested in files, Rounds 7–9. Recall confirmed for Round 7 |
 | Standard sharpness | `0x023C` | Signed byte, −3 through +3 | Tested in files, Rounds 7–9. Recall confirmed for Round 7 |

@@ -3,6 +3,38 @@ const assert=require('node:assert/strict');
 const A=require('../app/columns'),L=require('../app/library'),S=require('../app/storage'),P=require('../app/packages');
 const C=require('../app/settings'),M=require('../app/media'),B=require('../app/compiler');
 (async()=>{
+  const styles=L.workspace(true),d=styles.drafts[1]=A.fresh();
+  const current=()=>L.effective(styles,d);
+  assert.equal(C.styleChoice(current()),'style1');
+  for(let i=0;i<6;i++){
+    L.edit(styles,d,C.selectStyle(current(),'box'+i));
+    assert.equal(current().style,current()['base'+i]);
+    for(const id of C.fields.style.order){
+      L.edit(styles,d,{['base'+i]:id});
+      assert.equal(current().style,id);
+      assert.equal(C.monochrome('box'+i+'_1',current()),[6,14].includes(id));
+      C.verifySave(current());
+    }
+  }
+  L.edit(styles,d,C.selectStyle(current(),'style3'));
+  L.edit(styles,d,{base0:2,box0_0:-3,style1_0:3,style3_0:-1});
+  assert.equal(C.styleChoice(current()),'style3');
+  const savedStyle=A.save(styles,1,'Style test').settings;
+  assert.deepEqual((await S.openArchive(await S.archive(styles))).revisions.at(-1).settings,savedStyle);
+  const named=B.review(styles.card[1],1,savedStyle);
+  assert.deepEqual(named.errors,[]);
+  assert.equal(named.rows.style1_0.result,3);
+  assert.equal(named.rows.style3_0.state,'Manual');
+  assert.equal(named.rows.base0.result,2);
+  assert.equal(named.rows.box0_0.result,-3);
+  const custom=B.review(styles.card[1],1,{...savedStyle,...C.selectStyle(savedStyle,'box0')});
+  assert.deepEqual(custom.errors,[]);
+  assert.equal(custom.rows.style.result,2);
+  assert.equal(custom.rows.box.result,0);
+  const unsupported=B.review(styles.card[1],1,{...savedStyle,box:0,style:7,base0:7});
+  assert.ok(unsupported.errors.some(e=>e.includes('Box 1')));
+  assert.throws(()=>C.selectStyle(current(),'box6'));
+  assert.throws(()=>C.selectStyle(current(),'style13'));
   const imported=L.workspace(true),stored={...C.defaults,pp:0,p9_1:11,p9_9:11};
   imported.drafts[1]=A.read(imported,stored);
   assert.deepEqual(C.saveConflicts(stored),[]);

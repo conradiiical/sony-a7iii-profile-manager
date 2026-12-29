@@ -57,6 +57,7 @@ function readShift(bytes,offset){
 const spotKeys=[40,4,42];
 const meterNames={1:'Multi',3:'Center',4:'Spot',5:'Entire Screen Avg.',6:'Highlight'};
 const meterSizes={2:'Standard',3:'Large'},meterPoints={1:'Center',2:'Focus Point Link'};
+const focusModes={2:'Single-shot AF (AF-S)',3:'Continuous AF (AF-C)',4:'Automatic AF (AF-A)',6:'Direct manual focus (DMF)'};
 const focusNames={1:'Wide',2:'Center',4:'Flexible Spot: M',11:'Zone',12:'Expand Flexible Spot',40:'Flexible Spot: S',42:'Flexible Spot: L'};
 function focusReading(bytes){
   const common=offsets=>offsets.every(i=>bytes[i]===bytes[offsets[0]])?bytes[offsets[0]]:null;
@@ -97,7 +98,7 @@ function parseProfile(bytes, expectedSlot) {
   choice('Auto ISO','Minimum',0x27b,{11:'100',17:'400'},'Tested',inactive);
   choice('Auto ISO','Maximum',0x279,{29:'6400',32:'≈ 12800',33:'16000',35:'25600'},bytes[0x279]===32?'Inferred':'Tested',inactive);
   choice('Auto ISO','Minimum shutter',0x49b,{6:'≈ 1/60 s',7:'1/125 s',10:'1/1000 s'},bytes[0x49b]===6?'Inferred':'Tested',auto&&[1,2].includes(mode)?'':'Stored only');
-  choice('Focus & drive','Focus mode',0x2d2,{2:'AF-S',3:'AF-C',4:'AF-A',6:'DMF'});
+  choice('Focus & drive','Focus mode',0x2d2,focusModes);
   const focus=focusReading(bytes);
   field('Focus & drive','Focus area',[...ranges.area,...ranges.size,477],focus.value,focus.grade,focus.note);
   choice('Focus & drive','Drive',0x18d,{0:'Single',1:'Continuous'},'Tested',bytes[0x18d]===1?'Hi observed · rate unverified':'');
@@ -353,4 +354,4 @@ function parseProfile(bytes, expectedSlot) {
   return {bytes,slot:+match[1],stamp,fields,issues:checkProfile(bytes)};
 }
 
-if (typeof module !== 'undefined' && module.exports) module.exports = {meterNames,meterSizes,meterPoints,ranges,spotKeys,focusNames,focusReading,parseProfile,checkProfile,readShift,shiftOffsets,testedShift};
+if (typeof module !== 'undefined' && module.exports) module.exports = {meterNames,meterSizes,meterPoints,ranges,spotKeys,focusModes,focusNames,focusReading,parseProfile,checkProfile,readShift,shiftOffsets,testedShift};

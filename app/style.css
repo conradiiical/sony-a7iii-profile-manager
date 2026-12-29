@@ -372,3 +372,13 @@ html{scroll-padding-top:76px}
  .sourceBar .pickSource{padding:4px 6px}
  .sourceBar{font-size:.75rem}
 }
+
+.simple .sheet .band .inactiveToggle{margin:0 3px 0 auto;display:flex;align-items:center;gap:7px;font-size:.83rem;font-weight:500;color:#d7d9df;cursor:pointer}
+.inactiveToggle input{margin:0;accent-color:var(--amber);width:15px;height:15px}
+.simple .sheet .inactiveToggle:has(input:checked){color:#ffc086}
+.simple .sheet td:is(.activeStyle,.activeWB,.activeOption){background:#302923;box-shadow:inset 2px 0 #eba45b;position:relative}
+.simple .sheet .activeStyle select{padding-right:64px}
+.sheet .activeStyle>small{position:absolute;right:38px;top:50%;transform:translateY(-50%);color:#ffc086;font-size:.74rem;pointer-events:none}
+.sheet .activeStyle:has(.changed)>small{right:70px}
+.sheet .manualOnly{font-size:.73rem;color:var(--muted);margin-right:6px}
+.simple .sheet .styleHint{padding:1px 7px 4px;font-size:.78rem;min-height:22px}

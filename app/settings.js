@@ -1,6 +1,6 @@
 'use strict';
 const {check,validate,seal,fixture}=require('./media');
-const {meterNames,meterSizes,meterPoints,ranges,spotKeys,focusNames,focusReading,readShift,shiftOffsets,testedShift}=require('../editor/web/a7iii/campro');
+const {meterNames,meterSizes,meterPoints,ranges,spotKeys,focusModes,focusNames,focusReading,readShift,shiftOffsets,testedShift}=require('../editor/web/a7iii/campro');
 const factory=require('../docs/factory.json');
 const fields={},defaults={},banks=Array.from({length:10},(_,i)=>i+1);
 const list=(values,start=0)=>Object.fromEntries(values.map((v,i)=>[i+start,String(v)]));
@@ -27,7 +27,7 @@ field('meter',exp,'Metering mode',meterNames,1,0x1d9);
 field('meterFace',exp,'Face priority in Multi',['Off','On'],1,0x73f);
 field('meterSize',exp,'Spot metering size',meterSizes,2,0x5d0);
 field('meterPoint',exp,'Spot metering point',meterPoints,1,0x5d4);
-field('focus','Focus','Focus mode',{2:'AF-S',3:'AF-C',4:'AF-A',6:'DMF'},3,722);
+field('focus','Focus','Focus mode',focusModes,3,722);
 field('area','Focus','Focus area',focusNames,1,ranges.area[0],{order:[1,11,2,...spotKeys,12]});
 field('eyePriority','Focus','Face/Eye priority in AF',['Off','On'],1);
 field('eye','Focus','Face / Eye subject',['Human','Animal'],0);
@@ -59,7 +59,7 @@ for(const [i,id] of [1,2,3,4,8,5,6,7,9,10,18,11,12,13,14].entries()){
 const styleIDs=[1,2,3,7,8,9,4,5,10,11,12,6,14];
 const styles=Object.fromEntries(['Standard','Vivid','Neutral','Clear','Deep','Light','Portrait','Landscape','Sunset','Night Scene','Autumn Leaves','Black & White','Sepia'].map((v,i)=>[styleIDs[i],v]));
 field('box',style,'Style Box',{255:'Named styles',...list(span(1,6).map(i=>'Box '+i))},255,612);
-field('style',style,'Named style',styles,1,598);
+field('style',style,'Named style',styles,1,598,{order:styleIDs});
 for(const [i,id] of styleIDs.entries()){
   for(const [j,name] of ['Contrast','Saturation','Sharpness'].entries()){
     if(i>=11&&j===1)continue;
@@ -68,7 +68,7 @@ for(const [i,id] of styleIDs.entries()){
 }
 for(let i=0;i<6;i++){
   const label='Box '+(i+1)+' · ';
-  field('base'+i,style,label+'Base style',styles,styleIDs[i],600+2*i,{box:i});
+  field('base'+i,style,label+'Base style',styles,styleIDs[i],600+2*i,{box:i,order:styleIDs});
   for(const [j,name] of ['Contrast','Saturation','Sharpness'].entries())
     field('box'+i+'_'+j,style,label+name,signed(3),0,747+j*12+2*i,{box:i});
 }
@@ -105,6 +105,26 @@ function valid(k,v){return Object.hasOwn(fields,k)&&Number.isFinite(v)&&Object.h
 function mp(s){
   return (s.crop||!s.manualCrop?[['24','10','6.0'],['20','8.7','5.1']]:[['10','6.0','2.6'],['8.7','5.1','2.2']])[s.aspect-1]?.[s.size]??'?';
 }
+// A custom style has a box selector, a stored base and a copy of that base in the active style byte.
+function styleChoice(s){
+  if(s.box===255)return valid('style',s.style)?'style'+s.style:'';
+  return valid('box',s.box)?'box'+s.box:'';
+}
+function selectStyle(s,choice){
+  const match=/^(style|box)(\d+)$/.exec(choice);
+  check(match,'Choose a Creative Style');
+  const id=Number(match[2]);
+  if(match[1]==='style'){
+    check(valid('style',id),'Unknown style');
+    return {box:255,style:id};
+  }
+  check(id<6&&valid('box',id)&&valid('style',s['base'+id]),'Choose a base for this box first');
+  return {box:id,style:s['base'+id]};
+}
+function monochrome(k,s){
+  const i=fields[k].box;
+  return i!=null&&k.endsWith('_1')&&[6,14].includes(s['base'+i]);
+}
 function locked(k,s){
   const f=fields[k],a=f.bank,i=f.i;
   if(k==='aperture'&&![2,4].includes(s.mode))return 'A or M required';
@@ -124,10 +144,10 @@ function locked(k,s){
   if((f.group===style||f.group===range||f.group===pp)&&s.effect)return 'Switch Picture Effect off';
   if(f.group===style){
     if(s.pp)return 'Switch Picture Profile off';
-    if((k==='style'||f.style)&&s.box!==255)return 'Select named styles';
+    if(f.style&&s.box!==255)return 'Select named styles';
     if(f.style&&f.style!==s.style)return 'Select '+format('style',f.style);
     if(f.box!=null&&s.box!==f.box)return 'Choose Box '+(f.box+1);
-    if(f.box!=null&&k.endsWith('_1')&&[6,14].includes(s['base'+s.box]))return 'Monochrome';
+    if(monochrome(k,s))return 'Monochrome';
   }
   if(k==='dro'&&s.dr!==1)return 'Select DRO';
   if(k==='hdr'&&(s.dr!==2||s.format!==0))return 'Select JPEG only and Auto HDR';
@@ -174,6 +194,7 @@ function decoded(bytes,n){
   const file=validate(bytes,n),s={};
   for(const k of keys){
     const f=fields[k],o=f.offset;
+    if(o==null){s[k]=null;continue}
     let v=bytes[o];
     if(f.wb){s[k]=readShift(bytes,o);continue}
     if(k==='shutter')v=bytes[332]===1&&!bytes[333]?bytes[334]+256*bytes[335]:null;
@@ -243,7 +264,7 @@ function verifySave(values,n=1){
   // The decoder independently verifies the timestamp, payload checksum and 256 trailer words.
   const result=decoded(seal(bytes),n).s;
   for(const k of Object.keys(values)){
-    if((fields[k].bank||fields[k].wb||k==='area'||k.startsWith('meter'))&&values[k]!==null)check(result[k]===values[k],'Cannot verify '+fields[k].label);
+    if((fields[k].bank||fields[k].wb||fields[k].group===style||k==='area'||k.startsWith('meter'))&&values[k]!==null)check(result[k]===values[k],'Cannot verify '+fields[k].label);
   }
 }
-module.exports={saveConflicts,testedShift,verifySave,fields,keys,groups,defaults,banks,parameters,pk,bankKeys,format,valid,mp,locked,conflicts,jpegNeeded,addresses,decoded,put,synthetic};
+module.exports={styleChoice,selectStyle,monochrome,saveConflicts,testedShift,verifySave,fields,keys,groups,defaults,banks,parameters,pk,bankKeys,format,valid,mp,locked,conflicts,jpegNeeded,addresses,decoded,put,synthetic};

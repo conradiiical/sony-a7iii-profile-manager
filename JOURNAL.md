@@ -181,3 +181,9 @@ The original Multi and Center codes held up, and Highlight added a third confirm
 We started with a small question. Would switching from Spot to Entire Screen Avg. erase the choice to meter at the focus point? Four saves gave us a way to check. In Spot we changed the size, then the point. In the fourth memory we changed only the mode. Each step moved exactly one byte in the settings comparison. Both Spot choices survived in M4.
 
 The manager now shows the stored choices even when they are inactive. Returning to Spot reveals the previous setup. A simulated transfer leaves the destination’s inactive options alone. We checked this sequence against all four camera files in memory. The camera recall tests used the camera’s own saves.
+
+## 2026-12-29 · Editing a look without switching to it
+
+A photographer choosing Vivid and a photographer choosing Box 1 based on Vivid can be aiming for two different pictures. Both choices can carry the same style number. The box number tells us which adjustments matter. Checking the archived examples showed why changing a box base has to update both the active style and the box’s own base.
+
+Basic now presents a single choice and its adjustments. Expanding the section shows what else the camera remembers. Each section with stored alternatives has a checkbox for editing them. The change also exposed a problem with the word “Unspecified.” A manual preference, a missing draft setting and an unknown file value have different meanings. The editor now explains those differences.

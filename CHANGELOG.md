@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Expand focus mode names, distinguish manual-only fields from camera readings, and label missing values by cause.
+- Combine named styles and Boxes 1–6 in the manager. Highlight the active adjustments and verify both copies of the selected base on edits.
+- Allow independent opt-in editing of inactive settings in six expanded sections. Keep physical SD writes disabled.
+
 - Add Spot and Entire Screen Avg. metering to the manager and viewer. Activate size and point only for Spot. Keep focus coordinates intact.
 - Verify stored metering during Save. Upgrade local drafts and older archives to support the new fields. Export version 6.
 - Reproduce all four Round 57 camera saves in memory and check 228 archived files. Physical SD writing stays disabled.

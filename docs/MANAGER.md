@@ -21,11 +21,25 @@ Each column is one memory, M1 through M4. The header stays in view as you scroll
 
 **Saved locally** includes the current drafts. **Edited** means the column differs from the library. Use **Save profile** to make the changes available in the other dropdowns. Undo and Redo cover draft edits and replacements. They never replay a simulated installation. Profile saves retain previous revisions internally.
 
+### Edit stored alternatives
+
+In **Basic**, choose **Off** for Active look and Picture Effect to use Creative Style. The 13 named styles come first, then Boxes 1–6. Choose a box to set its base. Contrast, saturation and sharpness belong to the selected style or box. Black & White and Sepia omit saturation. A change to Box 1 leaves the named style and other boxes alone.
+
+Expand **Creative Style** to see all stored values. **Go to adjustments** scrolls to the highlighted rows in that column. **Edit inactive settings** unlocks the other styles across all four columns. It also lets you prepare stored adjustments while a Picture Profile or effect is active. Neither the checkbox nor an inactive edit changes which processing is selected. Monochrome saturation stays locked.
+
+Exposure, Image quality, White balance, Creative Style, DRO / Auto HDR and Picture Effect each have their own checkbox. Collapse a section to lock it again. Basic, workspace changes and a reload reset the checkboxes. Saved settings survive. The checkboxes grant permission to edit locally. They never override the transfer checks. Simulation can apply verified inactive style adjustments when PP and effects are off. Inferred mappings still need manual review.
+
+### Reading camera values
+
+**Check on camera** appears when a file cannot tell the manager the value. Face/Eye AF priority, the Face/Eye subject and exposure compensation have no verified mapping. A manual selection is a local reminder. **Face priority in Multi** is a separate decoded setting. **Keep existing** leaves an older draft’s missing lens or noise setting alone. **Unknown · check camera** flags an unrecognized code. Reading the original memory again retrieves supported values. New drafts start with Normal High ISO NR, Long exposure NR On and Auto for all three lens corrections.
+
 ### Stored white balance
 
-In Basic, adjust the selected preset. Expand **White balance** or choose **Advanced** to change the other presets without activating them. For example, keep Auto selected, set Cloudy to A2.5 and G1.75, then save. Switching to Cloudy later brings up those shifts. **Active** marks the settings in effect for each column.
+In Basic, adjust the selected preset. Expand **White balance** or choose **Advanced**, then check **Edit inactive settings** in White balance to change the other presets without activating them. For example, keep Auto selected, set Cloudy to A2.5 and G1.75, then save. Switching to Cloudy later brings up those shifts. **Active** marks the settings in effect for each column.
 
 Both axes run from 0 to 7 in each direction. Amber/Blue changes by 0.5 and Green/Magenta by 0.25. A local save preserves exact values. The simulation can apply the [14 fractional values confirmed in Rounds 52 and 53](FIELDS.md#white-balance-precision) on their tested axes. A2.5 on Cloudy qualifies. G1.75 there still requires manual review. Unknown readings stay unspecified. To check the confirmed combination, use Cloudy A2.5 and G1.5 while Auto is selected.
+
+### Exposure and focus
 
 Expand **Exposure** or select **Advanced**. **Metering mode** offers Multi, Center, Spot, Entire Screen Avg. and Highlight.
 
@@ -33,7 +47,7 @@ Expand **Exposure** or select **Advanced**. **Metering mode** offers Multi, Cent
 - **Spot** enables **Spot metering size** (Standard or Large) and **Spot metering point** (Center or Focus Point Link). Linking follows the focus point without moving it.
 - **Center**, **Entire Screen Avg.** and **Highlight** keep those options visible and inactive.
 
-Save checks the mode and stored options. A simulation changes only the active options and preserves inactive values in the destination. To reproduce Round 57, start in Spot with Standard and Center. Switch to Large, then Focus Point Link, then Entire Screen Avg., simulating each change in order. Large and Focus Point Link should still be visible in the last step.
+Save checks the mode and stored options. A metering simulation changes only the active options and preserves inactive values in the destination. To reproduce Round 57, start in Spot with Standard and Center. Switch to Large, then Focus Point Link, then Entire Screen Avg., simulating each change in order. Large and Focus Point Link should still be visible in the last step.
 
 **Focus & drive** lists Wide, Zone, Center, Flexible Spot S/M/L and Expand Flexible Spot. The manager also recognizes **16000** under Auto ISO maximum. Mixed area codes stay unspecified. Flexible Spot also requires three matching size codes. Other areas keep the target's stored size. The viewer shows that size in the focus note. Small, Medium and Large are confirmed on the camera and available in simulation. Simulated size changes require a known starting size. Changing area leaves the unresolved byte at `0x01DD` alone.
 

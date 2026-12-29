@@ -31,7 +31,7 @@ const recipes=[
   [5,6,0,0,0,0],[5,3,2,-4,-1,2],[5,6,0,1,2,0],[5,9,1,0,1,0],[6,5,2,-3,-2,0],
   [5,3,1,2,0,1],[5,3,3,-8,-3,0],[5,6,1,-2,-1,1],[5,3,-2,5,0,0],[5,9,-5,0,2,0]
 ];
-function blank(){return {...defaults,noise:null,long:null,lens0:null,lens1:null,lens2:null}}
+function blank(){return {...defaults}}
 function starter(i){
   check(Number.isInteger(i)&&!!starters[i],'Unavailable starter');
   const [name,notes,mode,wb,pp,aperture,shutter]=starters[i];
@@ -86,6 +86,11 @@ function effective(w,d){
 function edit(w,d,values){
   const r=baseRevision(w,d);
   const base=P.base(r,d);
+  const box=values.box??d.over.box??base.box;
+  if(box!=null&&box!==255&&(Object.hasOwn(values,'box')||Object.hasOwn(values,'base'+box))){
+    const key='base'+box;
+    values={...values,style:values[key]??d.over[key]??base[key]};
+  }
   for(const [k,v] of Object.entries(values)){
     if(v===base[k])delete d.over[k];
     else{check(valid(k,v),'Invalid '+k);d.over[k]=v}

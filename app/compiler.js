@@ -1,7 +1,7 @@
 'use strict';
 const {focusReading,spotKeys}=require('../editor/web/a7iii/campro');
 const {check,validate,seal,unpack,pack}=require('./media');
-const {testedShift,fields,keys,valid,locked,conflicts,addresses,decoded,put,pk}=require('./settings');
+const {monochrome,testedShift,fields,keys,valid,locked,conflicts,addresses,decoded,put,pk}=require('./settings');
 const manual={
   high:'ISO → ISO AUTO → maximum. Code 32 is inferred.',
   threshold:'ISO AUTO Min. SS → choose the requested threshold. Standard is unmapped.',
@@ -26,6 +26,12 @@ function confidence(file){
   return map;
 }
 function delta(a,b){return [...a.keys()].filter(i=>a[i]!==b[i]).map(i=>[i,a[i],b[i]])}
+function transferLock(k,s){
+  const f=fields[k];
+  // Each style and box has separate storage. Keep the camera's processing and monochrome restrictions.
+  if((f.style||f.box!=null)&&!s.pp&&!s.effect&&!monochrome(k,s))return;
+  return locked(k,s);
+}
 function review(encoded,n,s,extras=[]){
   const bytes=unpack(encoded),{s:current,file}=decoded(bytes,n);
   const included=new Set([s.pp,...extras].filter(Boolean));
@@ -36,7 +42,7 @@ function review(encoded,n,s,extras=[]){
   if(bytes[379]===1)errors.push('Possible movie memory. Register a stills memory first.');
   for(const k of keys){
     const f=fields[k],request=s[k],old=current[k],diff=request!==old;
-    const reason=locked(k,s);
+    const reason=transferLock(k,s);
     const row=rows[k]={old,request,state:'Matched',note:reason};
     if(!valid(k,request)){row.state='Unknown';row.note='No supported source value';continue}
     if(!diff)continue;
@@ -96,11 +102,18 @@ function review(encoded,n,s,extras=[]){
   for(const k of keys){
     const row=rows[k];
     row.result=after[k];
-    if(row.state==='Change'&&(after[k]!==s[k]||locked(k,after)))errors.push('Dependency unresolved · '+fields[k].label);
+    if(row.state==='Change'&&(after[k]!==s[k]||transferLock(k,after)))errors.push('Dependency unresolved · '+fields[k].label);
     if(row.state!=='Change'&&after[k]!==current[k]&&!(k==='hdr'&&s.dr===2||k==='dro'&&s.dr===1))
       errors.push('Unexpected change · '+fields[k].label);
   }
   if(!after.crop&&output[1494]!==output[1861])errors.push('Manual crop mismatch');
+  // A verified box selector must never get ahead of an unverified base style.
+  if(after.box!=null&&after.box!==255&&!after.pp&&!after.effect){
+    const base='base'+after.box;
+    if(['style','box',base,'pp','effect'].some(k=>rows[k].state==='Change')&&
+       (after.style==null||after.style!==after[base]||after[base]!==s[base]))
+      errors.push('Check Box '+(after.box+1)+' and its base style together on camera.');
+  }
   // Keep Spot and its two dependent choices together when any of them is unresolved.
   for(const pair of [['meter','meterSize','meterPoint'],['dr','dro','hdr'],['crop','manualCrop'],['format','effect','pp','dr'],['wb','priority','ab'+s.wb,'gm'+s.wb,'kelvin'],
     ['iso','low','high'],...Array.from(included,b=>[pk(b,1),pk(b,9)])]){

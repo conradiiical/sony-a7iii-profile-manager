@@ -626,12 +626,12 @@ await page.selectOption('#filter','diff');
 assert.deepEqual(await page.locator('tbody td').allTextContents(),temperatures);
 await page.click('[data-set="Round 10"]');
 assert.deepEqual(info.slice(4,8).map(a=>[a[7],...a.slice(14,17)]),[
- ['AF-S','Multi','JPEG','Fine'],['AF-S','Center','RAW + JPEG','Extra Fine'],
- ['AF-S','Multi','RAW + JPEG','Extra Fine'],['AF-C','Multi','JPEG','Extra Fine']]);
+ ['Single-shot AF (AF-S)','Multi','JPEG','Fine'],['Single-shot AF (AF-S)','Center','RAW + JPEG','Extra Fine'],
+ ['Single-shot AF (AF-S)','Multi','RAW + JPEG','Extra Fine'],['Continuous AF (AF-C)','Multi','JPEG','Extra Fine']]);
 assert.equal(info[1][8],'Expand Flexible Spot');
 assert.equal(info[1][15],'RAW');
 assert.deepEqual(info.slice(8,12).map(a=>a.slice(8,11)),[['Wide','Single','Auto'],['Center','Single','Auto'],['Wide','Single','Daylight'],['Wide','Continuous','Auto']]);
-assert.deepEqual(info.slice(20,24).map(a=>a[7]),['AF-S','AF-A','AF-C','DMF']);
+assert.deepEqual(info.slice(20,24).map(a=>a[7]),['Single-shot AF (AF-S)','Automatic AF (AF-A)','Continuous AF (AF-C)','Direct manual focus (DMF)']);
 assert.equal(await get(()=>profiles.every(p=>p.fields[7].grade==='Tested')),true);
 assert.equal(await get(()=>profiles[20].bytes.slice(54,4096).every((v,i)=>profiles[16].bytes[i+54]===v)),true);
 const vivid=[['0','0','0'],['+3','0','0'],['0','+3','0'],['0','0','+3']];
@@ -683,7 +683,7 @@ assert.deepEqual(await page.locator('tbody td').allTextContents(),styles);
 await page.click('[data-set="Round 5"]');
 await page.selectOption('#filter','diff');
 assert.equal(await page.locator('tbody tr[id]').count(),1);
-assert.deepEqual(await page.locator('tbody td').allTextContents(),['AF-S','AF-A','AF-C','DMF']);
+assert.deepEqual(await page.locator('tbody td').allTextContents(),['Single-shot AF (AF-S)','Automatic AF (AF-A)','Continuous AF (AF-C)','Direct manual focus (DMF)']);
 assert.equal(await get(()=>profiles.slice(20,24).every(p=>p.bytes.slice(54,4096).every((v,i)=>i+54===0x2d2||profiles[20].bytes[i+54]===v))),true);
 for(const group of ['Originals','Round 1','Round 2','Round 3','Round 5','Round 6','Round 7','Round 8','Round 9','Round 10','Round 11','Round 12','Round 13','Round 14','Round 15','Round 16','Round 17','Round 18','Round 19','Round 20','Round 21','Round 22','Round 23','Round 24','Round 25','Round 26','Round 27','Round 28','Round 29','Round 30','Round 31','Round 32','Round 33','Round 34','Round 35','Round 36','Round 37','Round 38','Round 39','Round 40','Round 41','Round 42','Round 43','Round 44','Round 45','Round 46','Round 47','Round 48','Round 49','Round 50','Round 52','Round 53','Round 54','Round 55','Round 56','Round 57','Round 4']){
  await page.click('[data-set="'+group+'"]');
