@@ -8,6 +8,8 @@ Inspect and compare the four M1–M4 shooting memories saved by a Sony α7 III (
 
 **Personal SD writer** · Run `npm run personal` on the tested Mac configuration and follow the [pairing and recovery guide](docs/MANAGER.md#personal-sd-writer). Select the card once, review M1–M4 together and optionally [register cards](docs/MANAGER.md#registered-cards) for separate drafts and backup histories. [Setup with private templates](docs/MANAGER.md#set-up-missing-memories) creates only missing memories. Existing memories require a separate reviewed write or restore. The viewer and standard manager remain read-only for cards.
 
+**[Stage 8 card check](docs/WRITE-TESTS.md#stage-8)** · The personal app read M1, verified a separate Mac backup and restored M1 byte for byte on a disposable card. The test covered the files. Round M covers camera recall.
+
 **Directory trial** · Run `npm run test:directory` to rehearse one folder selection, opt-in [card registration](docs/MANAGER.md#registered-cards) and multiple cards in isolated Chrome storage. [Scope and hardware gates](docs/WRITE-TESTS.md#directory-trial). Stop the personal launcher before running `npm run test:personal` to rehearse the regular workflow with generated files.
 
 **Initialization experiments** · [Round J](docs/WRITE-TESTS.md#round-j) passed camera recall after creating M2–M4 alongside an existing M1. [Round K](docs/WRITE-TESTS.md#round-k) created the memory folders and all four memories on a freshly camera-formatted disposable card. All four camera checks passed and returned files matched byte for byte. These tools stay separate from the viewer and both regular launchers. Run `npm run test:initialize` with Chrome and Playwright for an isolated rehearsal without removable media.

@@ -401,3 +401,9 @@ With the card disconnected, I clicked Read M1, picked a card and saw the same ol
 The other clue came from a backup prompt. Chrome could ask for access again even though the app knew the folder. In a controlled browser test we let that happen halfway through registration, denied access and compared every test file. The card was unchanged. After permission returned, the form still had its name and draft choice. Registering still took a separate click.
 
 New users can now edit and download a library before touching a card. The personal writer still needs an independently verified backup. This iteration used isolated browser files. The earlier camera test remains the hardware evidence.
+
+## 29 December 2026 · Why take the card out to make a backup?
+
+A folder called MacBackup could be on the very card we want to protect. During a new pairing we take the card out, open the backup and compare all four originals. That answers the practical question a photographer cares about. If the card disappears, can I still get my settings back?
+
+For [Stage 8](docs/WRITE-TESTS.md#stage-8) we used a fresh Chrome session to leave the regular workspace alone. After one temporary change to M1, the restore put back every original byte of the four memories. The editor kept the temporary draft and explained the difference. Undo brought it back in line with the card. One hidden Mac metadata file changed even though the restored Sony file matched exactly.

@@ -2,6 +2,16 @@
 
 **Status on 29 December 2026** · The personal loopback build supports guarded writes and restores. Standard builds keep both disabled. A second local program can update a file after the last comparison and lose its changes when Chrome commits. This happened in two tests. An exact match after saving cannot rule out that conflict.
 
+## Stage 8
+
+On 29 December 2026 the personal launcher ran in an isolated Chrome window on a Mac with a registered disposable α7 III card. Cancelling the picker and denying the initial grant left the card disconnected. After permission was granted, Read M1 loaded just that column. A second read offered to save the draft. Cancelling preserved it. All 39 inventory entries matched the baseline before ejection. Protected Spotlight contents were excluded.
+
+With the card removed, the manager and an independent check verified the exported originals. The same card reconnected with its existing grant. Linking reused the ID, and reloading recognized the card without another picker. Chrome grouped both folders under one Remove access control. We left that control alone. The backup-only permission interruption remains covered by the [isolated software test](../tests/setup-ui.cjs).
+
+The preview showed one Auto white balance change in M1, from centered to two steps toward magenta. Amber remained at A3. The write matched the predicted file exactly. One setting byte and 21 check bytes changed. The restore preview matched the initial M1 digest. After restore, all four memory files, the ID and the other Sony files matched their original contents. Undo returned the retained local draft to its original settings. Four archive snapshots passed independent verification, including the temporary M1 captured before restoration.
+
+The card retained the same 39 paths. M1’s existing macOS metadata companion changed, as did filesystem event bookkeeping and timestamps. No temporary file remained. The card was safely ejected. This was a file-level check. See [Round M](#round-m) for camera recall.
+
 ## Round N
 
 The regular personal launcher now uses the single folder workflow on port 47832. With locally prepared templates it includes the [Round M](#round-m) setup path. The standard read-only build excludes card registration, initialization and writing.

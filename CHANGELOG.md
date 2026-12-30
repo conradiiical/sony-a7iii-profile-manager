@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Document the personal writer’s Stage 8 disposable-card check and why backup pairing asks you to remove the card.
 - Start in Memory Manager with optional guides, a first-save workspace download, browser-local tips and a visible backup status. Archive profiles and packages with Undo.
 - Continue a disconnected Read in the requested slot. Recheck backup access before card operations. Preserve form choices when permission pauses and require fresh review after reconnection. Show verified personal results in the editor and keep diagnostic records expandable.
 - Add first-use, transfer, interrupted permission and all-slot Read regressions using isolated Chrome storage. Camera mappings and write scope are unchanged.
