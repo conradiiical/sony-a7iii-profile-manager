@@ -264,7 +264,16 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),prev
     const tabs=p.getByRole('tab');
     assert.deepEqual(await tabs.allTextContents(),['Everyday Film','Indoor Film']);
     assert.equal(await p.locator('main .cardActions,main #packageVersion').count(),0);
-    const packageSave=p.locator('.tabStrip [data-a="savePackage"]');
+    const corner=p.locator('.packageGrid thead th:first-child');
+    assert.equal(await corner.locator('h1').innerText(),'Picture Profiles');
+    const packageSave=corner.locator('[data-a="savePackage"]');
+    await p.setViewportSize({width:1100,height:810});
+    await p.locator('nav [data-a="page:packages"]').hover({position:{x:15,y:15}});
+    assert.ok(await corner.evaluate(el=>{
+      const r=el.getBoundingClientRect(),nav=document.querySelector('aside').getBoundingClientRect();
+      return nav.right>r.left&&!!document.elementFromPoint(nav.right-12,r.top+20).closest('aside');
+    }));
+    await p.mouse.move(700,400);await p.setViewportSize({width:1440,height:980});
     const activePackage=()=>p.innerText('.packageTab [aria-selected=true] span');
     const renameTab=async name=>{
       await act('renamePackage');await p.fill('#renamePackageName',name);await ok();

@@ -873,8 +873,8 @@ function packageSaveButton(dirty,invalid){
   return !dirty&&!unsaved?btn('savePackage',icon('check')+'Saved','synced',true):
     btn('savePackage','Save','primary',invalid||unsaved);
 }
-function tabBar(p,errors){
-  const all=A.tabs(w,true),list=all.filter(t=>!t.archived),active=list.find(t=>t.family===p?.family);
+function tabBar(p,errors,all){
+  const list=all.filter(t=>!t.archived);
   const count=all.length-list.length;
   const tabs=each(list,({family,color,p:item,dirty})=>{
     const on=family===p.family,name=esc(item.name.trim()||'Untitled package');
@@ -892,8 +892,7 @@ function tabBar(p,errors){
   const archived=count?btn('archivedPackages','Archived ('+count+')','quiet'):'';
   if(!list.length)return panel('No open packages','<div class="tools">'+btn('newPackage','+ New package','primary')+archived+'</div>');
   return '<div class="tabStrip"><div class="packageTabs" role="tablist" aria-label="Picture Profile packages">'+tabs+'</div>'+
-    btn('newPackage','+','addTab',false,'New package')+archived+
-    packageSaveButton(active.dirty,!!errors.length||!p.name.trim())+'</div>'+
+    btn('newPackage','+','addTab',false,'New package')+archived+'</div>'+
     '<section class="lookPanel" id="lookPanel" role="tabpanel" aria-labelledby="tab-'+p.family+'">';
 }
 function renamePackage(){
@@ -972,7 +971,8 @@ function ppActions(p){
     })+'</tr>';
 }
 function packages(){
-  if(!extended&&!A.tabs(w).length)return tabBar(null,[]);
+  const tabs=extended?[]:A.tabs(w,true);
+  if(!extended&&!tabs.some(t=>!t.archived))return tabBar(null,[],tabs);
   const p=bench(),s={...C.defaults,...p.values},errors=C.conflicts(s);
   const exists=w.packages.some(x=>x.family===p.family);
   const choices=[['','Editing draft'],['factory','Factory reference'],...packagePairs()];
@@ -982,7 +982,9 @@ function packages(){
     return '<tr><th>'+(group?'<small class="accent">'+group+'</small>':'')+name+'</th>'+each(C.banks,b=>'<td>'+control(C.pk(b,i),s,null,'package',true)+'</td>')+'</tr>';
   });
   if(!extended){
-    return tabBar(p,errors)+warn(errors.join(' · '))+table(header,body+ppActions(p),'matrix packageGrid')+'</section>';
+    const active=tabs.find(t=>t.family===p.family);
+    header[0]='<h1>Picture Profiles</h1>'+packageSaveButton(active.dirty,!!errors.length||!p.name.trim());
+    return tabBar(p,errors,tabs)+warn(errors.join(' · '))+table(header,body+ppActions(p),'matrix packageGrid')+'</section>';
   }
   return heading('Picture Profiles','Build ten named looks together. White balance and exposure stay with the shooting profile.',
     (packageOrigin?btn('returnPackage','Return to '+originLabel())+btn('localPackage','Apply only to '+originLabel(),'',!!errors.length):'')+
