@@ -19,10 +19,12 @@ function tools({w,session,esc,btn,dialog,close,time,change,paint,attach,afterCon
   const remember=session?.paired&&session.whole&&!named&&!locked&&!Object.keys(session.reader.errors).length&&
     !R.find(w,session.marker);
   const rememberBtn=()=>btn('sd:remember',session.marker?'Link this card':'Remember this card','primary');
+  const location=session?.reader.location;
+  const cardName=location?.split('/')[0];
   function toolbar(){
     const c=named||(!session&&current);
-    const label=c?title(c)+(named?'':' · Offline'):'My cards';
-    return '<button type="button" class="cardMenu" aria-label="My cards'+(c?' · '+esc(c.name):'')+'" popovertarget="cardChoices" title="My cards">'+label+' ▾</button>'+
+    const label=c?title(c)+(named?'':' · Offline'):cardName?'<strong>'+esc(cardName)+'</strong>':'My cards';
+    return '<button type="button" class="cardMenu" aria-label="My cards'+(c||cardName?' · '+esc(c?.name||cardName):'')+'" popovertarget="cardChoices" title="'+esc(location||'My cards')+'">'+label+' ▾</button>'+
       '<div id="cardChoices" class="profileActions cardChoices" popover="auto" role="group" aria-label="My cards"></div>';
   }
   async function reopen(id){
@@ -55,12 +57,18 @@ function tools({w,session,esc,btn,dialog,close,time,change,paint,attach,afterCon
         await session.verifyRoot();
         if(named)await Card.inspect(session.reader);
       }catch{
+        const open=menu.matches(':popover-open');
         disconnect();notice('Card disconnected. Your drafts are safe.');
+        // Keep the connect action available if the active card disappeared.
+        if(open){
+          const replacement=document.querySelector('.cardMenu');
+          replacement.popoverTargetElement.showPopover({source:replacement});
+        }
         return;
       }
     }
     if(!menu.matches(':popover-open'))return;
-    const active=session?'<div class="activeCard">'+(named?title(named):esc(session.reader.location.split('/')[0]))+'<span>Active</span></div>':'';
+    const active=session?'<div class="activeCard" title="'+esc(location)+'">'+(named?title(named):esc(cardName))+'<span>Active</span></div>':'';
     const choices=locked?'':R.list(w).filter(c=>available.has(c.id)).map(c=>btn('sd:switch:'+c.id,title(c))).join('');
     menu.innerHTML=(active+choices||'<div>No connected cards</div>')+
       btn('mountCard','<span aria-hidden="true">+</span> Connect SD card','addCard',!!w.recovery);

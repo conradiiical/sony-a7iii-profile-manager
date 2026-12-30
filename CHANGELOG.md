@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Show the memory folder path on hover over the card name. Keep **+ Connect SD card** inside the card dropdown and remove the separate + button.
+
 - Use **My cards** to switch among connected card profiles and **+** to connect another card. Open **Backups → Advanced card manager** for offline editing, card names and colors, disconnecting, history and forgetting cards.
 
 - Move draft and backup status to the bottom of the sidebar and remove the personal writer label from the top bar. Show save and backup progress immediately for at least half a second, with errors taking priority.

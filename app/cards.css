@@ -12,7 +12,7 @@
 .cardColors input:checked+i{outline:2px solid white;outline-offset:3px}
 .cardColors input:focus-visible+i{outline:3px solid #f19965;outline-offset:3px}
 #cardName,#sdFrom{display:block;width:100%;margin-top:8px}
-@media(max-width:1250px){.sourceBar .location{max-width:110px}.cardMenu{max-width:155px}}
+@media(max-width:1250px){.cardMenu{max-width:155px}}
 @media(max-width:560px){.cardColors{grid-template-columns:repeat(6,1fr)}}
 .sourceBar .readOnly,.sourceBar .simStatus{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
 .sourceBar .readOnly::before,.sourceBar .simStatus::before{content:"";width:7px;height:7px;background:currentColor;border-radius:50%;flex:none}
@@ -20,7 +20,6 @@
 @media(min-width:881px){
  .sourceBar .readOnly{min-width:15.5em}
 }
-.sourceBar .pickSource.mountCard{padding:0;min-width:36px;font-size:1.35rem;line-height:1}
 .cardMenu strong,.cardChoices strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
 .cardMenu .cardDot,.cardChoices .cardDot{margin:0}
 .profileActions.cardChoices{width:min(256px,calc(100vw - 16px));max-height:min(420px,calc(100dvh - var(--menu-top) - 8px))}

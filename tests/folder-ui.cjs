@@ -62,7 +62,8 @@ const C=require('../app/settings'),M=require('../app/media');
     await mode('ok');await act('pickSource');await mode('cancel');await act('pickSource');
     for(const page of ['packages','backups','settings','help','home']){
       await act('page:'+page);
-      assert.equal(await p.innerText('.location'),'PRIVATE/SONY/SETTING/7M3N');
+      assert.equal(await p.innerText('.location'),'PRIVATE');
+      assert.equal(await p.getAttribute('.location','title'),'PRIVATE/SONY/SETTING/7M3N');
       assert.match(await p.innerText('.readOnly'),/Read only/);
     }
     assert.ok((await p.evaluate(()=>attempts)).every(o=>o.mode==='read'));

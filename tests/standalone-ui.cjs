@@ -207,7 +207,12 @@ function fixtures({names,path,before,personal}){
   const check=(k,n=1)=>p.locator('dialog input[name="'+k+'"][value="'+n+'"]').check();
   const fault=s=>p.evaluate(s=>sessionStorage.fault=s,s);
   const trace=()=>p.evaluate(()=>sessionStorage.trace||'');
-  const connect=async()=>{await act('pickSource');await p.locator('.location').waitFor()};
+  const mount=async()=>{
+    if(!directory)return act('pickSource');
+    assert.equal(await p.locator('header .pickSource').count(),0);
+    await p.locator('.cardMenu').click();await act('mountCard');
+  };
+  const connect=async()=>{await mount();await p.locator('.sourceBar .readOnly').waitFor()};
   const capture=async name=>{
     if(process.env.C_CAPTURE)await p.screenshot({path:process.env.C_CAPTURE+'/candidate-'+name+'.png'});
   };
@@ -283,7 +288,7 @@ function fixtures({names,path,before,personal}){
       await step('Check backup');await expect('still accessible');
       await p.evaluate(()=>window.unmounted=true);
       await step('Check backup');await p.locator('dialog').waitFor({state:'hidden'});
-      assert.equal(await p.locator('.location').count(),0);
+      assert.equal(await p.locator('.sourceBar .readOnly').count(),0);
       await p.evaluate(()=>window.unmounted=false);
       console.log('Optional check rejected a mounted card and read the linked copy after simulated removal.');
       console.log('Connected pairing passed. Subfolder, card, parent, nested folder, cancellation and card removal guarded.');
@@ -310,7 +315,7 @@ function fixtures({names,path,before,personal}){
           });
         });
         await p.reload();await ready();
-        assert.equal(await p.locator('.location').count(),0);
+        assert.equal(await p.locator('.sourceBar .readOnly').count(),0);
         console.log('Previous PRIVATE pairing retained without auto-selecting a card.');
       }
       await act('page:home');await connect();
@@ -377,11 +382,13 @@ function fixtures({names,path,before,personal}){
       }),['1','decoy','untouched']);
       assert.deepEqual(errors,[]);
       await p.evaluate(()=>delete localStorage.editUntitled);
-      await p.reload();await ready();await p.locator('.location').waitFor();
+      await p.reload();await ready();await p.locator('.sourceBar .readOnly').waitFor();
       await status('Connected · Read only');assert.deepEqual(await requests(),[]);
       assert.equal(await p.evaluate(()=>sessionStorage.picks),'1');
       await act('page:home');
       await p.evaluate(()=>sessionStorage.volume='Card B');await connect();await register('Sports');
+      assert.doesNotMatch(await p.innerText('header'),/7M3N/);
+      assert.equal(await p.locator('.cardMenu').getAttribute('title'),'Card B/private/SONY/SETTING/7M3N');
       const second=await marker('Card B');assert.notEqual(second,first);
       assert.notEqual(await p.inputValue('#cell1-gm1'),'2');
       await p.selectOption('#cell1-gm1','1');
@@ -405,16 +412,16 @@ function fixtures({names,path,before,personal}){
       await p.locator('.cardMenu').filter({hasText:'Outdoors'}).waitFor();
       assert.equal(await marker('Card B'),second);
       const picks=await p.evaluate(()=>sessionStorage.picks);
-      await p.reload();await ready();await p.locator('.location').waitFor();
+      await p.reload();await ready();await p.locator('.sourceBar .readOnly').waitFor();
       await p.locator('.cardMenu').filter({hasText:'Outdoors'}).waitFor();
       assert.equal(await p.evaluate(()=>sessionStorage.picks),picks);
-      await p.evaluate(()=>sessionStorage.volume='Untitled');await act('pickSource');
+      await p.evaluate(()=>sessionStorage.volume='Untitled');await mount();
       await p.locator('.cardMenu').filter({hasText:'Family'}).waitFor();
       await act('page:home');assert.equal(await p.inputValue('#cell1-gm1'),'2');
       await act('page:backups');await act('sd:manage');await p.locator('dialog [data-a^="sd:offline:"]').click();
       await step('Edit offline');await p.locator('.cardMenu').filter({hasText:'Outdoors · Offline'}).waitFor();
       assert.equal(await p.inputValue('#cell1-gm1'),'1');
-      assert.equal(await p.locator('.location').count(),0);
+      assert.equal(await p.locator('.sourceBar .readOnly').count(),0);
       assert.equal(await marker('Untitled'),first);
       const putMarker=async text=>p.evaluate(async text=>{
         const root=await (await navigator.storage.getDirectory()).getDirectoryHandle('Untitled');
@@ -431,19 +438,19 @@ function fixtures({names,path,before,personal}){
         const h=await dir.getFileHandle('CAMPRO01.DAT'),writer=await h.createWritable({mode:'exclusive',keepExistingData:true});
         await writer.write(Uint8Array.from(changes));await writer.close();
       },expected[0]);
-      await act('pickSource');await expect('Review card identity');
-      await p.click('#asCopy');await p.locator('.location').waitFor();
-      assert.equal(await p.locator('.cardMenu').textContent(),'My cards ▾');
-      await act('pickSource');await expect('Review card identity');await step('Same card');
+      await mount();await expect('Review card identity');
+      await p.click('#asCopy');await p.locator('.sourceBar .readOnly').waitFor();
+      assert.equal(await p.locator('.cardMenu').textContent(),'Untitled ▾');
+      await mount();await expect('Review card identity');await step('Same card');
       await p.locator('.cardMenu').filter({hasText:'Family'}).waitFor();
       await act('page:backups');await act('sd:manage');await p.locator('dialog [data-a^="sd:forget:"]').first().click();
-      await step('Forget locally');await p.locator('.location').waitFor({state:'hidden'});
+      await step('Forget locally');await p.locator('.sourceBar .readOnly').waitFor({state:'hidden'});
       await p.evaluate(()=>{delete localStorage.editUntitled;window.requests=[]});
       await act('page:home');await connect();await act('sd:remember');await p.fill('#cardName','Relinked');await step('Link card');
       await p.locator('.cardMenu').filter({hasText:'Relinked'}).waitFor();
       assert.equal(await marker('Untitled'),first);
       await status('Connected · Read only');assert.deepEqual(await requests(),[]);
-      await putMarker('Foreign marker');await act('pickSource');await expect('Unexpected PROFILE-MANAGER.TXT');
+      await putMarker('Foreign marker');await mount();await expect('Unexpected PROFILE-MANAGER.TXT');
       assert.equal(await marker('Untitled'),'Foreign marker');
       assert.deepEqual(errors,[]);
       console.log('Directory trial passed registration, restore, recovery, restart, unchanged decoys, offline drafts and two-card isolation.');

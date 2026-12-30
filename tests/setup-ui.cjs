@@ -148,7 +148,8 @@ function fixture({names,files}){
   const ready=()=>p.getByText('● Offline ready').waitFor();
   const inventory=()=>p.evaluate(()=>window.inventory());
   const reset=k=>p.evaluate(async k=>{await window.reset();await window.seed(k)},k);
-  const connect=async()=>{await act('pickSource');await expect('Sony α7 III detected')};
+  const mount=async()=>{await p.locator('.cardMenu').click();await act('mountCard')};
+  const connect=async()=>{await mount();await expect('Sony α7 III detected')};
   const confirm=async()=>{
     await step('Review setup');await expect('Verified Mac snapshot');
     assert.ok(await p.locator('dialog [data-a=confirm]').isDisabled());
@@ -165,7 +166,7 @@ function fixture({names,files}){
     for(const kind of ['wrong','marker','ambiguous','unknown','corrupt']){
       await p.evaluate(k=>window.seed(k),kind);
       const before=await inventory();
-      await act('pickSource');await expect('Card needs attention');await act('close');
+      await mount();await expect('Card needs attention');await act('close');
       assert.deepEqual(await inventory(),before);
       await p.evaluate(()=>window.reset());
     }
@@ -218,12 +219,12 @@ function fixture({names,files}){
     await reset('empty');assert.deepEqual(await inventory(),initial);
     await connect();await p.evaluate(()=>window.halt='7M3N');await confirm();
     await expect('Operation stopped');await act('close');await p.reload();await ready();
-    await act('pickSource');await expect('Check interrupted setup');await step('Keep verified files');
+    await mount();await expect('Check interrupted setup');await step('Keep verified files');
     await expect('Sony α7 III detected');await p.evaluate(()=>window.halt=2);await confirm();
     await p.waitForFunction(()=>sessionStorage.writes==='12');
-    await p.reload();await ready();await act('pickSource');await expect('Check interrupted setup');
+    await p.reload();await ready();await mount();await expect('Check interrupted setup');
     await step('Keep verified files');await expect('Sony α7 III detected');
-    await confirm();await p.locator('.location').waitFor();
+    await confirm();await p.locator('.sourceBar .readOnly').waitFor();
     assert.equal(await p.evaluate(()=>sessionStorage.writes),'1234');
     const full=await inventory();
     for(const [key,val] of Object.entries(initial))assert.equal(full[key],val);
@@ -238,7 +239,7 @@ function fixture({names,files}){
     }
     await act('dropSource');
     await p.evaluate(()=>window.pauseMac=true);
-    await act('pickSource');await p.locator('.location').waitFor();
+    await mount();await p.locator('.sourceBar .readOnly').waitFor();
     await act('sd:remember');await expect('Reconnect your backup folder');
     await step('Reconnect backup');await p.fill('#cardName','Test card');
     await p.selectOption('#sdFrom','loose');
@@ -256,7 +257,7 @@ function fixture({names,files}){
     console.log('Paused and denied grants recovered the form, with unchanged card until explicit registration.');
     await p.locator('.cardMenu').filter({hasText:'Test card'}).waitFor();
     assert.ok((await inventory())['PROFILE-MANAGER.TXT']);
-    await p.reload();await ready();await p.locator('.location').waitFor();
+    await p.reload();await ready();await p.locator('.sourceBar .readOnly').waitFor();
     for(const n of M.slots){
       const selector='#cell'+n+'-mode',prior=await p.inputValue(selector);
       const alt=await p.locator(selector).evaluate(el=>Array.from(el.options).find(o=>!o.selected&&!o.disabled&&o.value!=='').value);
@@ -282,10 +283,10 @@ function fixture({names,files}){
     assert.deepEqual(await inventory(),beforePause);
     console.log('Loss of permission at confirmation invalidated the prepared write and retained M1 without editing the card.');
     await step('Prepare review');
-    const connector=await p.locator('.pickSource').elementHandle();
+    const connector=await p.locator('.cardMenu').elementHandle();
     const cardBox=await connector.boundingBox();
     await step('Write M1');await p.locator('.outcome').filter({hasText:'M1 saved and checked'}).waitFor();
-    assert.ok(await connector.evaluate(el=>el===document.querySelector('.pickSource')));
+    assert.ok(await connector.evaluate(el=>el===document.querySelector('.cardMenu')));
     assert.deepEqual(await connector.boundingBox(),cardBox);
     assert.ok(!(await p.locator('.outcome').innerText()).includes('Local edits kept'));
     assert.equal(await p.locator('dialog[open]').count(),0);
@@ -307,7 +308,7 @@ function fixture({names,files}){
     await connect();await expect('No ID');
     // The latest capture now holds the temporary edit before the restore.
     await p.selectOption('#setupSource',{index:2});await confirm();
-    await p.locator('.location').waitFor();
+    await p.locator('.sourceBar .readOnly').waitFor();
     if(await p.locator('dialog[open]').count())await act('close');
     const final=await inventory();
     for(const [key,val] of Object.entries(partial))assert.equal(final[key],val);

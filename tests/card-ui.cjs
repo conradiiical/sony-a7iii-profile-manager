@@ -66,7 +66,8 @@ const preview=require('../tools/preview.cjs');
     for(const start of ['root','SONY','SETTING','7M3N']){
       await mode(start);await act('pickSource');await check(/Four memories verified/);
       const path='Untitled/PRIVATE/SONY/SETTING/7M3N';
-      assert.equal(await p.innerText('.location'),start==='root'?path:path.slice(path.indexOf(start)));
+      assert.equal(await p.innerText('.location'),start==='root'?'Untitled':start);
+      assert.equal(await p.getAttribute('.location','title'),start==='root'?path:path.slice(path.indexOf(start)));
       await act('readColumn:1');
       if(await button('skipSave:1:Read').isVisible())await act('skipSave:1:Read');
       await p.waitForFunction(()=>document.querySelector('[data-a="readColumn:1"]')?.innerText.trim()==='Loaded');
