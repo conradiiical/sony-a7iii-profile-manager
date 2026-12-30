@@ -1,0 +1,200 @@
+'use strict';
+const assert=require('node:assert/strict'),{chromium}=require('playwright');
+const build=require('../tools/build-manager.cjs'),preview=require('../tools/preview.cjs');
+const M=require('../app/media'),C=require('../app/settings');
+const names=M.slots.map(M.filename);
+const before=M.slots.map(n=>{
+  const b=C.synthetic(n);
+  b.fill(0,3900,3916);b[3820]=n;
+  return [...M.seal(b)];
+});
+const expected=before.map(a=>{const b=new Uint8Array(a);b[439]=2;return [...M.seal(b)]});
+// Replace the picker boundary in the automation context only. Real OPFS handles
+// exercise isSameEntry, resolve, structured clone, exclusive streams and readback.
+function fixtures({names,path,before}){
+  const trace=t=>sessionStorage.trace=(sessionStorage.trace||'')+t+' ';
+  const fault=()=>sessionStorage.fault;
+  const guard=x=>{if(!x)throw Error('Unexpected capability')};
+  let lookup;
+  window.showDirectoryPicker=async options=>{
+    const store=await navigator.storage.getDirectory();
+    guard(options.mode==='read');
+    if(options.id==='a7iii-backups'){
+      if(fault()==='cancelFolder')throw new DOMException('Cancel','AbortError');
+      return store.getDirectoryHandle('Vault',{create:true});
+    }
+    guard(options.id==='sony-private');
+    let dir=store;
+    const tree=[];
+    for(const name of path){
+      dir=await dir.getDirectoryHandle(name,{create:true});
+      dir.queryPermission=async o=>o.mode==='read'?'granted':fault()==='broad'?'granted':'prompt';
+      tree.push(dir);
+    }
+    for(const [i,d] of tree.slice(0,-1).entries()){
+      d.getDirectoryHandle=async(name,opt)=>{
+        guard(opt.create===false&&name===path[i+1]);
+        if(window.unmounted)throw new DOMException('Gone',fault()==='io'?'NotReadableError':'NotFoundError');
+        return tree[i+1];
+      };
+    }
+    lookup=dir.getFileHandle.bind(dir);
+    if(!localStorage.seeded){
+      for(const [i,name] of names.entries()){
+        const h=await lookup(name,{create:true}),s=await h.createWritable();
+        await s.write(Uint8Array.from(before[i]));await s.close();
+      }
+      localStorage.seeded='1';
+    }
+    dir.getFileHandle=async(name,opt)=>{
+      guard(names.includes(name)&&opt.create===false);
+      const h=await lookup(name);
+      h.queryPermission=async()=>fault()==='derived'?'granted':'prompt';
+      h.createWritable=h.requestPermission=()=>{throw Error('Unexpected folder-derived access')};
+      return h;
+    };
+    return tree[0];
+  };
+  window.showOpenFilePicker=async o=>{
+    const name=o.types[0].description,n=names.indexOf(name)+1;
+    guard(n&&o.multiple===false&&o.startIn.name===path[0]);
+    trace('pick'+n);
+    if(fault()==='cancel')throw new DOMException('Cancel','AbortError');
+    const h=await lookup(name),open=h.createWritable.bind(h),key='grant'+n;
+    h.queryPermission=async()=>localStorage[key]||'prompt';
+    h.requestPermission=async a=>{
+      guard(a.mode==='readwrite'&&!localStorage[key]);trace(key);
+      return localStorage[key]='granted';
+    };
+    h.createWritable=async a=>{
+      guard(a.mode==='exclusive'&&a.keepExistingData&&localStorage[key]==='granted');
+      trace('open'+n);
+      const stream=await open(a);
+      return {write:b=>stream.write(b),abort:()=>stream.abort(),async close(){
+        await stream.close();trace('close'+n);
+        if(fault()==='halt'+n)await new Promise(()=>{});
+      }};
+    };
+    return [h];
+  };
+}
+(async()=>{
+  const assets={},server=await preview(0,[],new Set(),assets),port=server.address().port;
+  Object.assign(assets,build.qualification({port}).assets);
+  const url='http://127.0.0.1:'+port+'/';
+  const browser=await chromium.launch({channel:'chrome'}),errors=[];
+  const config=JSON.parse(assets['app.js'].match(/module.exports=(\{"origin":[^\n]+\})/)[1]);
+  const ctx=await browser.newContext({viewport:{width:1440,height:960}});
+  ctx.on('request',r=>{if(!r.url().startsWith(url)||r.method()!=='GET')errors.push(r.url())});
+  ctx.on('page',p=>{
+    p.setDefaultTimeout(6500);
+    p.on('pageerror',e=>errors.push(e.message));
+  });
+  await ctx.addInitScript(fixtures,{names,path:M.path,before});
+  let p=await ctx.newPage();
+  // Other Chrome versions can still exercise the isolated fixture. Never
+  // change the candidate or expose native pickers when modeling the platform.
+  await p.goto(url);
+  const host=await p.evaluate(()=>navigator.userAgentData.getHighEntropyValues(['platformVersion','fullVersionList']));
+  const actual=host.platform==='macOS'&&host.platformVersion===config.os&&
+    host.fullVersionList.some(v=>v.brand==='Google Chrome'&&v.version===config.chrome);
+  if(!actual)await ctx.addInitScript(({os,chrome})=>{
+    navigator.userAgentData.getHighEntropyValues=async()=>({platform:'macOS',platformVersion:os,
+      mobile:false,fullVersionList:[{brand:'Google Chrome',version:chrome}]});
+  },config);
+  console.log('Qualification platform',actual?'matched':'modeled for fixture only',host.platform,host.platformVersion,browser.version());
+  const act=a=>p.locator('[data-a="'+a+'"]').first().click();
+  const expect=re=>p.locator('dialog[open]').filter({hasText:re}).waitFor();
+  const step=t=>p.locator('dialog [data-a="confirm"]').filter({hasText:t}).click();
+  const check=(k,n=1)=>p.locator('dialog input[name="'+k+'"][value="'+n+'"]').check();
+  const fault=s=>p.evaluate(s=>sessionStorage.fault=s,s);
+  const trace=()=>p.evaluate(()=>sessionStorage.trace||'');
+  const connect=async()=>{await act('pickSource');await p.locator('.location').waitFor()};
+  const capture=async name=>{
+    if(process.env.C_CAPTURE)await p.screenshot({path:process.env.C_CAPTURE+'/candidate-'+name+'.png'});
+  };
+  const ready=()=>p.getByText('● Offline ready').waitFor();
+  const files=()=>p.evaluate(async({names,path})=>{
+    let d=await navigator.storage.getDirectory();
+    for(const k of path)d=await d.getDirectoryHandle(k);
+    return Promise.all(names.map(async f=>[...new Uint8Array(await (await (await d.getFileHandle(f)).getFile()).arrayBuffer())]));
+  },{names,path:M.path});
+  const disabled=async()=>assert.ok(await p.locator('dialog [data-a="confirm"]').isDisabled());
+  const review=async()=>{
+    await act('cardReview:1');
+    for(const n of [2,3,4])await check('destinations',n);
+    await disabled();await check('reader');await step('Prepare review');
+  };
+  const allow=async(ns,retained,action='Write')=>{
+    for(const n of ns){
+      await step('Select '+M.filename(n));
+      if(retained.includes(n))await capture('retained');
+      await step((retained.includes(n)?'Use M':'Allow M')+n+' only');
+    }
+    const title=action+' '+ns.map(n=>'M'+n).join(', ');
+    await expect(title);await disabled();await check('approved');await capture(action+ns.join(''));
+    await step(title);
+  };
+  try{
+    await ready();await ctx.setOffline(true);
+    await p.reload();await ready();
+    await act('page:backups');
+    await act('folderPick');await expect('Select PRIVATE first');await act('close');
+    for(const scenario of ['present','io','cancelFolder','']){
+      await connect();await act('folderPick');await expect('Eject the card');await disabled();
+      await fault(scenario);await p.evaluate(out=>window.unmounted=out,scenario!=='present');
+      await check('removed');await step('Check separation');
+      if(!scenario||scenario==='cancelFolder')await step('Choose Mac folder');
+      if(!scenario)break;
+      await expect('Operation stopped');await act('close');
+      await p.evaluate(()=>window.unmounted=false);
+      assert.equal(await trace(),'');
+    }
+    await step('Enable backup');await expect('Backup verified');await capture('paired');await act('close');
+    await p.evaluate(()=>window.unmounted=false);
+    await act('page:home');await connect();
+    for(const n of M.slots){await act('readColumn:'+n);await p.selectOption('#cell'+n+'-gm1','2')}
+    await p.evaluate(async()=>{
+      const cache=await caches.open((await caches.keys()).find(k=>k.startsWith('a7iii-')));
+      window.spare=await cache.match('icon.svg');
+      await cache.delete('icon.svg');
+    });
+    await review();await expect('Offline copy unavailable');
+    await act('close');assert.equal(await trace(),'');
+    await p.evaluate(async()=>{
+      const cache=await caches.open((await caches.keys()).find(k=>k.startsWith('a7iii-')));
+      await cache.put('icon.svg',window.spare);
+    });
+    await connect();
+    for(const scenario of ['broad','derived','cancel']){
+      await fault(scenario);await review();
+      if(scenario==='cancel')await step('Select '+names[0]);
+      await expect('Operation stopped');
+      await expect(({broad:'folder edit access',derived:'folder-derived',cancel:'Selection cancelled'})[scenario]);
+      await act('close');assert.deepEqual(await files(),before);
+      await fault('');await connect();
+    }
+    assert.equal(await trace(),'pick1 ');
+    await fault('halt2');await review();await allow(M.slots,[]);
+    await p.waitForFunction(()=>sessionStorage.trace.includes('close2'));
+    assert.deepEqual(await files(),expected.slice(0,2).concat(before.slice(2)));
+    await p.close();p=await ctx.newPage();await p.goto(url);await ready();
+    await connect();await act('batchRecovery');await expect('remaining changes · M3, M4');
+    assert.equal(await trace(),'');await capture('restart');
+    await check('resolution','remaining');await disabled();await check('reader');await step('Continue');
+    await allow([3,4],[3,4]);await expect('Readback verified');
+    assert.equal(await trace(),'pick3 pick4 open3 close3 open4 close4 ');
+    assert.deepEqual(await files(),expected);
+    await act('close');await connect();await act('page:backups');
+    assert.ok(await p.getByText('Previous or unpaired capture',{exact:false}).count()>=3);
+    await p.locator('[data-a^="cardRestore:"]').last().click();
+    for(const n of M.slots)await check('destinations',n);
+    await check('reader');await step('Prepare review');await allow(M.slots,M.slots,'Restore');
+    await expect('Readback verified');assert.deepEqual(await files(),before);
+    assert.ok(!(await trace()).includes('grant'));assert.deepEqual(errors,[]);
+    console.log('Round C Chrome passed · offline setup, removal checks, permissions, cancellation, interrupted M2, retained M3/M4, verified restore. Generated browser files only.');
+  }catch(e){
+    console.error(errors,await trace(),(await p.locator('dialog').innerText({timeout:300}).catch(()=>'' )).slice(0,470),await p.locator('#notice').textContent({timeout:300}).catch(()=>''));
+    throw e;
+  }finally{await browser.close();server.close()}
+})().catch(e=>{console.error(e);process.exitCode=1});

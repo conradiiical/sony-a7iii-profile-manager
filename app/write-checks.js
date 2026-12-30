@@ -8,13 +8,13 @@ async function resolveFour(root){
   for(const [index,name] of path.entries()){
     if(index)dir=await dir.getDirectoryHandle(name,{create:false});
     check(dir.kind==='directory'&&(dir.name===name||(!index&&dir.name==='private')),'Wrong directory');
-    check(await dir.queryPermission(access)==='prompt','Unqualified directory permissions');
+    check(await dir.queryPermission(access)==='prompt','Unqualified directory permissions. Remove folder edit access in Chrome and reselect PRIVATE read-only.');
   }
   for(const n of slots){
     const f=await dir.getFileHandle(filename(n),{create:false});
     check(f.kind==='file'&&f.name===filename(n),'Wrong file');
     // In the observed permission test only the separately picked file has a grant.
-    check(await f.queryPermission(access)==='prompt','Unexpected folder-derived file permission');
+    check(await f.queryPermission(access)==='prompt','Unexpected folder-derived file permission. Remove this site’s file access and reconnect PRIVATE.');
     for(const other of entries)check(!await f.isSameEntry(other),'Duplicate handle');
     entries.push(f);
   }

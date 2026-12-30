@@ -1,5 +1,5 @@
 'use strict';
-// Qualification only. The shell supplies a closed destination, never bytes or plans.
+// The application supplies a scoped destination. The compiler or an original snapshot supplies the bytes.
 const M=require('./media'),Card=require('./card'),L=require('./library'),C=require('./settings');
 const S=require('./storage'),Source=require('./source');
 const {resolveFour,bytes,verifiedState,persist,record,conclude}=require('./write-checks');
@@ -91,6 +91,7 @@ async function connect(destination){
   }
   async function prepare(w,store,folder,targets,options={}){
     const ns=ordered(targets),{view,action,restore,extras}=options;
+    if(destination.preflight)await destination.preflight(options.readerConfirmed===true,w,restore);
     const previous=w.cardOperation?.id;
     check(!previous||view,'Review the interrupted operation first.');
     check(!w.recovery,'Resolve the pending operation.');
@@ -159,16 +160,23 @@ async function connect(destination){
       const handle=await destination.pick(n);
       check(handle&&!used.has(handle),'Select a fresh file handle.');
       used.add(handle);
-      picked.set(n,{handle,permission:'prompt'});
+      // A browser grant can outlive a review. Only accept it on a fresh,
+      // separately picked file. verify() also checks the read-only tree.
+      const permission=await handle.queryPermission(access);
+      check(permission==='prompt'||permission==='granted','Editing denied. Check Chrome site permissions and review again.');
+      picked.set(n,{handle,permission});
       await verify('picked',n);
       phase='grant';
+      return permission;
     }
-    async function grant(n){
+    async function grant(n,acknowledged=false){
       advance('grant','granting');
       check(n===plan.changed[index],'Wrong slot.');
       const entry=picked.get(n);
       await verify('permission',n);
-      check(await entry.handle.requestPermission(access)==='granted','Permission denied.');
+      if(entry.permission==='granted'){
+        check(acknowledged===true,'Confirm use of the existing file permission.');
+      }else check(await entry.handle.requestPermission(access)==='granted','Permission denied.');
       entry.permission='granted';
       await verify('granted',n);
       phase=++index===plan.changed.length?'confirm':'pick';
@@ -220,7 +228,7 @@ async function connect(destination){
     }
     return {plan:display,pick,grant,commit};
   }
-  return {reader,prepare,inspect,keep};
+  return {reader,prepare,inspect,keep,requiresReader:!!destination.preflight};
 }
 function originalData(w,id,n){
   return w.backups.find(b=>b.id===id).items.find(i=>i.slot===n).data;

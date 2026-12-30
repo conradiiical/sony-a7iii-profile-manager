@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Record four successful camera checks and byte-exact readback in Round B. Add Round C's isolated offline candidate with verified backup pairing, explicit handling for retained file grants, recovery after restart and pairing-specific restore eligibility. Keep the ordinary release read-only for card files.
+
 - Add isolated multi-slot review, backup verification, per-file permission checks, one confirmation, sequential readback and guided recovery. Exercise all 15 nonempty selections in both directions and interrupt Chrome between close and readback. Record the camera result for the supervised M4 edit. The normal manager still has no physical writer.
 
 - Verify camera recall of centered and A3 Auto WB on M4 with macOS metadata present. Add an isolated Memory Manager test for a single M4 adjustment, scoped permission, confirmation, readback and recovery. The six release assets are unchanged.

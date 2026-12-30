@@ -5,6 +5,17 @@ const read=f=>fs.readFileSync(f,'utf8');
 // The hidden tools are exercised separately in an in-memory test preview.
 // Lab code is stripped from static assets, not controlled by an app preference.
 function build(extended=false,lab=extended,trial=false,round=false){
+  return assemble(extended,lab,trial,round);
+}
+// A separate, time-limited, loopback-only test artifact. Never emitted by npm run build.
+build.qualification=function({port,mode='browser',start=Date.now(),end=start+4*3600000}){
+  if(!Number.isInteger(port)||port<1024||port>65535||port===47831||
+    !['browser','standalone'].includes(mode)||!Number.isSafeInteger(start)||!Number.isSafeInteger(end)||
+    start>Date.now()||end<=start||end-start>8*3600000)throw Error('Invalid qualification scope');
+  return assemble(false,false,false,true,{origin:'http://127.0.0.1:'+port,mode,start,end,
+    chrome:'159.0.8154.113',os:'27.0.1'});
+};
+function assemble(extended,lab,trial,round,native=null){
 if(typeof round!=='boolean'||(round&&(lab||trial)))throw Error('Invalid qualification build');
 if(typeof trial!=='boolean'||(trial&&lab))throw Error('Invalid trial build');
 if(typeof lab!=='boolean'||typeof extended!=='boolean'||(extended&&!lab))throw Error('Invalid build');
@@ -12,18 +23,23 @@ if(typeof lab!=='boolean'||typeof extended!=='boolean'||(extended&&!lab))throw E
 const files=['palette','columns','media','source','folder','settings','packages','workflow','compiler','library','storage','card',...(lab?['transaction']:[]),'art','main'];
 const sources={'../editor/web/a7iii/campro':read('editor/web/a7iii/campro.js'),'../docs/factory.json':'module.exports='+read('docs/factory.json')};
 for(const f of files)sources['./'+f]=read('app/'+f+'.js');
-// In-memory tests only. No runtime switch, native card picker or stored user handles.
+// Only the time-limited candidate binds native file pickers. No runtime switch.
 if(round||trial){
   if(round){
     sources['./batch']=read('app/batch.js');
     sources['./batch-ui']=read('app/batch-ui.js');
-    sources['./destination']=read('tests/batch-rig.cjs');
-    sources['./folder']=sources['./folder'].replace("window.showDirectoryPicker","require('./destination').backup");
+    if(native){
+      sources['./destination']=read('app/standalone.js');
+      sources['./qualified-picker']=read('app/qualified-picker.js');
+      sources['./qualification']='module.exports='+JSON.stringify(native);
+    }else sources['./destination']=read('tests/batch-rig.cjs');
+    if(!native)sources['./folder']=sources['./folder'].replace("window.showDirectoryPicker","require('./destination').backup");
   }else{
     sources['./pilot']=read('app/pilot.js');
     sources['./rig']=read('tests/m4-rig.cjs');
   }
   sources['./write-checks']=read('app/write-checks.js');
+  if(!native){
   const M=require('../app/media'),C=require('../app/settings'),samples={};
   for(const n of M.slots){
     const b=C.synthetic(n);
@@ -32,9 +48,15 @@ if(round||trial){
     samples[n]=M.pack(M.seal(b));
   }
   sources['./samples']='module.exports='+JSON.stringify(samples);
+  }
 }
 for(const name of Object.keys(sources)){
   const body=sources[name]
+    .replace(/\/\* @native \*\/([\s\S]*?)\/\* @endNative \*\//g,(_,code)=>{
+      const [yes,no='']=code.split('/* @elseNative */');
+      return native?yes:no;
+    })
+    .replace(/\/\* @offline \*\/([\s\S]*?)\/\* @endOffline \*\//g,(_,code)=>trial||round&&!native?'':code)
     .replace(/\/\* @round \*\/([\s\S]*?)\/\* @endRound \*\//g,(_,code)=>round?code:'')
     .replace(/\/\* @shared \*\/([\s\S]*?)\/\* @endShared \*\//g,(_,code)=>trial||round?code:'')
     .replace(/\/\* @withFolder \*\/([\s\S]*?)\/\* @endFolder \*\//g,(_,code)=>trial?'':code)
@@ -43,14 +65,17 @@ for(const name of Object.keys(sources)){
       const [test,normal='']=code.split('/* @otherwise */?? ');
       return trial?test:normal;
     }).replace(/\/\* @lab \*\/([\s\S]*?)\/\* @end \*\//g,(_,test)=>lab?test:'');
-  if(/\/\* @(lab|end|round|shared|withFolder|trial|done|otherwise|normal|defaultEnd)/.test(body))throw Error('Unpaired lab section '+name);
+  if(/\/\* @(lab|end|native|elseNative|offline|round|shared|withFolder|trial|done|otherwise|normal|defaultEnd)/.test(body))throw Error('Unpaired lab section '+name);
   sources[name]=body;
 }
 sources['./main']=sources['./main'].replace('__EXTENDED__',String(extended));
 const scripts='(()=>{const cache={},modules={'+Object.entries(sources).map(([k,v])=>
   JSON.stringify(k)+':function(module,require){\n'+v+'\n}').join(',')+
   '};function load(k){if(!cache[k]){cache[k]={exports:{}};modules[k](cache[k],load)}return cache[k].exports}load("./main")})();';
-if(round&&/showOpenFilePicker|showDirectoryPicker\(|serviceWorker\.register|\.\/pilot/.test(scripts))throw Error('Unexpected picker or cache');
+if(native&&(/\.\/samples|\.\/mock|\.\/rig|sessionStorage|removeEntry|showSaveFilePicker|\.move\(/.test(scripts)||
+  !scripts.includes('serviceWorker.register')||scripts.split('showOpenFilePicker(').length!==2||
+  scripts.split('.createWritable(').length!==3))throw Error('Unexpected qualification capabilities');
+if(round&&!native&&/showOpenFilePicker|showDirectoryPicker\(|serviceWorker\.register|\.\/pilot/.test(scripts))throw Error('Unexpected picker or cache');
 if(!round&&/\.\/batch|\.\/destination|batch-1|batchStep/.test(scripts))throw Error('Batch code in standard build');
 if(!round&&!trial&&/\.\/pilot|\.\/rig|\.\/write-checks|pilotDialog|showOpenFilePicker|selected\.createWritable/.test(scripts))throw Error('Trial in normal build');
 if(!lab&&/qualificationHarness|physicalReader|Simulated SD card|Simulate install|T\.virtual|scanDemo|Demo mode|writeColumn|\.\/transaction/.test(scripts))throw Error('Non-release code in browser build');

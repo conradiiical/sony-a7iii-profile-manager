@@ -148,6 +148,27 @@ async function mixed(source){
     const snapshot=vector(t);await assert.rejects(t.prepare());
     assert.deepEqual(t.events,[]);assert.deepEqual(vector(t),snapshot);
   }
+  for(const scenario of ['accept','unconfirmed','revoked','other','granted-after-pick','reused']){
+    const t=await setup(),test=await t.prepare();
+    const handle=t.flags.picked=scenario==='other'?tree().picker(1):t.picker(1);
+    if(scenario!=='granted-after-pick')handle.permission='granted';
+    if(scenario==='other')await assert.rejects(test.pick(1));
+    else{
+      const state=await test.pick(1);
+      assert.equal(state,handle.permission);
+      if(scenario==='granted-after-pick')handle.permission='granted';
+      if(scenario==='revoked')handle.permission='prompt';
+      if(scenario==='accept'){
+        await test.grant(1,true);await test.commit(true);
+        assert.deepEqual(events(t,'open'),[1]);
+      }else if(scenario==='reused'){
+        const again=await t.prepare();
+        await assert.rejects(again.pick(1),/fresh file/);
+      }else await assert.rejects(test.grant(1,scenario!=='unconfirmed'));
+    }
+    assert.deepEqual(events(t,'permit'),[]);
+    if(scenario!=='accept')assert.deepEqual(t.events,[]);
+  }
   for(const flag of ['outside','two','wrong','other','deny','abort','tamper','progress','backup','paused','lost','swap','lock']){
     const t=await setup(),test=await t.prepare();
     t.flags[flag]=true;

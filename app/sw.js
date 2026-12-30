@@ -26,7 +26,7 @@ self.addEventListener('activate',e=>e.waitUntil((async()=>{
   await self.clients.claim();
 })()));
 self.addEventListener('message',e=>{
-  if(e.data==='verify')e.waitUntil(ensure().then(()=>e.ports[0].postMessage(true),()=>e.ports[0].postMessage(false)));
+  if(e.data==='verify'||e.data==='verify-'+version)e.waitUntil(ensure().then(()=>e.ports[0].postMessage(true),()=>e.ports[0].postMessage(false)));
 });
 self.addEventListener('fetch',e=>e.respondWith((async()=>{
   const url=e.request.url===self.registration.scope?new URL('index.html',self.registration.scope).href:e.request.url;

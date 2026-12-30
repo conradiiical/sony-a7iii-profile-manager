@@ -1,0 +1,159 @@
+'use strict';
+// Private qualification only. This module has no server, device ID or grant store.
+// Only the user can identify the physical reader. A path cannot identify a volume.
+const {check,slots,path,filename,original,unpack,digest,compareFiles}=require('./media');
+const Card=require('./card'),Batch=require('./batch'),S=require('./storage'),L=require('./library');
+const {resolveFour,verifiedState}=require('./write-checks');
+const {scopedPicker}=require('./qualified-picker');
+const config=require('./qualification');
+const label='Disposable card trial';
+const blocked='Writing disabled. Use the approved local Chrome session on your Mac.';
+const guidance='Open Backups to verify a separate Mac folder. Reconnect PRIVATE on the same card afterward.';
+const permission='Remove this site’s folder edit access in Chrome. Reconnect PRIVATE with view access only.';
+const readOnly={mode:'read'};
+async function environment(){
+  check(window===window.top&&window.isSecureContext&&location.origin===config.origin&&
+    matchMedia('(display-mode: '+config.mode+')').matches&&navigator.locks&&navigator.serviceWorker?.controller&&
+    typeof window.showOpenFilePicker==='function'&&typeof window.showDirectoryPicker==='function'&&
+    navigator.userAgentData?.getHighEntropyValues,blocked);
+  const ua=await navigator.userAgentData.getHighEntropyValues(['platformVersion','fullVersionList']);
+  check(!ua.mobile&&ua.platform==='macOS'&&ua.platformVersion===config.os&&
+    ua.fullVersionList?.some(item=>item.brand==='Google Chrome'&&item.version===config.chrome),blocked);
+  check(Date.now()>=config.start&&Date.now()<config.end,'This qualification session expired. Keep your backups.');
+}
+async function missing(root){
+  // A lost grant, I/O error or wrong child name is insufficient. This child
+  // was just resolved and read successfully during the four-file snapshot.
+  check(await root.queryPermission(readOnly)==='granted','Read permission lost. Reconnect PRIVATE and start over.');
+  try{await root.getDirectoryHandle(path[1],{create:false})}
+  catch(e){if(e.name==='NotFoundError')return;throw e}
+  throw Error('The selected card is still accessible. Eject it safely in Finder and repeat the check.');
+}
+async function enrollment(root,reader,w,store){
+  await environment();
+  check(!w.cardOperation&&!w.recovery&&!await store.read('folder'),'Disconnect the previous backup folder first.');
+  await resolveFour(root);
+  const files=await Card.inspect(reader);
+  const backup=await Card.backUp(w,store,reader);
+  await Card.originalBackup(w,backup,files);
+  const version=w.version;
+  async function unavailable(){
+    await environment();
+    check(w.version===version,'Workspace changed. Reconnect the card and start again.');
+    await verifiedState(w,store);
+    await missing(root);
+    await Card.originalBackup(await store.read(),backup,files);
+  }
+  return {backup,unavailable,async complete(folder){
+    await unavailable();
+    const link=folder.state.link;
+    check(link&&!folder.state.error&&await link.dir.queryPermission({mode:'readwrite'})==='granted',guidance);
+    const file=await link.dir.getFileHandle(link.name,{create:false});
+    check(await file.isSameEntry(link.file),guidance);
+    const saved=await file.getFile();
+    check(saved.name===link.name&&saved.size<100000000,guidance);
+    const text=await saved.text();
+    check(await digest(text)===link.hash&&text===JSON.stringify(await S.archive(w)),guidance);
+    const archive=await S.openArchive(JSON.parse(text));
+    await S.verifySnapshot(archive.backups.find(b=>b.id===backup),files);
+    await unavailable();
+    // The read-only folder reference is for isSameEntry only. Disconnecting
+    // the backup forgets it. Never persist any picked memory file handle.
+    const binding={root,id:L.id(),backup,name:link.name,date:L.now()};
+    await navigator.locks.request('a7iii-folder-Local',async()=>{
+      const current=await store.read('folder');
+      check(current?.name===link.name&&current.hash===link.hash&&await current.file.isSameEntry(file),guidance);
+      await store.setFolder({...current,binding});
+      const stored=await store.read('folder');
+      check(stored.binding.id===binding.id&&await root.isSameEntry(stored.binding.root),guidance);
+      folder.state.link=stored;
+    });
+  }};
+}
+// Re-check the controlling worker and its entire shell before each new review
+// and again at confirmation. A cached initial readiness flag is insufficient.
+async function verifyShell(ready,build){
+  const message='Offline copy unavailable or out of date. Reconnect and reopen the approved build.';
+  const worker=navigator.serviceWorker.controller;
+  check(ready()&&worker,message);
+  const channel=new MessageChannel();
+  const ok=await new Promise(resolve=>{
+    const timeout=setTimeout(()=>resolve(false),5000);
+    channel.port1.onmessage=e=>{clearTimeout(timeout);resolve(e.data===true)};
+    worker.postMessage('verify-a7iii-'+build,[channel.port2]);
+  }).finally(()=>channel.port1.close());
+  check(ok&&worker===navigator.serviceWorker.controller&&ready(),message);
+}
+async function open(root,store,ready,build){
+  const picker=scopedPicker((kind,options)=>kind==='directory'?root:window.showOpenFilePicker(options));
+  const initial=(await store.read('folder'))?.binding;
+  const id=initial?.id||L.id();
+  const owns=(w,backup)=>!!initial&&(initial.backup===backup||w.cardPairs?.[backup]===id);
+  const available=async()=>{
+    await environment();
+    check(ready(),'Wait for Offline ready. Close other Manager windows and finish any pending update first.');
+    check(await root.queryPermission({mode:'readwrite'})==='prompt'&&
+      await root.queryPermission(readOnly)==='granted',permission);
+    const link=await store.read('folder'),pair=link?.binding;
+    check(initial&&pair?.id===id&&link.name===pair.name&&pair.backup===initial.backup&&
+      await root.isSameEntry(pair.root)&&await root.isSameEntry(initial.root),guidance);
+    check(await root.resolve(link.dir)===null&&await link.dir.resolve(root)===null,guidance);
+    return link;
+  };
+  let approved=false,fingerprint;
+  const session=await Batch.connect({
+    select:picker.select,
+    async identity(selected){
+      check(root===selected,blocked);
+      if(initial)check(await root.isSameEntry(initial.root),'This PRIVATE folder differs from the paired folder. Reconnect the original card.');
+      return id;
+    },
+    async preflight(readerConfirmed,w,restore){
+      check(readerConfirmed,'Confirm the card is in the Mac reader before continuing.');
+      await available();
+      check(!restore||owns(w,restore),'Only originals from this paired card session can be restored.');
+      await verifyShell(ready,build);
+      approved=true;
+    },
+    async pick(n){
+      check(approved,blocked);
+      await available();
+      return picker.pick(n);
+    },
+    async checkpoint(step,n,expected,backup,plan){
+      check(approved,blocked);
+      const link=await available();
+      if(step==='confirmed')await verifyShell(ready,build);
+      check(link.name===backup.name&&link.hash===backup.hash&&await link.file.isSameEntry(backup.file),guidance);
+      const w=await store.read();
+      await Card.originalBackup(w,link.binding.backup);
+      check(owns(w,plan.backup)&&(!plan.restore||owns(w,plan.restore)),guidance);
+      const stamp=await digest(plan);
+      if(step==='review')fingerprint=stamp;
+      check(fingerprint===stamp,'The approved plan changed.');
+      const actual={...plan.files};
+      for(const i of slots){
+        const p=plan.plans[i];
+        if(!p)continue;
+        const bytes=unpack(p.output);
+        original(bytes,i);
+        check(!p.errors.length&&p.before===await digest(unpack(plan.files[i]))&&
+          p.sha256===await digest(bytes),'Invalid reviewed output for '+filename(i));
+        if(step==='final'||n&&(i<n||i===n&&step==='committed'))actual[i]=p.output;
+      }
+      // Before confirmation, picking any slot still requires ALL originals.
+      compareFiles(expected,['ready','before','opened','staged','committed','final'].includes(step)?actual:plan.files);
+      return true;
+    }
+  });
+  session.enroll=async(w,db)=>{
+    await environment();
+    await verifyShell(ready,build);
+    return enrollment(root,session.reader,w,db);
+  };
+  session.owns=owns;
+  if(initial)session.reader.pairId=id;
+  session.paired=!!initial;
+  return session;
+}
+module.exports={label,open,environment};

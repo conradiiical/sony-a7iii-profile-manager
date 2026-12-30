@@ -321,3 +321,11 @@ The camera kept the amber and magenta adjustments together. All four memories ma
 For that experiment we used generated browser files. We closed a tab just after Chrome finished M2, before the manager could record that the new contents were correct. On reopening, the log called M2 unverified. The file itself already matched the planned result. M1 had finished, M3 was never selected and only M4 still needed the edit.
 
 That distinction changed the recovery screen. It shows the last recorded step beside what the manager can read now. The photographer can decide whether to keep the result, review the remaining changes or restore selected originals. We still need to test the multi-slot workflow on disposable hardware.
+
+## 29 December 2026 · Chrome remembered a permission we expected to expire
+
+We stopped after the second memory finished, with all streams closed. The manager saw that M1 and M2 were complete and offered M3 and M4. Then the trial stopped again. Chrome still remembered permission for M3, even though we had just picked it again. We removed the grant, confirmed that the first two files were intact and finished the trial. The camera passed all four checks. Every memory matched its planned bytes after the card came back.
+
+That experience changed the next version. A photographer still has to select the exact file again. If Chrome remembers access, the manager asks whether to use it for this review. It refuses broad edit permission on a folder. The final confirmation is separate.
+
+The next question was where the backup lives. Two folders can sit on the same card. We added a setup step that verifies the copy while the card is physically out of the reader. We rehearsed removal in browser storage. The real removal check and the updated permission flow still need a supervised test together.

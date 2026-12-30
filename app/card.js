@@ -34,6 +34,7 @@ async function capture(w,store,reader,files,label){
   const next=copy(w);
   next.backups.push(b);
   (next.originals??={})[b.id]=await digest(b);
+  /* @native */if(reader.pairId)(next.cardPairs??={})[b.id]=reader.pairId;/* @endNative */
   await store.commit(next);
   const saved=await store.read();
   check(same(next,saved),'Snapshot persistence failed.');

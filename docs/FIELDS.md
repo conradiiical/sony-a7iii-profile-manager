@@ -116,3 +116,7 @@ Round 52 verified Auto A0.5, B1.5, G0.25 and M0.75 plus inactive Cloudy A2.5 and
 **Basic controls.** Metering mode, RAW file type, aspect ratio and manual Kelvin appear in Basic when editable. Hiding a control has no effect on its stored value. The same file offsets apply in both views. Kelvin remains stored under other white balance presets and RAW file type remains stored under JPEG.
 
 **Stored and active settings.** In A, S and P, read the mode before interpreting a stored shutter speed or aperture. A value chosen automatically can be saved in the same position as a manually selected value. Likewise, a temperature value may remain stored with Auto WB, and Auto ISO limits persist with fixed ISO. A stored value alone does not establish what the camera will apply at the next exposure.
+
+### Four-slot camera check
+
+[Round B](WRITE-TESTS.md#round-b) exercised A with JPEG and Portrait, S with uncompressed RAW + JPEG and Vivid, P with JPEG and PP3, and M with uncompressed RAW and Neutral. PP3 Black Level +3 coexisted with inactive PP1 +5. The camera checks passed and all four saved files matched after reinsertion. These are observations of specific combinations. They do not promote an unverified field or establish how every shutter speed will recall. Round C changes permission and recovery handling only.

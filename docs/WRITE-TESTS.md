@@ -2,6 +2,19 @@
 
 **Status on 29 December 2026** · Physical card writes and restores remain disabled. A second local program can update a file after the last comparison and lose its changes when Chrome commits. This happened in two tests. An exact match after saving cannot rule out that conflict.
 
+## Round C
+
+The [qualification adapter](../app/standalone.js) runs inside Memory Manager with its normal IndexedDB workspace, automatic folder backup, compiler and offline shell. The standard build excludes the adapter, file picker and memory writer. The candidate exists in memory on a separate, time-limited loopback origin. The test configuration pins the reported Chrome and macOS versions, display mode, secure top-level window and required APIs. The app checks its controlling worker and asset hashes at setup, review and confirmation. This constrains accidental use. Browser metadata cannot authenticate a device.
+
+- **Separate backup.** Snapshot all four originals. Require the user to safely eject and remove the card. Check that the same previously readable SONY directory now returns a missing-entry error while view permission remains. Refuse ambiguous errors. Verify the Mac folder archive against the current workspace and every original with the card still absent. Retain a read-only directory reference locally for comparison and forget it on disconnect. Only captures tied to the active pairing can supply a restore. No picked memory handles, pairing or approvals travel in exports.
+- **File access.** Every changed file requires a separate fresh selection, exact relative path, entry and byte match, and explicit approval. A remembered grant gets a separate acknowledgement. Denied or changing permissions and writable directory-derived handles stop the review. No file stream opens before final confirmation. Recheck the independent copy and expected four-file state as each write progresses.
+- **Tests.** `node tests/standalone.cjs` checks environment exclusions and build isolation. `node tests/standalone-ui.cjs` serves the candidate to Chrome and substitutes browser-private storage at the picker boundary. It exercises offline reload, a missing cache asset, unconfirmed removal, ambiguous I/O, folder and file cancellation, excessive permissions, a tab lost after M2 closes, fresh selection of M3 and M4 with retained grants, and exact four-slot restore. The test reports whether platform metadata matched or was modeled. All streams and file identities use browser-private handles. No native picker opens.
+- **Outstanding.** Run the [supervised procedure](MANAGER.md#disposable-card-qualification) with an independent inventory and backup on the intended reader. Verify actual permission and removal behavior, metadata, temporary files, neighboring files and camera recall. A browser handle may match a replacement at the same path. Simulated failures cannot establish behavior during physical removal or power loss. A late external edit can still be lost. Personal use and public distribution require separate decisions.
+
+## Round B
+
+A separate supervised four-slot trial stopped between closed files after M2. The recovery screen offered only M3 and M4. Chrome retained the previously granted M3 permission after reload. The earlier adapter stopped before opening M3. After the site permissions were revoked, independent verification of the midpoint and a new review allowed the two remaining files to finish. All four camera checks passed. Four memory files and their four macOS metadata companions matched their pre-ejection contents after reinsertion. The earlier trial used a separate observer and backup. Round C has not yet repeated this on hardware.
+
 ## Round A
 
 ### What the camera confirmed
@@ -17,7 +30,7 @@ In a supervised single-use browser session, the owner cancelled after granting M
 - `node tests/batch-ui.cjs` uses temporary Chrome storage. After M1 verifies and M2 closes, it discards the tab before M2 readback. A new tab distinguishes M1 verified, M2 matching the plan despite an unfinished check, M3 unselected and M4 pending. Only M4 is requested again. A separate restore returns all four to the exact starting bytes. The suite also checks denial, cancellation, a modeled full drive, keeping current files and one four-slot write. Six neighboring controls retain bytes and modification times, including a same-name file elsewhere, a photo-like decoy, a metadata sibling and a pre-existing swap name.
 - Other injected failures include lost permissions, failed progress storage, outside changes, a failed close, a swapped destination, a second interruption and damaged snapshots or receipts. An unexpected valid file and an invalid or inaccessible file both block guided replacement. Recovery never starts a write by itself. A retry uses the approved bytes from the journal, independent of later draft edits.
 
-### What remains
+### What remained after Round A
 
 The normal build omits the batch writer. The isolated test has no native card picker. Only test doubles supply the picker adapter's observer. A supervised multi-slot trial still needs independent evidence for the actual reader, off-card backup, file permissions, temporary entries, neighbors and camera recall. Simulated quota failures and closing a tab do not establish behavior on power loss or card removal. A separate program can still win a race after the final file check. Close other memory editors before a supervised trial.
 

@@ -68,7 +68,7 @@ async function update(link,space,w,fresh=false){
   const saved=await contents(file,name);
   check(saved===text,'Backup verification failed. Keep your browser data and try a new folder.');
   await S.openArchive(JSON.parse(saved));
-  return {dir,name,file,hash:await digest(saved),date:new Date().toISOString()};
+  return {...link,dir,name,file,hash:await digest(saved),date:new Date().toISOString()};
 }
 // Serialize folder updates across tabs. The browser commit always completes first.
 function manager(db,space,notify,source=()=>null){
@@ -77,7 +77,7 @@ function manager(db,space,notify,source=()=>null){
   async function current(w){
     check((await db.read())?.version===w.version,'Workspace changed in another tab. Reload before continuing.');
   }
-  async function enable(dir,w){
+  async function enable(dir,w,validate){
     await inspect(dir);
     await separate(dir,source());
     await grant(dir);
@@ -85,6 +85,7 @@ function manager(db,space,notify,source=()=>null){
       await current(w);
       check(!await db.read('folder'),'A folder is already linked. Reload to check it.');
       const name='A7III-'+space+'-'+crypto.randomUUID()+'.json';
+      if(validate)await validate();
       const link=await update({dir,name},space,w,true);
       await db.setFolder(link);
       state.link=link;state.error='';

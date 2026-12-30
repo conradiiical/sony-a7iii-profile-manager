@@ -1,10 +1,9 @@
 'use strict';
-// Unbundled adapter for a future supervised session. No observer ships with the app.
+// Scope and match every fresh file selection, including an already granted file.
 // Bind one read-only PRIVATE selection and an independent identity to this session.
 const {check,filename,path}=require('./media');
-function qualifiedPicker(picker,observer){
-  check(typeof picker==='function'&&observer&&typeof observer.identity==='function'&&
-    typeof observer.inspect==='function','Independent qualification required.');
+function scopedPicker(picker){
+  check(typeof picker==='function','Missing picker.');
   let root;
   return {
     async select(){
@@ -15,10 +14,6 @@ function qualifiedPicker(picker,observer){
       root=selected;
       return root;
     },
-    async identity(handle){
-      check(root&&handle===root,'Different destination.');
-      return observer.identity(root);
-    },
     async pick(n){
       const name=filename(n);
       check(root,'Select PRIVATE first.');
@@ -28,6 +23,21 @@ function qualifiedPicker(picker,observer){
         JSON.stringify(await root.resolve(files[0]))===JSON.stringify([...path.slice(1),name]),
         'Select only the original '+name+'.');
       return files[0];
+    }
+  };
+}
+// Retained independent test harness. The standalone app supplies its own checks.
+function qualifiedPicker(picker,observer){
+  check(typeof picker==='function'&&observer&&typeof observer.identity==='function'&&
+    typeof observer.inspect==='function','Independent qualification required.');
+  const scoped=scopedPicker(picker);
+  let root;
+  return {
+    async select(){return root=await scoped.select()},
+    pick:scoped.pick,
+    async identity(handle){
+      check(root&&handle===root,'Different destination.');
+      return observer.identity(root);
     },
     async checkpoint(step,n,expected,backup,plan){
       const r=await observer.inspect({root,step,n,expected,backup,plan});
@@ -36,4 +46,4 @@ function qualifiedPicker(picker,observer){
     }
   };
 }
-module.exports={qualifiedPicker};
+module.exports={scopedPicker,qualifiedPicker};
