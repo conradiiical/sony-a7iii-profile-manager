@@ -9,7 +9,7 @@ const {PathMismatch,repair,checkSample}=require('./private-path');
 const config=require('./qualification');
 const personal=config.personal===true;
 const onePicker=personal&&config.onePicker===true;
-const label=config.regular?'Personal · SD writer':/* @integrated */config.integrated?'Card setup · Trial':/* @endIntegrated */onePicker?'SD card trial':'Disposable card trial';
+const label=config.regular?'':/* @integrated */config.integrated?'Card setup · Trial':/* @endIntegrated */onePicker?'SD card trial':'Disposable card trial';
 const blocked=personal?'Writing disabled. Use a Chrome '+config.chrome+' tab on macOS '+config.os+' at '+config.origin+'.':'Writing disabled. Use the approved local Chrome session on your Mac.';
 const guidance=onePicker?'Choose a backup folder on your computer in Backups.':'Open Backups to verify a separate Mac folder. Reconnect PRIVATE on the same card afterward.';
 const permission='Remove this site’s folder edit access in Chrome. Reconnect PRIVATE with view access only.';

@@ -26,9 +26,7 @@ header{min-height:66px;background:#191a1f;border-bottom:1px solid #30323a;paddin
 .brand{font-size:1.28rem;font-weight:600;gap:16px;letter-spacing:-.02em}
 .brand strong{font-size:1.65rem;font-weight:440;line-height:1;padding-right:19px;border-right:1px solid #777c84}
 .brand b{font-weight:500;font-size:.85em}
-#status{font-size:.89rem;white-space:nowrap;display:grid;grid-template-columns:minmax(0,1fr);width:12em;flex:none;align-items:center;color:#d1d5dd;padding-right:14px;border-right:1px solid #494b54}
-.draftState{display:flex;justify-content:center;align-items:center;gap:6px;line-height:20px}
-#status svg{color:#abdc8c}
+header .tools:empty{display:none}
 .badge{border-radius:12px;font-size:.87rem;min-height:29px;padding:3px 12px}
 .primary{background:var(--amber);color:#180e02;font-weight:630;border-color:var(--amber)}
 .primary:hover:not(:disabled){background:#ffb357;border-color:#ffa83d}
@@ -48,7 +46,7 @@ nav button:nth-last-child(2){margin-top:auto}
 .mini nav span,.mini .lower small{display:none}
 .mini nav button{justify-content:center;padding:0}
 .mini .history{flex-direction:column}
-.lower{margin:16px 6px 0;border-top:1px solid var(--line);padding:10px 0}
+.lower{container-type:inline-size;margin:16px 6px 0;border-top:1px solid var(--line);padding:10px 0}
 .lower small{padding:9px}
 .history{gap:4px}
 main{isolation:isolate;padding:clamp(16px,1.8vw,32px);min-width:0;width:100%;max-width:1850px;margin:auto;margin-top:0}
@@ -159,10 +157,10 @@ dialog>.bar{padding:13px 20px;background:#21242a}
 @media(max-width:730px){
  :root{font-size:14px}.layout,.layout.mini{display:block}
  header{position:relative;gap:8px;flex-wrap:wrap}.brand strong{font-size:1.35rem}.brand{flex:1;white-space:nowrap}
- header .tools{gap:8px}header .primary{padding:5px 9px}#status{padding-right:4px}
+ header .tools{gap:8px}header .primary{padding:5px 9px}
  aside,.layout:not(.mini) aside:hover{position:static;width:100%;height:auto;display:flex;flex-direction:row;align-items:center;padding:5px;overflow-x:auto}
  nav{flex-direction:row;min-height:auto;gap:4px}nav button,.layout:not(.mini) aside:hover nav button{min-width:38px;min-height:40px;padding:5px;gap:6px}
- .lower{padding:0;margin:0;border:0}.history,.mini .history{flex-direction:row}
+ .lower{display:flex;align-items:center;flex:none;container-type:normal;padding:0;margin:0;border:0}.history,.mini .history{flex-direction:row}
  .layout:not(.mini) nav span{display:inline;white-space:nowrap}
  main{padding:14px}.fields,.checks{grid-template-columns:1fr 1fr}.stats{grid-template-columns:1fr;gap:4px}.stats>span:nth-child(odd){display:none}
  .card{padding:10px 8px 53px;min-height:210px}.cardtop{display:block;padding-right:0}.cardtop strong{display:block;font-size:1rem;margin-top:8px;line-height:1.25}
@@ -454,7 +452,6 @@ html{scroll-padding-top:76px}
  header:has(.sourceBar){flex-wrap:wrap;gap:6px}
 }
 @media(max-width:500px){
- header:has(.sourceBar) #status{font-size:.75rem}
  .sourceBar .pickSource{padding:4px 6px}
  .sourceBar{font-size:.75rem}
 }
@@ -513,8 +510,19 @@ dialog:has(.archiveItem),dialog:has(.archiveConfirm){max-width:min(94vw,500px)}
 .sheet tbody th:has(>div>.advancedMark){background:#1c222c}
 
 /* Browser state and the optional portable copy have independent status. */
-.folderState{grid-column:1/-1;min-height:18px;padding:0;border:0;background:none;color:#99dfbe;font-size:.75rem}
-.folderState.paused{color:#ffc17d}
+#status{display:grid;margin-top:6px;font-size:.82rem;white-space:nowrap;color:#d1d5dd}
+.draftState,.folderState{display:flex;align-items:center;justify-content:flex-start;gap:6px;min-height:26px;padding:0 6px}
+.draftState.saved svg{color:#abdc8c}
+.draftState.failed,.folderState.paused{color:#ffc17d}
+.draftState.working,.folderState.working{color:#fbd39b}
+.folderState{border:0;background:none;font:inherit;color:#c3cfdf}
+@container (max-width:180px){
+ .draftState,.folderState{padding:0 2px;gap:4px}
+}
+@container (max-width:85px){
+ .draftState,.folderState{justify-content:center;min-height:32px;font-size:1rem}
+ .draftState span,.folderState span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+}
 .folderPanel .bar{flex-wrap:wrap}
 .folderPanel p{max-width:96ch}
 .folderFile{display:flex;align-items:center;gap:12px;margin:16px 0;padding:12px 14px;background:#121419;border-radius:7px;color:#d9dee7}
@@ -533,7 +541,6 @@ dialog:has(.archiveItem),dialog:has(.archiveConfirm){max-width:min(94vw,500px)}
 .quickGuide.outcome:has(details[open])>div{flex-basis:100%}
 .folderFile details{overflow-wrap:anywhere}
 .folderFile summary, .quickGuide summary{cursor:pointer}
-#status .folderState:not(.paused){color:#c3cfdf}
 @media(max-width:1120px){
   header:has(.sourceBar){position:relative;flex-wrap:wrap}
   .quickGuide{gap:10px;padding:12px}

@@ -158,7 +158,8 @@ function fixture({names,files}){
   try{
     await p.goto(url);await ready();await ctx.setOffline(true);await p.reload();await ready();
     if(personal){
-      await p.getByText('Personal · SD writer',{exact:true}).waitFor();
+      assert.doesNotMatch(await p.innerText('header'),/Personal · SD writer/);
+      await p.locator('aside .lower #status .folderState').waitFor();
       await p.getByText('Build '+version,{exact:false}).first().waitFor();
     }
     for(const kind of ['wrong','marker','ambiguous','unknown','corrupt']){

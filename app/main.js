@@ -105,29 +105,37 @@ function guides(){
     btn('downloadBackup','Download a backup','primary')+btn('later','Later')):'';
   return intro+protect+card+(page==='home'?result:'');
 }
-// Report readiness immediately. Only paint progress that lasts long enough to read.
+// Keep each progress label legible without holding up controls, writes or errors.
 function progress(){
-  let pending,visible=false;
-  return active=>{
-    if(!active){
-      clearTimeout(pending);pending=undefined;visible=false;
-    }else if(!pending){
-      pending=setTimeout(()=>{visible=true;status()},200);
+  let active=false,timer;
+  return (running,failed)=>{
+    if(failed){
+      clearTimeout(timer);timer=undefined;active=false;
+      return false;
     }
-    return visible;
+    if(running&&!active){
+      clearTimeout(timer);
+      timer=setTimeout(()=>{timer=undefined;status()},500);
+    }
+    active=running;
+    return running||timer!==undefined;
   };
 }
 const showSaving=progress(),showBackup=progress();
+let savingDraft=false;
 function status(){
   const el=$('#status');
   if(!el)return;
-  const backup=folder?.state,ready=!unsaved&&!busy&&!backup?.saving;
+  const backup=folder?.state,ready=!unsaved&&!busy&&!savingDraft&&!backup?.saving;
   if(el.dataset.ready!==String(ready))el.dataset.ready=String(ready);
-  const saving=showSaving(busy&&!unsaved),backing=showBackup(backup?.saving&&!backup.error);
-  const draft=unsaved?'Not saved':saving?'Saving…':G.empty(w)?'No profiles yet':icon('check')+' Saved in browser';
-  const copyStatus=!extended&&folder?btn('backupStatus',esc(G.backup({...backup,saving:backing})),'folderState'+(backup.error?' paused':''),false,
-    backup.error|| (backup.link?'Backup checked '+time(backup.link.date)+' in '+backup.link.dir.name:'Back up your work')):'';
-  const content='<span class="draftState">'+draft+'</span>'+copyStatus;
+  const saving=showSaving(savingDraft,unsaved),backing=showBackup(backup?.saving,backup?.error);
+  const saved=!unsaved&&!saving&&!G.empty(w);
+  const draft=unsaved?'Not saved':saving?'Saving…':saved?'Saved in browser':'No profiles yet';
+  const copyLabel=G.backup({...backup,saving:backing});
+  const copyStatus=!extended&&folder?btn('backupStatus',icon('disk')+'<span>'+esc(copyLabel)+'</span>','folderState'+(backup.error?' paused':backing?' working':''),false,
+    copyLabel+' · '+(backup.error||(backup.link?'Backup checked '+time(backup.link.date)+' in '+backup.link.dir.name:'Back up your work'))):'';
+  const content='<span class="draftState'+(unsaved?' failed':saved?' saved':saving?' working':'')+'" title="'+draft+'">'+
+    icon(saved?'check':unsaved?'warning':'file')+'<span>'+draft+'</span></span>'+copyStatus;
   if(el.statusMarkup!==content){
     el.innerHTML=content;
     el.statusMarkup=content;
@@ -163,17 +171,20 @@ async function start(isDemo){
   S.validateRecords(w);if(first)await db.commit(w);
   if(!tips.welcome&&!G.empty(w))await remember({welcome:'started'});
   folder=null;
+  const store=db;
   /* @withFolder */if(!extended&&navigator.locks){
-    const store=db;
     // An empty, newly initialized workspace must never replace an older folder copy.
     if(first&&await store.read('folder'))await store.setFolder(null);
     folder=Folder.manager(store,demo?'Demo':'Local',status,()=>source);
-    db={...store,async commit(data,key){
-      await store.commit(data,key);
-      if(key===undefined)await folder.sync(data);
-    }};
     await folder.sync(w);
   }/* @endFolder */
+  db={...store,async commit(data,key){
+    if(key!==undefined)return store.commit(data,key);
+    savingDraft=true;status();
+    try{await store.commit(data)}
+    finally{savingDraft=false;status()}
+    /* @withFolder */if(folder)await folder.sync(data);/* @endFolder */
+  }};
   draw();
 }
 function heading(title,sub,actions=''){
@@ -358,7 +369,7 @@ function draw(focus){
   switcher='<strong>M4 test · Browser files only</strong>';
   if(w.cardOperation)interrupted='<div class="alert">M4 needs verification. Reconnect the same source. '+btn('verifyM4','Review recovery','',!source)+'</div>';
   /* @done *//* @round */
-  switcher='<strong>'+esc(destination.label)+'</strong>';
+  if(destination.label)switcher='<strong>'+esc(destination.label)+'</strong>';
   /* @directory */if(page==='home'&&canReview()&&!sessions.get(source)?.paired){
     const whole=sessions.get(source)?.whole;
     interrupted='<div class="quickGuide">'+(whole?
@@ -367,9 +378,10 @@ function draw(focus){
   }/* @endDirectory */
   /* @directory */if(page==='home'&&sessions.get(source)?.paired)interrupted=cardTools().prompt();/* @endDirectory */if(w.cardOperation)interrupted='<div class="alert">Reconnect the same source to check progress. '+btn('batchRecovery','Review recovery','',!source)+'</div>';
   /* @integrated */if(w.cardOperation?.schema==='setup-1')interrupted='<div class="alert">Setup interrupted. Keep the card and backup. '+btn('pickSource','Check original card')+'</div>';/* @endIntegrated *//* @endRound */const header=`<header><div class="brand">${btn('collapse',icon('menu'),'quiet',false,'Toggle navigation')}<strong>α7 <b>III</b></strong><span>Profile Manager</span></div>${extended?'':sourceBar()}
-   <div class="tools"><span id="status"></span>${switcher}${/* @lab */extended?btn('connect',icon('camera')+(live?'Simulated card':'Connect demo'),'primary'):/* @end */''}</div></header>`;
+   <div class="tools">${switcher}${/* @lab */extended?btn('connect',icon('camera')+(live?'Simulated card':'Connect demo'),'primary'):/* @end */''}</div></header>`;
   const layout=`<div class="layout ${extended?'':'simple'} ${w.prefs.collapsed?'mini':''}"><aside><nav>${each(Object.entries(nav),([k,[ic,title]])=>btn('page:'+k,icon(ic)+'<span>'+title+'</span>',page===k||k==='library'&&page==='studio'?'active':'',false,title))}</nav>
    <div class="lower"><div class="history">${each(['undo','redo'],k=>btn(k,icon(k), 'quiet',!w[k].length,k+' '+(w[k].at(-1)?.label||'')))}</div>
+   <div id="status"></div>
    <small><span id="cache">${/* @shared *//* @native *//* @elseNative */'Test session'/* @endNative *//* @endShared *//* @offline */offline?'● Offline ready':'Preparing offline cache'/* @endOffline */}</span><br>Build ${buildID}</small></div></aside>
    <main><div id="update" class="alert" ${updateReady?'':'hidden'}>Update ready. Wait until saving finishes, close all manager tabs and installed windows, then reopen at this address. Keep site data.</div>${unsaved?'<div class="alert">Not saved. Storage failed or another window has newer data. '+btn('retry','Retry')+btn('pending','Export edits')+'</div>':''}
    ${interrupted}

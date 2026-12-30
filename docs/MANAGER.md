@@ -7,6 +7,7 @@ Run `node tools/build-manager.cjs` and `node tools/preview.cjs` from the reposit
 You can edit without a card. **New profile** opens the first available column. **Read from card** lets you choose a slot. **Restore a backup** brings in work from another browser. Canceling setup leaves your drafts alone. **Help → Show setup tips again** brings back the shortcuts.
 
 - Brief updates appear at the bottom of the window. Select **×** to dismiss one early.
+- The bottom of the sidebar shows draft and backup status. Select the backup line to open **Backups**. Each progress message stays visible for at least half a second unless an error needs attention.
 - **Saved in browser** means this browser has your draft. **Save** gives it a place in the local library. Selecting another tab or changing browsers does not sync libraries. Archive is reversible through Undo or Archived. Existing assignments keep their settings.
 - **Browser only** means there is no linked automatic backup. **Backups → Download a backup** saves a portable workspace. Check Downloads and keep that file away from camera media. A download doesn't prove that automatic backups are working.
 - **Last checked** records the most recent verification of the linked copy, even if no file changed. **Backup paused** means newer edits may exist only in the browser. Reconnect the original folder. A changed file requires review. A new folder requires new verification.
@@ -18,7 +19,7 @@ You can edit without a card. **New profile** opens the first available column. *
 
 ## Personal SD writer
 
-Run `npm run personal` from this repository with Node 22+ and keep the process open. Visit http://127.0.0.1:47832/ in a regular Google Chrome 159.0.8154.113 tab on macOS 27.0.1. Look for **Personal · SD writer** and wait for **Offline ready**. Other versions, origins and installed app windows fail the write check. Requalify after updates. The server serves only six in-memory assets on loopback. Stopping it does not revoke permissions or clear the offline copy. Close the tab and remove Chrome permissions when finished.
+Run `npm run personal` from this repository with Node 22+ and keep the process open. Visit http://127.0.0.1:47832/ in a regular Google Chrome 159.0.8154.113 tab on macOS 27.0.1. Check the address and wait for **Offline ready** in the sidebar. Other versions, origins and installed app windows fail the write check. Requalify after updates. The server serves only six in-memory assets on loopback. Stopping it does not revoke permissions or clear the offline copy. Close the tab and remove Chrome permissions when finished.
 
 This update keeps the same 47832 workspace and the existing verified Mac backup folder. Wait for **Saved in browser**, close all older tabs for this address and reopen it if Chrome shows an update. Keep site data. A registration created on the isolated 47834 trial is separate. Choose **Link this card** to recognize its existing ID in the regular workspace. The file stays unchanged. Export and merge profiles between origins as needed. Browser grants and restore authority stay local.
 

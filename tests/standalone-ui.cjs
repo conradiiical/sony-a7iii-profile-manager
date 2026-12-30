@@ -191,7 +191,10 @@ function fixtures({names,path,before,personal}){
   if(directory||personal){
     assert.equal(config.personal,true);
     assert.equal(actual,true,'Personal test requires the qualified Mac and Chrome versions');
-    await p.getByText(personal?'Personal · SD writer':'SD card trial',{exact:true}).waitFor();
+    if(personal){
+      await p.locator('aside .lower #status .folderState').waitFor();
+      assert.doesNotMatch(await p.innerText('header'),/Personal · SD writer/);
+    }else await p.getByText('SD card trial',{exact:true}).waitFor();
   }
   if(!actual)await ctx.addInitScript(({os,chrome})=>{
     navigator.userAgentData.getHighEntropyValues=async()=>({platform:'macOS',platformVersion:os,
