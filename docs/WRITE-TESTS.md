@@ -1,6 +1,12 @@
 # What happens when a save is interrupted?
 
-**Status on 29 December 2026** · Physical card writes and restores remain disabled. A second local program can update a file after the last comparison and lose its changes when Chrome commits. This happened in two tests. An exact match after saving cannot rule out that conflict.
+**Status on 29 December 2026** · The personal loopback build supports guarded writes and restores. Standard builds keep both disabled. A second local program can update a file after the last comparison and lose its changes when Chrome commits. This happened in two tests. An exact match after saving cannot rule out that conflict.
+
+## Round F
+
+The supervised, time-limited candidate passed cancellation, four focus changes and exact restoration on a disposable ExFAT card. An uncertain early removal prompted a filesystem check before continuing. All final selections opened directly with uppercase PRIVATE. Four camera checks passed after restoration. Two return scans matched the original four files and all four Mac snapshots verified. A spelling change during a physical commit remains untested.
+
+The separate personal build uses the same write path. It passed a generated-file Chrome rehearsal including interruption and recovery. This was not another physical card run. The exact browser and OS checks constrain compatibility. They cannot authenticate a computer, reader or volume.
 
 ## Round E
 

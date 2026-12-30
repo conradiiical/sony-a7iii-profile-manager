@@ -102,8 +102,9 @@ function fixtures({names,path,before}){
   };
 }
 (async()=>{
-  const assets={},server=await preview(0,[],new Set(),assets),port=server.address().port;
-  Object.assign(assets,build.qualification({port}).assets);
+  const personal=process.argv.includes('--personal');
+  const assets={},server=await preview(personal?47832:0,[],new Set(),assets),port=server.address().port;
+  Object.assign(assets,(personal?build.personal():build.qualification({port})).assets);
   const url='http://127.0.0.1:'+port+'/';
   const browser=await chromium.launch({channel:'chrome'}),errors=[];
   const config=JSON.parse(assets['app.js'].match(/module.exports=(\{"origin":[^\n]+\})/)[1]);
@@ -121,6 +122,11 @@ function fixtures({names,path,before}){
   const host=await p.evaluate(()=>navigator.userAgentData.getHighEntropyValues(['platformVersion','fullVersionList']));
   const actual=host.platform==='macOS'&&host.platformVersion===config.os&&
     host.fullVersionList.some(v=>v.brand==='Google Chrome'&&v.version===config.chrome);
+  if(personal){
+    assert.equal(config.personal,true);
+    assert.equal(actual,true,'Personal test requires the qualified Mac and Chrome versions');
+    await p.getByText('Personal · SD writer',{exact:true}).waitFor();
+  }
   if(!actual)await ctx.addInitScript(({os,chrome})=>{
     navigator.userAgentData.getHighEntropyValues=async()=>({platform:'macOS',platformVersion:os,
       mobile:false,fullVersionList:[{brand:'Google Chrome',version:chrome}]});
@@ -241,7 +247,7 @@ function fixtures({names,path,before}){
     await check('reader');await step('Prepare review');await allow(M.slots,M.slots,'Restore');
     await expect('Readback verified');assert.deepEqual(await files(),before);
     assert.ok(!(await trace()).includes('grant'));assert.deepEqual(errors,[]);
-    console.log('Round C Chrome passed · offline setup, removal checks, permissions, cancellation, interrupted M2, retained M3/M4, verified restore. Generated browser files only.');
+    console.log(personal?'Personal':'Round C','Chrome passed · offline setup, removal checks, permissions, cancellation, interrupted M2, retained M3/M4, verified restore. Generated browser files only.');
   }catch(e){
     console.error(errors,await trace(),(await p.locator('dialog').innerText({timeout:300}).catch(()=>'' )).slice(0,470),await p.locator('#notice').textContent({timeout:300}).catch(()=>''));
     throw e;

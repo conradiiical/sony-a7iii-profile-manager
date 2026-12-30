@@ -343,3 +343,9 @@ The next build asks for a read-only M1 check before ejection. When the two picke
 During Round E the manager correctly verified the two paths. Then Chrome switched spelling again on the very next file selection. We finished the supervised trial by navigating manually, restored the memories and checked them on the camera.
 
 The correction was to remember both verified directories during a connection. Each new file still needs an independent match. In a read-only trial, M2 and M4 started in lowercase private and came back through uppercase PRIVATE. Both passed on the first selection. We also rehearsed a duplicate folder appearing after approval. The test stopped before any stream opened.
+
+## 29 December 2026 · Turning a supervised test into a personal tool
+
+After four successful camera checks we compared the restored memories again. All four matched their originals. The reader had returned the same uppercase folder throughout this trial, so the alternate spelling still has less evidence.
+
+We gave the personal writer its own localhost address. That keeps its file permissions and backups separate from the everyday preview. It also means an existing library needs a deliberate export and import. In the new build we interrupted a generated four-slot save at M2, reopened the workspace, finished the remaining slots and restored the originals. That rehearsal leaves the physical card untouched.

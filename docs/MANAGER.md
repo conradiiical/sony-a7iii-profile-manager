@@ -2,12 +2,25 @@
 
 Run `node tools/build-manager.cjs` and `node tools/preview.cjs` from the repository root with Node 22 or later. Open http://127.0.0.1:47831/ in desktop Chrome. The manager opens the personal library with no selected card. SD card writes and direct camera control are disabled.
 
+## Personal SD writer
+
+Run `npm run personal` from this repository with Node 22+ and keep the process open. Visit http://127.0.0.1:47832/ in a regular Google Chrome 159.0.8154.113 tab on macOS 27.0.1. Look for **Personal · SD writer** and wait for **Offline ready**. Other versions, origins and installed app windows fail the write check. Requalify after updates. The server serves only six in-memory assets on loopback. Stopping it does not revoke permissions or clear the offline copy. Close the tab and remove Chrome permissions when finished.
+
+This address has a separate workspace. Export the workspace under Backups on port 47831 and import with Merge on 47832 if needed. File permissions and authority to restore do not transfer.
+
+1. Start with a disposable card. Close other editors, back up photos separately and use the same Mac reader throughout. Register all four memories in the α7 III. Select **PRIVATE** with view access only. Check all four slots.
+2. Open **Backups → Verify Mac folder**. Follow the M1 path check. When prompted, eject in Finder, wait for ejection to complete, then remove the card. Choose a dedicated local Mac backup folder with the card out. Wait for verification and reconnect the same card and PRIVATE folder. A changed folder spelling may require a parent check.
+3. Read the desired slot before editing. Save keeps the draft locally. Write opens review. Check the destinations, verified changes and manual omissions. Confirm the reader, select only the exact named files and check the final summary. **Cancel once before final approval** and verify the backup before relying on this build. Chrome may remember edit permissions.
+4. On the next review approve only the intended changes. Keep the card inserted through readback. On interruption, reconnect the same card and use Review recovery. Restore only from a verified paired snapshot. After success, eject safely and confirm recall in camera.
+
+The browser cannot exclude a last-instant external edit, power failure or identical-path media swap. Multi-slot writes can stop partway. See [test limits](WRITE-TESTS.md#round-f). To rehearse with generated files, stop the launcher and run `npm run test:personal` with Playwright and the qualified Chrome installed. The test uses a fresh browser context.
+
 ## Read a memory folder
 
 1. Choose **Select card**. Select **PRIVATE** on your SD card for narrower access. Chrome can read the entire folder you choose. You can also select the card (for example, Untitled) or any folder along `PRIVATE/SONY/SETTING/7M3N`. If Chrome blocks selection of the whole volume, open PRIVATE instead. Allow viewing only. Chrome may show `PRIVATE` as `private`. When starting from the card, the reader tries the lowercase spelling only if Chrome reports the uppercase entry missing. The Sony folders and filenames below it must match exactly. The bar shows the path from your selection and **Read only**. With a subfolder, the browser cannot verify the names above it. Check the volume yourself. A copied tree can also match.
 2. The manager opens only `CAMPRO01.DAT` through `CAMPRO04.DAT` at that location, without listing other contents. It checks each slot’s name, size, structure and checksums. A failed slot is unavailable. Successful slots can still be read. Cancelling or choosing the wrong folder leaves the prior source in place.
 3. In Memory Manager, use **Read** in M1 to load M1 into the working column. The app rechecks the file and its identity. If it changed, reconnect first. Only decoded settings enter the local draft. The app keeps file handles in memory for the session. The **Loaded** indicator reflects the last read, without watching for card changes.
-4. Disconnect with **×** or reload. This ends the session. Use Finder separately to eject the card. Physical writes and restores are unavailable.
+4. Disconnect with **×** or reload. This ends the session. Use Finder separately to eject the card. Physical writes and restores are unavailable in the standard build.
 
 ## Memory Manager
 

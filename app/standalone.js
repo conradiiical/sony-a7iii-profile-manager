@@ -1,5 +1,5 @@
 'use strict';
-// Private qualification only. This module has no server, device ID or grant store.
+// Scoped local builds only. This module has no server, device ID or grant store.
 // Only the user can identify the physical reader. A path cannot identify a volume.
 const {check,slots,path,filename,original,unpack,digest,compareFiles}=require('./media');
 const Card=require('./card'),Batch=require('./batch'),S=require('./storage'),L=require('./library');
@@ -7,8 +7,9 @@ const {resolveFour,verifiedState}=require('./write-checks');
 const {scopedPicker}=require('./qualified-picker');
 const {PathMismatch,repair,checkSample}=require('./private-path');
 const config=require('./qualification');
-const label='Disposable card trial';
-const blocked='Writing disabled. Use the approved local Chrome session on your Mac.';
+const personal=config.personal===true;
+const label=personal?'Personal · SD writer':'Disposable card trial';
+const blocked=personal?'Writing disabled. Use a Chrome '+config.chrome+' tab on macOS '+config.os+' at '+config.origin+'.':'Writing disabled. Use the approved local Chrome session on your Mac.';
 const guidance='Open Backups to verify a separate Mac folder. Reconnect PRIVATE on the same card afterward.';
 const permission='Remove this site’s folder edit access in Chrome. Reconnect PRIVATE with view access only.';
 const readOnly={mode:'read'};
@@ -20,7 +21,8 @@ async function environment(){
   const ua=await navigator.userAgentData.getHighEntropyValues(['platformVersion','fullVersionList']);
   check(!ua.mobile&&ua.platform==='macOS'&&ua.platformVersion===config.os&&
     ua.fullVersionList?.some(item=>item.brand==='Google Chrome'&&item.version===config.chrome),blocked);
-  check(Date.now()>=config.start&&Date.now()<config.end,'This qualification session expired. Keep your backups.');
+  if(personal)check(config.origin==='http://127.0.0.1:47832'&&config.mode==='browser',blocked);
+  else check(Date.now()>=config.start&&Date.now()<config.end,'This qualification session expired. Keep your backups.');
 }
 async function missing(root){
   // A lost grant, I/O error or wrong child name is insufficient. This child
@@ -173,7 +175,8 @@ async function open(root,store,ready,build,match){
   };
   session.owns=owns;
   if(initial)session.reader.pairId=id;
+  session.personal=personal;
   session.paired=!!initial;
   return session;
 }
-module.exports={label,open,environment,PathMismatch,repair};
+module.exports={personal,label,open,environment,PathMismatch,repair};

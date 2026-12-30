@@ -9,12 +9,15 @@ function build(extended=false,lab=extended,trial=false,round=false){
 }
 // A separate, time-limited, loopback-only test artifact. Never emitted by npm run build.
 build.qualification=function({port,mode='browser',start=Date.now(),end=start+4*3600000}){
-  if(!Number.isInteger(port)||port<1024||port>65535||port===47831||
+  if(!Number.isInteger(port)||port<1024||port>65535||port===47831||port===47832||
     !['browser','standalone'].includes(mode)||!Number.isSafeInteger(start)||!Number.isSafeInteger(end)||
     start>Date.now()||end<=start||end-start>8*3600000)throw Error('Invalid qualification scope');
   return assemble(false,false,false,true,{origin:'http://127.0.0.1:'+port,mode,start,end,
     chrome:'159.0.8154.113',os:'27.0.1'});
 };
+// Explicit local launcher only. Never emit these assets to dist.
+build.personal=()=>assemble(false,false,false,true,{origin:'http://127.0.0.1:47832',
+  mode:'browser',personal:true,chrome:'159.0.8154.113',os:'27.0.1'});
 function assemble(extended,lab,trial,round,native=null){
 if(typeof round!=='boolean'||(round&&(lab||trial)))throw Error('Invalid qualification build');
 if(typeof trial!=='boolean'||(trial&&lab))throw Error('Invalid trial build');
@@ -23,7 +26,7 @@ if(typeof lab!=='boolean'||typeof extended!=='boolean'||(extended&&!lab))throw E
 const files=['palette','columns','media','source','folder','settings','packages','workflow','compiler','library','storage','card',...(lab?['transaction']:[]),'art','main'];
 const sources={'../editor/web/a7iii/campro':read('editor/web/a7iii/campro.js'),'../docs/factory.json':'module.exports='+read('docs/factory.json')};
 for(const f of files)sources['./'+f]=read('app/'+f+'.js');
-// Only the time-limited candidate binds native file pickers. No runtime switch.
+// Only a scoped native build binds native file pickers. No runtime switch.
 if(round||trial){
   if(round){
     sources['./batch']=read('app/batch.js');

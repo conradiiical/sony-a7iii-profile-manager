@@ -3,7 +3,7 @@
 const M=require('./media'),C=require('./settings');
 const {check,slots}=M;
 function workflow(session,w,db,folder,{step,dialog,report,box,checked,detail,esc,warn,table,row,disconnect}){
-  const reader=session.requiresReader?box('reader',1,'I’m using the same disposable SD card in my Mac’s card reader.'):'';
+  const reader=session.requiresReader?box('reader',1,'I’m using the same '+(session.personal?'':'disposable ')+'SD card in my Mac’s card reader.'):'';
   const names=ns=>ns.map(n=>'M'+n).join(', ');
   const selected=name=>checked(name).map(Number);
   const note=id=>'<p>Verified M1–M4 backup · '+esc(new Date(w.backups.find(b=>b.id===id).date).toLocaleString())+

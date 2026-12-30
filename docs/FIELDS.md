@@ -1,5 +1,7 @@
 # A7 III CAMPRO field notes
 
+[Round F](WRITE-TESTS.md#round-f) repeated the focus-mode change and restore across M1–M4. Personal mode uses the same verified field list. No inferred values gained write access.
+
 [Round E](WRITE-TESTS.md#round-e) repeated the focus-only test and confirmed the restored memories survived camera recall. The alternate folder paths affect file selection only. All field mappings and confidence grades are unchanged.
 
 [Round D](WRITE-TESTS.md#round-d) exercised the existing focus mode field at offset 722 (0x02D2). M1–M3 switched from AF-C to AF-S and M4 switched from AF-S to AF-C before exact restoration. Folder spelling is a browser path issue and changes no field mappings.

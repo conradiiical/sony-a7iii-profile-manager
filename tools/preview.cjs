@@ -5,12 +5,12 @@ const types={'index.html':'text/html','app.js':'text/javascript','sw.js':'text/j
 function preview(port=0,requests=[],fail=new Set(),testAssets={}){
   const server=http.createServer((req,res)=>{
     const k=req.url==='/'?'index.html':req.url.slice(1);
-    requests.push(req.url);
-    if(req.headers.host!=='127.0.0.1:'+server.address().port||req.method!=='GET'||!Object.hasOwn(types,k)||fail.has(k)){
+    requests?.push(req.url);
+    if(req.headers.host!=='127.0.0.1:'+server.address().port||req.method!=='GET'||!Object.hasOwn(types,k)||(!requests&&!Object.hasOwn(testAssets,k))||fail.has(k)){
       res.writeHead(404);res.end();return;
     }
     res.writeHead(200,{'Content-Type':types[k]+'; charset=utf-8','Cache-Control':'no-store',
-      'X-Content-Type-Options':'nosniff','X-Frame-Options':'DENY','Referrer-Policy':'no-referrer'});
+      'X-Content-Type-Options':'nosniff','Cross-Origin-Resource-Policy':'same-origin','X-Frame-Options':'DENY','Referrer-Policy':'no-referrer'});
     res.end(testAssets[k]??fs.readFileSync(path.join(__dirname,'../dist',k)));
   });
   return new Promise(resolve=>server.listen(port,'127.0.0.1',()=>resolve(server)));
