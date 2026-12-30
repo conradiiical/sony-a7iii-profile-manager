@@ -385,8 +385,20 @@ function fixtures({names,path,before,personal}){
       const second=await marker('Card B');assert.notEqual(second,first);
       assert.notEqual(await p.inputValue('#cell1-gm1'),'2');
       await p.selectOption('#cell1-gm1','1');
+      const previousPicks=await p.evaluate(()=>sessionStorage.picks),previousGrants=await requests();
+      const switchCard=async name=>{
+        await p.locator('.cardMenu').click();
+        await p.locator('#cardChoices').getByRole('button',{name,exact:true}).click();
+        await p.locator('.cardMenu').filter({hasText:name}).waitFor();
+      };
+      await switchCard('Family');assert.equal(await p.inputValue('#cell1-gm1'),'2');
+      await switchCard('Sports');assert.equal(await p.inputValue('#cell1-gm1'),'1');
+      assert.equal(await p.evaluate(()=>sessionStorage.picks),previousPicks);
+      assert.deepEqual(await requests(),previousGrants);
       await act('page:backups');
       assert.equal(await p.locator('[data-a^="cardRestore:"]').count(),1);
+      assert.equal(await p.locator('.cardShelf').count(),0);
+      await act('sd:manage');await expect('Advanced card manager');
       await capture('my-cards');
       await p.locator('[data-a^="sd:edit:"]').last().click();
       await p.fill('#cardName','Outdoors');await step('Save');
@@ -399,7 +411,7 @@ function fixtures({names,path,before,personal}){
       await p.evaluate(()=>sessionStorage.volume='Untitled');await act('pickSource');
       await p.locator('.cardMenu').filter({hasText:'Family'}).waitFor();
       await act('page:home');assert.equal(await p.inputValue('#cell1-gm1'),'2');
-      await act('sd:manage');await p.locator('dialog [data-a^="sd:offline:"]').click();
+      await act('page:backups');await act('sd:manage');await p.locator('dialog [data-a^="sd:offline:"]').click();
       await step('Edit offline');await p.locator('.cardMenu').filter({hasText:'Outdoors · Offline'}).waitFor();
       assert.equal(await p.inputValue('#cell1-gm1'),'1');
       assert.equal(await p.locator('.location').count(),0);
@@ -424,10 +436,10 @@ function fixtures({names,path,before,personal}){
       assert.equal(await p.locator('.cardMenu').textContent(),'My cards ▾');
       await act('pickSource');await expect('Review card identity');await step('Same card');
       await p.locator('.cardMenu').filter({hasText:'Family'}).waitFor();
-      await act('sd:manage');await p.locator('dialog [data-a^="sd:forget:"]').first().click();
+      await act('page:backups');await act('sd:manage');await p.locator('dialog [data-a^="sd:forget:"]').first().click();
       await step('Forget locally');await p.locator('.location').waitFor({state:'hidden'});
       await p.evaluate(()=>{delete localStorage.editUntitled;window.requests=[]});
-      await connect();await act('sd:remember');await p.fill('#cardName','Relinked');await step('Link card');
+      await act('page:home');await connect();await act('sd:remember');await p.fill('#cardName','Relinked');await step('Link card');
       await p.locator('.cardMenu').filter({hasText:'Relinked'}).waitFor();
       assert.equal(await marker('Untitled'),first);
       await status('Connected · Read only');assert.deepEqual(await requests(),[]);

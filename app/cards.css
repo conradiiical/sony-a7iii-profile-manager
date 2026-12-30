@@ -20,3 +20,11 @@
 @media(min-width:881px){
  .sourceBar .readOnly{min-width:15.5em}
 }
+.sourceBar .pickSource.mountCard{padding:0;min-width:36px;font-size:1.35rem;line-height:1}
+.cardMenu strong,.cardChoices strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.cardMenu .cardDot,.cardChoices .cardDot{margin:0}
+.profileActions.cardChoices{width:min(256px,calc(100vw - 16px));max-height:min(420px,calc(100dvh - var(--menu-top) - 8px))}
+.cardChoices .activeCard{display:flex;align-items:center;gap:8px;font-size:.9rem;color:var(--white);min-height:36px}
+.cardChoices .activeCard span{margin-left:auto;color:#93ddbf;font-size:.78rem}
+.cardChoices .addCard span{font-size:1.2rem;line-height:1}
+.cardChoices button:hover:not(:disabled){background:#353b46}

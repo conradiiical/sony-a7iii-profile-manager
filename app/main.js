@@ -90,20 +90,12 @@ async function firstSave(name){
 function guides(){
   if(extended||demo||unsaved||w.recovery||w.cardOperation)return '';
   const strip=(body,actions)=>'<section class="quickGuide"><div>'+body+'</div><div class="tools">'+actions+'</div></section>';
-  let card='';
-  /* @directory */
-  if(page==='home'){
-    const c=require('./registry').active(w);
-    if(c)card=strip('<strong>Editing '+esc(c.name)+'</strong>',btn('sd:loose','Open unassigned drafts'));
-    else if(w.cards?.items?.length)card=strip('Editing unassigned drafts',btn('sd:manage','My cards'));
-  }
-  /* @endDirectory */
   const intro=page==='home'&&(replay||(!source&&!tips.welcome&&G.empty(w)))?
     strip('<strong>Make your first profile</strong><small>Try a look in M1. You can edit all four slots without a card.</small>',
       btn('beginProfile','New profile','primary')+btn('beginRead','Read from card')+btn('import','Restore a backup')+btn('dismissGuide','Dismiss','quiet')):'';
   const protect=offer&&!intro?strip('<strong>'+esc(offer)+' saved in this browser</strong><small>Clearing site data can remove your work. Keep a backup on your Mac.</small>',
     btn('downloadBackup','Download a backup','primary')+btn('later','Later')):'';
-  return intro+protect+card+(page==='home'?result:'');
+  return intro+protect+(page==='home'?result:'');
 }
 // Keep each progress label legible without holding up controls, writes or errors.
 function progress(){
@@ -270,8 +262,9 @@ function sourceBar(){
   let empty='No card selected',disconnect='Disconnect card';
   /* @directory */empty='No card connected';/* @endDirectory */
   /* @lab */ empty='Simulated SD card';disconnect='Disconnect folder and return to simulation'; /* @end */
-  return '<div class="sourceBar">'+btn('pickSource',icon('sd')+/* @native */(destination.onePicker?'Connect SD card':'Select card')/* @elseNative */'Select card'/* @endNative */,'pickSource',!!w.recovery,/* @native */destination.onePicker?'Connect SD card with view access':/* @endNative */'Select card or memory folder · Choose PRIVATE for narrower read access')+
-    /* @directory */cardTools().toolbar()+/* @endDirectory */(source?'<span class="location" title="'+path+'">'+path+'</span><span class="readOnly" role="status"></span>'+
+  let controls=btn('pickSource',icon('sd')+'Select card','pickSource',!!w.recovery,'Select card or memory folder · Choose PRIVATE for narrower read access');
+  /* @directory */controls=cardTools().toolbar()+btn('pickSource','+','pickSource mountCard',!!w.recovery,'Connect SD card');/* @endDirectory */
+  return '<div class="sourceBar">'+controls+(source?'<span class="location" title="'+path+'">'+path+'</span><span class="readOnly" role="status"></span>'+
       btn('dropSource','×','quiet',false,disconnect):'<span class="simStatus" role="status">'+empty+'</span>')+'</div>';
 }
 /* @native */
@@ -311,7 +304,7 @@ async function pickSource(request,/* @native */matched=request?.root?request:nul
     if((request.group??null)!==(w.cards?.active??null)){
       const group=w.cards?.items.find(c=>c.id===w.cards.active)?.name||'Unassigned drafts';
       return dialog('Read M'+target+' into '+esc(group)+'?',
-        '<p>You switched draft groups. Your earlier drafts are still available in My cards.</p>',
+        '<p>You switched draft groups. Find your earlier drafts in Backups → Advanced card manager.</p>',
         'Continue',()=>{close();return transferColumn(target,false)});
     }
     return transferColumn(target,false);
@@ -324,7 +317,10 @@ async function pickSource(request,/* @native */matched=request?.root?request:nul
     const dir=matched?.root||await window.showDirectoryPicker(destination.onePicker?
       {mode:'read',id:'a7iii-card'}:{mode:'read',id:'sony-private'});
     if(target&&request.version!==w.version)return;
-    /* @directory */source=null;draw();/* @integrated */if(await setupTools().connect(dir,matched?.remembered))return;/* @endIntegrated *//* @endDirectory */const session=destination.onePicker||['PRIVATE','private'].includes(dir.name)?
+    /* @directory */require('./card-ui').park(sessions.get(source));
+    source=null;draw();
+    /* @integrated */if(await setupTools().connect(dir,matched?.remembered))return;/* @endIntegrated */
+    /* @endDirectory */const session=destination.onePicker||['PRIVATE','private'].includes(dir.name)?
       await destination.open(dir,db,()=>offline&&!updateReady,buildID,matched):null;
     const selected=session?session.reader:await Source.connect(dir);
     if(session)sessions.set(selected,session);
@@ -1456,7 +1452,7 @@ function help(){
       '<p>Basic shows only settings you can change in each memory. Blank cells keep the columns aligned. Choose Advanced in a section to see stored values. A blue + marks a setting that only appears in Advanced. A + in one memory applies to that column. Choose Edit inactive settings to adjust stored alternatives. All basic and All advanced switch all sections together.</p>'+
       '<p>The app keeps your working changes locally as you edit. Save updates the local library. Rename changes the name across all versions and slots without saving edits. Create a copy saves a named profile and its current edits under a new name in the same column. Archive hides a saved shooting profile from new assignments. Existing columns keep their settings. Choose Archived in Memory Manager to restore it. Saving checks the Sony file structure in memory and verifies the saved record against local storage. The final slot is checked again at write time. These checks do not test camera recall. Other columns keep their own settings until you select the saved profile again. Undo can recover a replaced draft.</p>')+
     panel('Choose a look','<p>Each Picture Profiles tab has its own color and ten looks. Use + for factory values or Create a copy for an independent tab. Copy parameters under a PP, then paste into one or more columns on any tab. A check mark confirms each paste. Copy another look at any time or choose Clear copy. Archive hides a tab from the editor and new assignments. Open Archived to restore it, including draft edits. Drafts stay with each tab. Choose Save, then pick it in Memory Manager and choose an active look, or Off. Package changes preserve the active number, exposure and white balance. Existing profiles keep their saved looks until you select a package again.</p>')+
-    /* @native */(destination.onePicker?panel('Connect SD card','<p>Choose the top level of your card for registration'+
+    /* @native */(destination.onePicker?panel('Connect SD card','<p>Use + next to My cards to connect a card. Open My cards to switch between connected cards. Backups → Advanced card manager has offline profiles, names, colors and backup history.</p><p>Choose the top level of your card for registration'+
       /* @integrated */' and to set up missing memories on a camera-formatted card'+/* @endIntegrated */
       '. Connecting asks for view access. If Chrome already allows edits, the header shows Editing allowed. When you confirm a card change, Chrome may ask for edit access to your entire selection. Select 7M3N to limit access to existing memories. Disconnecting doesn’t revoke Chrome permissions. For first-time backup setup, choose the whole card, then a folder on your Mac. Leave the card inserted. Use Read to load a slot and Write to review changes. Remember this card adds an ID file after confirmation. Verify recall after safe ejection.</p>'):/* @endNative */panel('Select a source','<p>Choose Select card. Open PRIVATE for narrower access, or select the card itself, SONY, SETTING or 7M3N. Chrome can read the whole folder you select. The manager follows only the remaining memory path and opens CAMPRO01–04.DAT. It never searches photo folders. Use Read in a column to load it into this local workspace. The folder stays connected across pages until you disconnect or reload. Review compares a draft with its original and lists manual steps. Backups can capture all four originals without editing the card. /* @native */For writing, select PRIVATE, then choose Verify Mac folder under Backups. Reconnect PRIVATE and select the named files when asked. Check the results in camera after safe ejection./* @elseNative */Physical writes are disabled./* @endNative */</p>')/* @native */)/* @endNative */+
 /* @lab */
@@ -1839,10 +1835,10 @@ function backups(){
   /* @lab */ return labBackups(); /* @end */
   const originals=w.backups.filter(b=>Object.hasOwn(w.originals||{},b.id)).reverse();
   const ready=canReview();
-  return heading('Backups','Your library and the original files from the selected memory folder.',
-    '')+
+  return heading('Backups','Your library and the original files from the selected memory folder.'
+    /* @directory */,btn('sd:manage','Advanced card manager')/* @endDirectory */)+
     panel('Your library','<p>Download a copy before clearing site data or moving to another computer. Restore it before linking a new folder.</p>'+btn('export','Download a backup')+btn('import','Restore a backup'))+
-    /* @directory */cardTools().panel()+/* @endDirectory */folderPanel()+
+    folderPanel()+
     /* @integrated */detail('Setup snapshots · Included in workspace exports',each(w.backups.filter(b=>w.setupReceipts?.[b.id]).reverse(),b=>'<p>'+esc(time(b.date))+' · '+esc(b.label)+'</p>')||'No setup snapshots yet.')+
     /* @endIntegrated */'<section class="panel"><div class="bar"><h2>Camera originals · '+originals.length+'</h2><div class="tools">'+
     btn('cardBackup','Back up M1–M4','',!ready)+btn('exportOriginals','Export originals','',!originals.length)+'</div></div>'+
@@ -2007,7 +2003,7 @@ async function previewImport(bundle){
         each(slots,n=>'<p>M'+n+' · '+esc(out.drafts[n]?L.baseRevision(out,out.drafts[n]).name:'Unassigned')+'</p>'),
         replace?'Back up and replace':'Merge locally',async()=>{
           if(replace)out.safety.push(await S.safeguard(db,w));
-          /* @directory */check(!w.cardOperation,'Resolve the interrupted operation before importing.');source=null;/* @endDirectory */await db.commit(out);w=out;ppClip=null;live=false;page='home';close();replay=false;offer='';await remember({welcome:'started'});draw();toast('Local import complete');
+          /* @directory */check(!w.cardOperation,'Resolve the interrupted operation before importing.');source=null;require('./card-ui').clear();/* @endDirectory */await db.commit(out);w=out;ppClip=null;live=false;page='home';close();replay=false;offer='';await remember({welcome:'started'});draw();toast('Local import complete');
         });
     });
 }
@@ -2283,7 +2279,7 @@ async function handleClick(action){
           if(session){session.paired=false;delete session.reader.pairId}/* @endDirectory */
           close();draw();
         });
-    /* @directory *//* @integrated */case 'look':return setupTools().looks(n,more);/* @endIntegrated */case 'sd':return cardTools().handle(arg,more);/* @endDirectory */case 'pickSource':return pickSource();
+    /* @directory *//* @integrated */case 'look':return setupTools().looks(n,more);/* @endIntegrated */case 'mountCard':return pickSource();case 'sd':return cardTools().handle(arg,more);/* @endDirectory */case 'pickSource':return pickSource();
     case 'dropSource':result='';source=null;live=false;break;
     case 'packageTab':return openTab(arg);
     case 'packageTint':await openTab(arg);return openPalette('package');
@@ -2570,11 +2566,14 @@ app.addEventListener('change',e=>{
 });
 function placeProfileMenu(menu){
   const trigger=menu.previousElementSibling.getBoundingClientRect();
-  menu.style.right=Math.max(8,Math.min(innerWidth-trigger.right,innerWidth-206))+'px';
+  const width=parseFloat(getComputedStyle(menu).width)||198;
+  menu.style.right=Math.max(8,Math.min(innerWidth-trigger.right,innerWidth-width-8))+'px';
   menu.style.setProperty('--menu-top',trigger.bottom+6+'px');
 }
 app.addEventListener('beforetoggle',e=>{
-  if(e.newState==='open'&&e.target.matches('.profileActions'))placeProfileMenu(e.target);
+  if(e.newState!=='open'||!e.target.matches('.profileActions'))return;
+  placeProfileMenu(e.target);
+  /* @directory */if(e.target.id==='cardChoices')e.target.textContent='Checking cards…';/* @endDirectory */
 },true);
 function followProfileMenu(){
   const menu=$('.profileActions:popover-open');
@@ -2583,8 +2582,9 @@ function followProfileMenu(){
 window.addEventListener('resize',followProfileMenu);
 document.addEventListener('scroll',followProfileMenu,true);
 app.addEventListener('toggle',e=>{
-  if(e.newState==='open'&&e.target.matches('.profileActions:popover-open'))
-    e.target.querySelector('button').focus({preventScroll:true});
+  if(e.newState!=='open'||!e.target.matches('.profileActions:popover-open'))return;
+  /* @directory */if(e.target.id==='cardChoices')return enqueue(()=>cardTools().quick(e.target));/* @endDirectory */
+  e.target.querySelector('button:enabled')?.focus({preventScroll:true});
 },true);
 document.addEventListener('keydown',e=>{
   const actions=e.target.closest('.profileActions');
@@ -2592,7 +2592,7 @@ document.addEventListener('keydown',e=>{
     e.preventDefault();
     const items=[...actions.querySelectorAll('button:enabled')],i=items.indexOf(e.target);
     const next=e.key==='Home'?0:e.key==='End'?items.length-1:(i+(e.key==='ArrowUp'?-1:1)+items.length)%items.length;
-    return items[next].focus();
+    return items[next]?.focus();
   }
   if(e.key==='Enter'&&modal.open&&['copyName','renameProfileName','renamePackageName'].includes(e.target.id)){
     e.preventDefault();return enqueue(()=>handleClick('confirm'));

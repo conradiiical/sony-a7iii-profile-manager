@@ -34,7 +34,7 @@ function tools({w,db,folder,source,step,needsBackup,dialog,close,btn,table,row,d
     const root=base.root,known=R.find(w,base.marker),active=R.active(w);
     const missing=names(base.missing);
     const message='<p><strong>'+esc(root.name)+'</strong> · '+(known?esc(known.name)+' · Check for a copied ID.':
-      base.marker?'Unrecognized ID. Link it only after checking the physical card.':'No ID. A formatted card starts fresh. Previous cards stay in My cards.')+'</p>'+
+      base.marker?'Unrecognized ID. Link it only after checking the physical card.':'No ID. A formatted card starts fresh. Find earlier cards in Backups → Advanced card manager.')+'</p>'+
       table(['Memory','Action','Current or default source'],slots.map(n=>{
         const d=w.drafts[n];
         return row(['M'+n,base.files[n]?'Keep unchanged':'Create',base.files[n]?summary(base.files[n],n):

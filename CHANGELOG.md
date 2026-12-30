@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Use **My cards** to switch among connected card profiles and **+** to connect another card. Open **Backups → Advanced card manager** for offline editing, card names and colors, disconnecting, history and forgetting cards.
+
 - Move draft and backup status to the bottom of the sidebar and remove the personal writer label from the top bar. Show save and backup progress immediately for at least half a second, with errors taking priority.
 
 - Move notifications to the bottom of the window and add a dismiss button. Keep card controls steady during draft saves, backups and permission changes.

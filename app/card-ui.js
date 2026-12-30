@@ -2,6 +2,14 @@
 const R=require('./registry'),Card=require('./card'),Palette=require('./palette');
 const {check,slots,unpack}=require('./media'),{decoded}=require('./settings');
 const {copy,now}=require('./library'),A=require('./columns');
+// Only keep registered card locations the user opened in this tab. Never reuse
+// a prepared review, a write session or an unregistered card as a shortcut.
+const available=new Map();
+function park(session){
+  const id=session?.reader.cardId;
+  if(id&&session.whole&&session.cardId===id)available.set(id,session.reopen);
+}
+function clear(){available.clear()}
 function tools({w,session,esc,btn,dialog,close,time,change,paint,attach,afterConnect,needsBackup,disconnect,notice,home,value,modal,step,folder,store,redraw}){
   const current=R.active(w),locked=!!(w.cardOperation||w.recovery);
   const connected=c=>c&&session?.reader.cardId===c.id;
@@ -13,7 +21,60 @@ function tools({w,session,esc,btn,dialog,close,time,change,paint,attach,afterCon
   const rememberBtn=()=>btn('sd:remember',session.marker?'Link this card':'Remember this card','primary');
   function toolbar(){
     const c=named||(!session&&current);
-    return btn('sd:manage',(c?title(c)+(named?'':' · Offline'):'My cards')+' ▾','cardMenu',false,'Manage SD cards');
+    const label=c?title(c)+(named?'':' · Offline'):'My cards';
+    return '<button type="button" class="cardMenu" aria-label="My cards'+(c?' · '+esc(c.name):'')+'" popovertarget="cardChoices" title="My cards">'+label+' ▾</button>'+
+      '<div id="cardChoices" class="profileActions cardChoices" popover="auto" role="group" aria-label="My cards"></div>';
+  }
+  async function reopen(id){
+    const open=available.get(id);
+    check(open&&R.find(w,id),'Connect this card again with +.');
+    const next=await open();
+    check(next.cardId===id&&next.whole,'Card changed. Connect it again with +.');
+    await next.verifyRoot();
+    if(folder?.state.link)check(!await next.reader.overlaps(folder.state.link.dir),'Disconnect the overlapping backup folder first.');
+    return next;
+  }
+  async function checkCards(){
+    if(locked)return;
+    await Promise.all([...available.keys()].map(async id=>{
+      try{
+        if(named?.id===id){available.delete(id);return}
+        const next=await reopen(id);
+        await Card.inspect(next.reader);
+      }catch{available.delete(id)}
+    }));
+  }
+  async function quick(menu){
+    const trigger=menu.previousElementSibling;
+    await checkCards();
+    if(session&&!locked){
+      const previous=session.canEdit;
+      try{
+        await session.refreshAccess();
+        if(previous!==session.canEdit)redraw();
+        await session.verifyRoot();
+        if(named)await Card.inspect(session.reader);
+      }catch{
+        disconnect();notice('Card disconnected. Your drafts are safe.');
+        return;
+      }
+    }
+    if(!menu.matches(':popover-open'))return;
+    const active=session?'<div class="activeCard">'+(named?title(named):esc(session.reader.location.split('/')[0]))+'<span>Active</span></div>':'';
+    const choices=locked?'':R.list(w).filter(c=>available.has(c.id)).map(c=>btn('sd:switch:'+c.id,title(c))).join('');
+    menu.innerHTML=(active+choices||'<div>No connected cards</div>')+
+      btn('mountCard','<span aria-hidden="true">+</span> Connect SD card','addCard',!!w.recovery);
+    paint(menu);
+    if(document.activeElement===trigger)menu.querySelector('button:enabled')?.focus({preventScroll:true});
+  }
+  async function switchCard(id){
+    let next;
+    try{next=await reopen(id);await Card.inspect(next.reader)}
+    catch{
+      available.delete(id);
+      return notice('This card is unavailable or has changed. Use + to reconnect it.');
+    }
+    await connect(next);
   }
   function prompt(){
     if(!session||locked)return '';
@@ -27,8 +88,9 @@ function tools({w,session,esc,btn,dialog,close,time,change,paint,attach,afterCon
       '<p>Reading and backups only need view access. Choose the whole card for registration or 7M3N for just the memories.</p>'+
       (session?'<div class="bar cardLine"><span>'+esc(session.reader.location)+' · '+(named?'Connected':'Use once')+'</span>'+btn('dropSource','Disconnect card')+'</div>':'')+
       R.list(w).map(c=>'<div class="bar cardLine"><div>'+title(c)+
-        '<small>α7 III · '+(R.list(w).some(x=>x!==c&&x.name===c.name)?esc(c.id.slice(0,8))+' · ':'')+(connected(c)?'Connected':current===c?'Editing offline':'Offline')+' · '+esc(time(c.seen))+'</small></div>'+
+        '<small>α7 III · '+(R.list(w).some(x=>x!==c&&x.name===c.name)?esc(c.id.slice(0,8))+' · ':'')+(connected(c)?'Connected':!locked&&available.has(c.id)?'Available':current===c?'Editing offline':'Offline')+' · '+esc(time(c.seen))+'</small></div>'+
         '<div class="tools">'+btn('sd:history:'+c.id,'Backups ('+c.history.length+')')+
+        (available.has(c.id)&&!locked?btn('sd:disconnect:'+c.id,'Disconnect'):'')+
         (current!==c?btn('sd:offline:'+c.id,'Edit offline','',locked):'')+
         btn('sd:edit:'+c.id,'Name & color','',locked)+btn('sd:forget:'+c.id,'Forget','quiet',locked)+'</div></div>').join('')+
       (!R.list(w).length?'<p>Remember a card after verifying your Mac backup folder. Nicknames and colors stay in your workspace.</p>':'')+
@@ -93,12 +155,14 @@ function tools({w,session,esc,btn,dialog,close,time,change,paint,attach,afterCon
     const accept=async(read=false)=>{
       await next.verifyRoot();
       await Card.current(w,store,next.reader,files);
+      if(session&&session!==next){park(session);disconnect()}
       await change(null,x=>{
         R.switchTo(x,id);
         const card=R.active(x);
         card.seen=now();card.hashes=hashes;
         if(read)for(const n of changed)x.drafts[n]=A.read(x,decoded(unpack(files[n]),n).s);
       });
+      available.delete(id);
       next.reader.cardId=id;attach(next);
       if(!remembered)try{await next.rememberLocation(folder)}
       catch{notice('Connect this card manually on the next visit.')}
@@ -114,13 +178,15 @@ function tools({w,session,esc,btn,dialog,close,time,change,paint,attach,afterCon
       '<p>This replaces the listed local drafts with camera settings.</p>','Read changes',()=>step(()=>accept(true)));
     modal.querySelector('#asCopy').onclick=()=>step(async()=>{
       const temp=await next.asCopy();
+      if(session){park(session);disconnect()}
+      available.delete(id);
       if(current)await change(null,x=>R.switchTo(x,null));
       close();attach(temp);await afterConnect?.();
     });
   }
-  function handle(action,id){
+  async function handle(action,id){
     const c=R.find(w,id);
-    if(action==='manage'){dialog('Manage cards',panel());paint(modal);return}
+    if(action==='manage'){await checkCards();dialog('Advanced card manager',panel());paint(modal);return}
     if(action==='history'){
       dialog('Backups · '+esc(c.name),'<p>Only verified local captures from this card can be restored. Imported history is for reference.</p>'+
         c.history.slice().reverse().map(key=>{
@@ -131,22 +197,25 @@ function tools({w,session,esc,btn,dialog,close,time,change,paint,attach,afterCon
       return;
     }
     check(!locked,'Finish recovery first.');
+    if(action==='switch')return switchCard(id);
+    if(action==='disconnect'){available.delete(id);return handle('manage')}
     if(action==='once'){check(session);session.once=true;redraw();return}
     if(action==='remember'){check(remember);return form(null)}
     if(action==='edit'&&c)return form(c);
     if(action==='forget'&&c)return dialog('Forget '+esc(c.name)+'?',
       '<p>Remove its name, color and local drafts. The card ID file, library and archived backups stay intact.</p>','Forget locally',async()=>{
+        available.delete(id);
         if(connected(c))disconnect();
         await change(null,x=>R.forget(x,id));
       });
     if(action==='offline'||action==='loose'){
       const switchNow=async()=>{
-        disconnect();await change(null,x=>R.switchTo(x,c?.id||null));home();
+        available.delete(id);disconnect();await change(null,x=>R.switchTo(x,c?.id||null));home();
       };
       if(session)return dialog('Disconnect the current card?','<p>Switching keeps your drafts and starts a new undo history. Offline edits stay on this Mac.</p>','Edit offline',switchNow);
       return switchNow();
     }
   }
-  return {toolbar,panel,prompt,connect,handle};
+  return {toolbar,quick,prompt,connect,handle};
 }
-module.exports={tools};
+module.exports={tools,park,clear};
