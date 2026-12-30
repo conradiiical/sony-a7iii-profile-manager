@@ -536,8 +536,10 @@ function chooseColor(target,value){
   return change(null,x=>A.setColor(x,+target,value));
 }
 function colorSelect(id,choices,current,attrs){
+  const dot=tint=>'<i aria-hidden="true"'+(tint?' data-swatch="'+esc(tint)+'"':'')+'></i>';
+  const chips=tint=>Array.isArray(tint)?'<span class="slotColors" aria-hidden="true">'+each(tint,dot)+'</span>':tint?dot(tint):'';
   return `<select class="colorSelect" id="${id}" ${attrs}><button type="button"><selectedcontent></selectedcontent></button>`+
-    each(choices,([key,name,tint,tag])=>`<option value="${esc(key)}" ${key===current?'selected':''} ${!key?'disabled':''}>${tint?'<i aria-hidden="true" data-swatch="'+esc(tint)+'"></i>':''}<span>${esc(name)}</span>${tag?'<small>'+esc(tag)+'</small>':''}</option>`)+'</select>';
+    each(choices,([key,name,tint,tag])=>`<option value="${esc(key)}" ${key===current?'selected':''} ${!key?'disabled':''}>${chips(tint)}<span>${esc(name)}</span>${tag?'<small>'+esc(tag)+'</small>':''}</option>`)+'</select>';
 }
 function packageSelect(ctx,p){
   if(!extended){
@@ -830,15 +832,17 @@ function memoryControls(states,filled,view){
   let writable=false;
   /* @directory */writable=!!(sessions.get(source)?.paired&&sessions.get(source).onePicker&&canReview());/* @endDirectory */
   const sets=w.sets.slice().sort((a,b)=>a.name.localeCompare(b.name,undefined,{numeric:true,sensitivity:'base'}));
-  const choices=[['','Memory package',true],['new','＋ New package…',invalid],
-    ...sets.map(t=>[t.id,t.name+(Object.keys(t.drafts).length<4?' · '+Object.keys(t.drafts).length+'/4':'')+(t.draft?' · Draft':'')])];
+  const choices=[['','Memory package'],['new','＋ New package…'],
+    ...(filled.length&&!invalid?[['saveAs','Save current as…']]:[]),
+    ...sets.map(t=>[t.id,t.name+(Object.keys(t.drafts).length<4?' · '+Object.keys(t.drafts).length+'/4':'')+(t.draft?' · Draft':''),
+      slots.map(n=>t.drafts[n]?A.color(w,t.drafts[n],n):null)])];
   const button=(action,text,done,match,disabled,hint,style='')=>
     btn(action,match?icon('check')+done:text,style+(match?' synced':''),locked||!!match||disabled,hint);
   const why=!complete?'Assign all four memories first':invalid?'Resolve the highlighted settings first':
     !writable?'Connect a writable card and set up backups':'Write changed slots to the card';
   return '<div class="setStripe" aria-hidden="true">'+each(slots,n=>'<i data-swatch="'+A.color(w,w.drafts[n],n)+'"></i>')+'</div>'+
     '<div class="setHeading"><h1>Memory Manager</h1><span>M1–M4</span></div>'+
-    '<div class="setPicker">'+icon('stack')+select('memorySet',choices,active?.id||'',
+    '<div class="setPicker">'+icon('stack')+colorSelect('memorySet',choices,active?.id||'',
       'aria-label="Memory package" title="'+esc(active?setName(active):'Choose a memory package')+'" '+(locked?'disabled':''))+'</div>'+
     '<div class="cardActions setActions">'+
     button('storeMemories','Save','Saved',saved,!filled.length||invalid,saved?'Memory package saved':'Save assigned slots as a memory package','saveColumn')+
@@ -1516,7 +1520,7 @@ function help(){
     panel('Create a profile','<p>Choose a saved shooting profile or click New profile in an empty column. For a named profile, open the three-line menu next to the color to start a new profile, rename, copy, archive or restore. Column actions stay at the top as you scroll. New profiles start in aperture priority with JPEG and the factory looks switched off. Click the color circle on a profile or package to choose one of 12 colors or 12 gradients. A check marks your selection. Dots mark colors already in use. Colors are saved locally and travel with your workspace export.</p>'+
       '<p>Basic shows only settings you can change in each memory. Blank cells keep the columns aligned. Choose Advanced in a section to see stored values. A blue + marks a setting that only appears in Advanced. A + in one memory applies to that column. Choose Edit inactive settings to adjust stored alternatives. All basic and All advanced switch all sections together.</p>'+
       '<p>The app keeps your working changes locally as you edit. Save updates the local library. Rename changes the name across all versions and slots without saving edits. Create a copy saves a named profile and its current edits under a new name in the same column. Archive hides a saved shooting profile from new assignments. Existing columns keep their settings. Choose Archived in Memory Manager to restore it. Saving checks the Sony file structure in memory and verifies the saved record against local storage. The final slot is checked again at write time. These checks do not test camera recall. Other columns keep their own settings until you select the saved profile again. Undo can recover a replaced draft.</p>')+
-    panel('Memory packages','<p>Save in the top left keeps the assigned columns together. Choose New package to save another arrangement under a different name. Choosing a package only changes your local drafts.</p>'+
+    panel('Memory packages','<p>Save in the top left keeps the assigned columns together. New package starts four fresh profiles. Save current as creates a named copy of the displayed slots. Choosing a package only changes your local drafts.</p>'+
       '<p>Read all checks all four memories before loading them. Basic and Advanced apply to every section.</p>'+
       /* @directory */'<p>Write all needs four assigned profiles. Check the card name and changed slots before confirming. Matching slots stay untouched.</p>'+/* @endDirectory */'')+
     panel('Choose a look','<p>Each Picture Profiles tab has its own color and ten looks. Use + for factory values or Create a copy for an independent tab. Copy parameters under a PP, then paste into one or more columns on any tab. A check mark confirms each paste. Copy another look at any time or choose Clear copy. Archive hides a tab from the editor and new assignments. Open Archived to restore it, including draft edits. Drafts stay with each tab. Choose Save, then pick it in Memory Manager and choose an active look, or Off. Package changes preserve the active number, exposure and white balance. Existing profiles keep their saved looks until you select a package again.</p>')+
@@ -1660,17 +1664,18 @@ function setSummary(d){
        [d.bundle?'Slot package':'',edited?'Edited banks':'',Object.keys(d.over).length?Object.keys(d.over).length+' overrides':'',d.exception?'JPEG only':''].filter(Boolean).join(' · ')+'</small>':'');
 }
 // The compact editor shares named sets, version history and Undo with the full worksheet.
-function saveMemories(asNew=false){
-  const current=asNew?null:W.current(w);
-  const startEmpty=asNew&&!Object.keys(w.drafts).length;
-  const ns=slots.filter(n=>startEmpty||w.drafts[n]);
+function saveMemories(action='save'){
+  const current=action==='save'?W.current(w):null;
+  const fresh=action==='new';
+  const ns=slots.filter(n=>fresh||w.drafts[n]);
   check(ns.length&&!w.cardOperation&&!w.recovery,'Assign a memory first.');
   const save=async name=>{
-    await change(current?'Update memory package':'Save memory package',x=>{
-      for(const n of ns){
-        if(startEmpty)x.drafts[n]=A.fresh();
-        C.verifySave(L.effective(x,x.drafts[n]),n);
+    await change(fresh?'New memory package':current?'Update memory package':'Save memory package',x=>{
+      if(fresh){
+        x.drafts=Object.fromEntries(slots.map(n=>[n,A.fresh()]));
+        x.transfers={};
       }
+      for(const n of ns)C.verifySave(L.effective(x,x.drafts[n]),n);
       W.saveSet(x,name,x.drafts,current?W.current(x):null,false);
     });
     const saved=W.current(w);
@@ -1679,21 +1684,26 @@ function saveMemories(asNew=false){
     await firstSave(saved.name);
   };
   if(current)return save(current.name);
-  dialog('Save memory package',label('Package name',input('memoryName','','autofocus placeholder="Family weekend"'))+
-    (startEmpty?'<p>Start with four new profiles in your library. Your card stays unchanged.</p>':
-      '<p>Save '+ns.map(n=>'M'+n).join(', ')+' together in your library. Your card stays unchanged.</p>'),
-    'Save package',()=>save(value('memoryName').trim()));
+  const lost=fresh?unsavedSlots(slots):[];
+  dialog(fresh?'New memory package':'Save memory package',label('Package name',input('memoryName','','autofocus placeholder="Family weekend"'))+
+    (fresh?'<p>Start M1–M4 with four fresh profiles. Your saved packages and card stay unchanged.</p>':
+      '<p>Save '+ns.map(n=>'M'+n).join(', ')+' together in your library. Your card stays unchanged.</p>')+
+    (lost.length?warn('This replaces unsaved edits in '+lost.map(n=>'M'+n).join(', ')+'. Cancel to save them first.'):''),
+    fresh?'Create package':'Save package',()=>save(value('memoryName').trim()));
 }
-function protectDrafts(ns,title,action,go,edited=n=>A.modified(w,w.drafts[n])){
+function unsavedSlots(ns,edited=n=>A.modified(w,w.drafts[n])){
   const dirty=W.dirty(w),active=W.current(w);
-  const lost=ns.filter(n=>dirty.includes(n)||(!active?.drafts[n]&&edited(n)));
+  return ns.filter(n=>dirty.includes(n)||(!active?.drafts[n]&&edited(n)));
+}
+function protectDrafts(ns,title,action,go,edited){
+  const lost=unsavedSlots(ns,edited);
   if(!lost.length)return go();
   dialog(title,'<p>This will replace unsaved edits in '+lost.map(n=>'M'+n).join(', ')+
     '. Cancel to save them first. Saved profiles and packages stay in your library.</p>',action,go);
 }
 function chooseMemories(id){
   draw(); // Keep the active selection if the user cancels.
-  if(id==='new')return saveMemories(true);
+  if(id==='new'||id==='saveAs')return saveMemories(id);
   const next=w.sets.find(t=>t.id===id);
   check(next&&!w.recovery&&!w.cardOperation,'Choose an available memory package.');
   const changed=slots.filter(n=>next.drafts[n]&&!same(next.drafts[n],w.drafts[n]));

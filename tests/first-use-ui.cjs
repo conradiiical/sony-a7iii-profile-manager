@@ -126,21 +126,45 @@ const S=require('../app/storage'),preview=require('../tools/preview.cjs');
     {
       const packagePage=await open(await browser.newContext());
       const corner=a=>packagePage.locator('.corner [data-a="'+a+'"]');
-      const saveAs=async name=>{
-        await packagePage.selectOption('#memorySet','new');
+      const picker=packagePage.locator('#memorySet');
+      assert.equal(await picker.evaluate(el=>getComputedStyle(el).appearance),'base-select');
+      const create=async(name,action='new')=>{
+        await picker.selectOption(action);
         await packagePage.fill('#memoryName',name);
         await act(packagePage,'confirm');
         await corner('storeMemories').filter({hasText:'Saved'}).waitFor();
       };
       assert.ok(await corner('writeAll').isDisabled());
-      await saveAs('Family weekend');
+      await create('Family weekend');
       const saved=await store(packagePage);
       assert.equal(saved.sets.length,1);
       assert.deepEqual(Object.keys(saved.sets[0].drafts),['1','2','3','4']);
       assert.equal(saved.revisions.length,0);
       await packagePage.selectOption('#cell2-mode','3');
       await corner('storeMemories').filter({hasText:/^Save$/}).waitFor();
-      await saveAs('Sports');
+      await picker.selectOption('new');
+      await packagePage.locator('dialog[open]').filter({hasText:'unsaved edits in M2'}).waitFor();
+      await packagePage.keyboard.press('Escape');
+      assert.equal(await packagePage.inputValue('#cell2-mode'),'3');
+      await create('Sports','saveAs');
+      assert.equal(await packagePage.inputValue('#cell2-mode'),'3');
+      const sports=await store(packagePage);
+      await create('Fresh start');
+      const fresh=await store(packagePage);
+      assert.deepEqual(fresh.sets.slice(0,2),sports.sets);
+      assert.equal(fresh.sets.length,3);
+      for(const n of [1,2,3,4]){
+        const d=fresh.drafts[n],base=saved.drafts[n];
+        assert.deepEqual(d.local,base.local);
+        assert.deepEqual(d.over,{});
+        assert.equal(d.rid,null);
+        assert.notEqual(d.bundle.id,base.bundle.id);
+      }
+      assert.equal(new Set(Object.values(fresh.drafts).map(d=>d.bundle.id)).size,4);
+      assert.equal(await picker.locator('option:checked .slotColors i').count(),4);
+      await act(packagePage,'undo');
+      await packagePage.waitForFunction(()=>document.querySelector('#cell2-mode').value==='3');
+      assert.deepEqual((await store(packagePage)).sets,sports.sets);
       await packagePage.selectOption('#memorySet',{label:'Family weekend'});
       await packagePage.waitForFunction(()=>document.querySelector('#cell2-mode').value!=='3');
       await packagePage.selectOption('#cell2-mode','4');

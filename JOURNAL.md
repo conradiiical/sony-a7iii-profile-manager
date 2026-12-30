@@ -445,3 +445,7 @@ The empty space above the settings labels was just wide enough for another set o
 The manager already knew how to save a set of memories. That let us bring back named arrangements without a separate library page. Saving the arrangement leaves the four shooting profiles and the card alone. Reading all four memories is one undoable edit.
 
 With simulated cards in Chrome, we changed all four slots together, then changed only M1 and M4. The second write skipped M2 and M3. We also changed a file during a read confirmation. The manager stopped before replacing any draft. This new control still needs a physical card trial.
+
+## 30 December 2026 · Starting fresh
+
+Choosing New package used to copy whatever was already on screen. The mistake was easy to miss when testing an empty library. We now test with edited profiles in place. New package starts each slot at its defaults, while Save current as preserves an arrangement under a second name. We checked both actions in Chrome, including cancellation and Undo, with no physical card involved.

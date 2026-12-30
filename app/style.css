@@ -566,7 +566,14 @@ dialog:has(.archiveItem),dialog:has(.archiveConfirm){max-width:min(94vw,500px)}
 .setPicker .icon{position:absolute;pointer-events:none;left:10px;margin:0;color:#c5cbd7;width:19px;height:19px}
 .setPicker select{width:100%;min-height:54px;padding:4px 5px 4px 35px;color:#f4f5f7;background-color:#14161b;border:1px solid #555a66;border-radius:8px;font-weight:620;font-size:1.03rem;cursor:pointer}
 .setPicker select:hover{border-color:#888e9a}
-.setPicker option{font-weight:450}
+.setPicker select{align-items:center}
+.setPicker option{font-size:.95rem;font-weight:450}
+.setPicker select::picker-icon{margin-left:auto}
+.setPicker .slotColors{display:grid;grid-template-columns:repeat(2,7px);gap:2px;flex:none}
+.setPicker .slotColors i{width:7px;height:7px}
+.setPicker selectedcontent .slotColors,.setPicker option:disabled{display:none}
+.setPicker option[value="new"]{color:#ffc17d}
+.setPicker option:not(:has(.slotColors)) + option:has(.slotColors){margin-top:4px}
 .setActions button{padding:4px 3px;font-size:.85rem}
 .setActions button .icon{color:inherit;margin:0;width:15px;height:15px}
 .simple .corner .switch{max-width:none;margin-top:8px;padding:2px;flex-direction:row}

@@ -439,7 +439,7 @@ function fixtures({names,path,before,personal}){
       for(const n of M.slots)assert.equal(await p.inputValue('#cell'+n+'-gm1'),'0');
       await act('undo');await control('storeMemories','Saved',true);
       await act('redo');await control('storeMemories','Save',false);
-      await p.selectOption('#memorySet','new');await savePackage('Originals');
+      await p.selectOption('#memorySet','saveAs');await savePackage('Originals');
       await p.selectOption('#memorySet',{label:'Studio'});await control('writeAll','Write all',false);
       assert.deepEqual(await files(),before);
       await act('writeAll');await expect('Write M1, M2, M3, M4 to Family?');await act('close');
