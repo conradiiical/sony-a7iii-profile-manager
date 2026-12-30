@@ -98,6 +98,18 @@ Each column is one memory, M1 through M4. The header keeps **Save**, **Read** an
 
 Each header keeps the assigned color or gradient as you move between columns. Only the control in focus gets a keyboard outline. **Edited** marks a changed profile, and a reset arrow beside a setting restores the saved value.
 
+### Memory packages
+
+The controls under **Memory Manager** apply across M1–M4. The four colors follow the profiles in slot order. **Basic** and **Advanced** change the view for every section. You can still change one section at a time.
+
+- Choose **New package** from the dropdown to save your current arrangement under a new name. Starting from an empty workspace creates four new profiles. If only some slots have assignments, the package includes just those slots. Loading a partial package leaves the other columns alone.
+- **Save** updates the selected package, including the current edits and Picture Profile assignments, or asks for a name the first time. It checks each assigned profile in memory and reads back the saved package. Individual shooting profiles have their own Save buttons. Saving or loading a package leaves the card untouched.
+- Choose a package to recall it. The app asks before replacing unsaved edits. You can undo the entire switch. A complete workspace export includes your memory packages.
+- **Read all** checks M1–M4 together. If any assignment would lose unsaved edits, one prompt lists the affected slots. Cancel to keep them. If a file changes during that decision, the read stops and keeps all four drafts. Undo reverses a completed read as one action.
+- **Write all** in the personal writer requires four valid assignments and a paired card. The app verifies the backup, names the destination and lists the slots that will change. Confirm once, even if you normally skip individual write prompts. The app skips matching files and verifies the result. Keep the card inserted until verification finishes. If interrupted, earlier slots may have changed. Follow the recovery instructions before trying again.
+
+Green **Saved** tracks the local package. **Loaded** and **Written** reflect all four columns together. Manual camera adjustments still appear in the notification and beside the settings. This workflow was tested in Chrome with simulated card files.
+
 ### Rename a shooting profile
 
 Choose **Rename** in the saved profile’s menu in M1–M4. The dialog lists the affected slots. Type the new name and press Enter or choose **Rename**. Choose **Cancel** to leave it unchanged. Use a distinct name, including when another profile is archived.
@@ -124,7 +136,7 @@ The archive list is saved locally and included in full workspace exports. Shooti
 
 Each expandable section has its own **Basic** and **Advanced** buttons. Select Advanced in Exposure to see Spot metering size without expanding the rest. Basic shows only settings you can change in each memory. Incompatible choices disappear from the menus. A control with no alternative disappears too. Blank cells keep the four columns aligned. If no memory can use a row, it disappears until a setting changes. A blue **+** by a row means the setting is only visible in Advanced. Different columns may use different formats, shooting modes or presets. A **+** inside an individual cell applies to that memory alone. Unmarked settings remain visible in Basic.
 
-In the top-left corner of the grid, **All basic** and **All advanced** change all sections at once. Both views keep Picture Profile limited to the package and active look. Use the separate Picture Profiles editor for the ten looks.
+In the top-left corner of the grid, **Basic** and **Advanced** change all sections at once. Both views keep Picture Profile limited to the package and active look. Use the separate Picture Profiles editor for the ten looks.
 
 ### Edit stored alternatives
 
@@ -132,7 +144,7 @@ In **Basic**, choose **Off** for Active look and Picture Effect to use Creative 
 
 Expand **Creative Style** to see all stored values. **Go to adjustments** scrolls to the highlighted rows in that column. **Edit inactive settings** unlocks the other styles across all four columns. It also lets you prepare stored adjustments while a Picture Profile or effect is active. Neither the checkbox nor an inactive edit changes which processing is selected. Monochrome saturation stays locked.
 
-Exposure, Image quality, White balance, Creative Style, DRO / Auto HDR and Picture Effect each have their own checkbox. Selecting Basic relocks just that section. All basic, workspace changes and a reload reset every checkbox. Saved settings survive. The checkboxes grant permission to edit locally. They never override the transfer checks. Simulation can apply verified inactive style adjustments when PP and effects are off. Inferred mappings still need manual review.
+Exposure, Image quality, White balance, Creative Style, DRO / Auto HDR and Picture Effect each have their own checkbox. Selecting Basic relocks just that section. The global Basic button, workspace changes and a reload reset every checkbox. Saved settings survive. The checkboxes grant permission to edit locally. They never override the transfer checks. Simulation can apply verified inactive style adjustments when PP and effects are off. Inferred mappings still need manual review.
 
 ### Reading camera values
 

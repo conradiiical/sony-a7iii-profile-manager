@@ -420,6 +420,38 @@ function fixtures({names,path,before,personal}){
       assert.deepEqual(await requests(),['Untitled']);
       await status('Connected · Editing allowed');
       await capture('edit-granted');
+      // The corner operates on packages and complete cards. Per-slot consent
+      // must not silently approve a four-slot write.
+      const control=async(a,text,disabled)=>{
+        const button=p.locator('.corner [data-a="'+a+'"]');
+        await button.filter({hasText:new RegExp('^'+text+'$')}).waitFor();
+        assert.equal(await button.isDisabled(),disabled);
+      };
+      const savePackage=async name=>{
+        await p.fill('#memoryName',name);await step('Save package');
+        await control('storeMemories','Saved',true);
+      };
+      await act('readAll');await expect('Read all four memories?');await act('close');
+      for(const n of M.slots)assert.equal(await p.inputValue('#cell'+n+'-gm1'),'2');
+      await act('storeMemories');await savePackage('Studio');
+      await act('readAll');await control('readAll','Loaded',true);
+      await control('writeAll','Written',true);
+      for(const n of M.slots)assert.equal(await p.inputValue('#cell'+n+'-gm1'),'0');
+      await act('undo');await control('storeMemories','Saved',true);
+      await act('redo');await control('storeMemories','Save',false);
+      await p.selectOption('#memorySet','new');await savePackage('Originals');
+      await p.selectOption('#memorySet',{label:'Studio'});await control('writeAll','Write all',false);
+      assert.deepEqual(await files(),before);
+      await act('writeAll');await expect('Write M1, M2, M3, M4 to Family?');await act('close');
+      assert.deepEqual(await files(),before);
+      await act('writeAll');await step('Write M1, M2, M3, M4');
+      await control('writeAll','Written',true);await control('readAll','Loaded',true);
+      assert.deepEqual(await files(),expected);
+      await p.selectOption('#memorySet',{label:'Originals'});await control('writeAll','Write all',false);
+      await act('writeAll');await step('Write M1, M2, M3, M4');await control('writeAll','Written',true);
+      assert.deepEqual(await files(),before);
+      await p.selectOption('#memorySet',{label:'Studio'});await control('writeAll','Write all',false);
+      console.log('Package save, recall, Read all, Undo, cancellation and verified Write all in both directions passed.');
       assert.deepEqual(await p.evaluate(async()=>{
         const root=await (await navigator.storage.getDirectory()).getDirectoryHandle('Untitled');
         let d=root;

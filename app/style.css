@@ -550,3 +550,36 @@ dialog:has(.archiveItem),dialog:has(.archiveConfirm){max-width:min(94vw,500px)}
   .quickGuide{gap:10px;padding:12px}
   .quickGuide .tools{justify-content:flex-start}
 }
+
+/* All-slot controls share the column rhythm and the four assigned colors. */
+.simple .sheet{--control-width:clamp(238px,18.5vw,302px);scroll-padding-left:var(--control-width);scroll-padding-top:212px}
+.simple .sheet table{min-width:930px}
+.simple .sheet .corner,.simple .sheet tbody th:not([colspan]){width:var(--control-width)}
+.simple .sheet .band th>div>:first-child{min-width:calc(var(--control-width) - 22px)}
+.simple .sheet .corner{vertical-align:top;background:#202229}
+.setStripe{display:flex;position:absolute;left:0;right:0;top:0;height:3px}
+.setStripe i{flex:1;background:linear-gradient(90deg,var(--tint),var(--end))}
+.setHeading{display:flex;align-items:center;justify-content:space-between;gap:5px;min-height:28px;margin-bottom:8px}
+.setHeading h1{margin:0;font-size:clamp(1.04rem,1.28vw,1.31rem)}
+.setHeading span{font-size:.77rem;font-weight:500;color:#bfc4ce;white-space:nowrap}
+.setPicker{position:relative;display:flex;align-items:center}
+.setPicker .icon{position:absolute;pointer-events:none;left:10px;margin:0;color:#c5cbd7;width:19px;height:19px}
+.setPicker select{width:100%;min-height:54px;padding:4px 5px 4px 35px;color:#f4f5f7;background-color:#14161b;border:1px solid #555a66;border-radius:8px;font-weight:620;font-size:1.03rem;cursor:pointer}
+.setPicker select:hover{border-color:#888e9a}
+.setPicker option{font-weight:450}
+.setActions button{padding:4px 3px;font-size:.85rem}
+.setActions button .icon{color:inherit;margin:0;width:15px;height:15px}
+.simple .corner .switch{max-width:none;margin-top:8px;padding:2px;flex-direction:row}
+.simple .corner .switch button{min-height:24px;padding:2px 4px;flex:1}
+@container (max-width:242px){
+ .setActions button .icon{display:none}
+}
+
+@media(max-width:1360px){
+ .simple .sheet .memory{padding-inline:7px}
+ .simple .sheet .memory select{font-size:1.02rem;padding-inline:7px}
+}
+@container (max-width:180px){
+ .cardActions button{font-size:.77rem;padding-inline:2px}
+ .cardActions button .icon{display:none}
+}

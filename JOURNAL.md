@@ -437,3 +437,11 @@ Clicking Write under M1 used to bring up four checkboxes. On a card that already
 Each column now names its destination. The first confirmation shows the slot and card, with an option to skip future prompts. The app remembers that choice only after reading back a successful write. It still copies all four originals before changing one. Restoring a backup still asks which originals to put back.
 
 In Chrome we changed four browser-generated memories one at a time and compared the other files after each write. We also stopped a simulated M2 write after the file closed. On reopening, the manager required a recovery decision even with ordinary prompts turned off. This check used browser storage. The new shortcut has yet to be exercised on physical media.
+
+## 30 December 2026 · One corner for all four memories
+
+The empty space above the settings labels was just wide enough for another set of controls. We tried three layouts and chose the one that lined up a package name with the individual profile names. A strip of four colors shows which slots it represents.
+
+The manager already knew how to save a set of memories. That let us bring back named arrangements without a separate library page. Saving the arrangement leaves the four shooting profiles and the card alone. Reading all four memories is one undoable edit.
+
+With simulated cards in Chrome, we changed all four slots together, then changed only M1 and M4. The second write skipped M2 and M3. We also changed a file during a read confirmation. The manager stopped before replacing any draft. This new control still needs a physical card trial.

@@ -41,15 +41,30 @@ function workflow(session,w,db,folder,{step,needsBackup,complete,run,skipPrompt,
       esc(new Date(backup.date).toLocaleString())+'</p>':warn('No files will change. Check the settings below.');
     return (unchanged.length?'<p>Already matches '+names(unchanged)+'</p>':'')+checked+report(plan,null,diagnostic);
   }
-  async function review(ns,options,single=null,askAgain=false){
+  async function review(ns,options,{single,askAgain,all}={}){
     // Only a column click can use the single-slot path. Backup reconnection
     // always returns to a prompt, even when ordinary prompts are hidden.
-    const resume=()=>single?run(()=>review([single],{},single,true),single):choose(null,options.restore,{ns,extras:options.extras});
+    function resume(){
+      /* @directory */
+      if(all)return writeAll();
+      if(single)return run(()=>review([single],{},{single,askAgain:true}),single);
+      /* @endDirectory */
+      return choose(null,options.restore,{ns,extras:options.extras});
+    }
     const paused=()=>session.onePicker&&!options.view&&needsBackup(session,resume);
     if(await paused())return;
     const test=await session.prepare(w,db,folder,ns,{...options,readerConfirmed:!!checked('reader').length});
     const {plan}=test;
-    /* @directory */if(single){
+    /* @directory */
+    if(all){
+      check(session.onePicker&&plan.kind==='Install'&&slots.every((n,i)=>plan.targets[i]===n&&plan.plans[n])&&
+        plan.targets.length===slots.length&&plan.changed.every(n=>slots.includes(n)),'Review all four memories again.');
+      const errors=slots.flatMap(n=>plan.plans[n].errors.map(e=>'M'+n+' · '+e));
+      if(errors.length)return dialog('Check your memories',warn(errors.join(' · '))+detail('Show details',report(plan)));
+      if(!plan.changed.length)return toast('All four memories already match the card.');
+      check(plan.backup,'A verified backup is required.');
+    }
+    if(single){
       check(plan.kind==='Install'&&plan.targets.length===1&&plan.targets[0]===single&&
         plan.changed.every(n=>n===single),'The target changed. Click Write again.');
       const p=plan.plans[single];
@@ -95,7 +110,18 @@ function workflow(session,w,db,folder,{step,needsBackup,complete,run,skipPrompt,
         '<p>All four files were checked. '+(refreshed?'Card connected.':'Reconnect for another operation.')+' Verify recall in the camera separately.</p>'+
         report(plan,status));
     }
-    /* @directory */if(single){
+    /* @directory */
+    if(all){
+      const manual=slots.filter(n=>require('./workflow').manualKeys(plan.plans[n]).length);
+      const kept=slots.filter(n=>!plan.changed.includes(n));
+      return step('Write '+files+' to '+esc(destinationName())+'?',
+        '<p>We’ve backed up all four memories. '+(kept.length?'Already on the card · '+names(kept)+'. ':'')+
+        'Leave the card in the reader until verification finishes.</p>'+
+        (manual.length?warn('Check manual settings on your camera for '+names(manual)+'.'):'')+
+        (plan.changed.length>1?'<p>If writing stops, earlier slots may already have changed.</p>':'')+
+        detail('Review settings',show(plan)), 'Write '+files,()=>apply());
+    }
+    if(single){
       if(!askAgain&&await skipPrompt())return apply();
       return step('Write '+files+' to '+esc(destinationName())+'?',
         '<p>Only '+files+' will change. We’ve backed up your original settings. Leave the card in the reader until verification finishes.</p>'+
@@ -129,7 +155,7 @@ function workflow(session,w,db,folder,{step,needsBackup,complete,run,skipPrompt,
   async function choose(n,restore,prior){
     /* @directory */if(session.onePicker&&!restore){
       check(slots.includes(n),'Choose a memory column.');
-      return run(()=>review([n],{},n),n);
+      return run(()=>review([n],{},{single:n}),n);
     }/* @endDirectory */
     if(session.onePicker&&await needsBackup(session,()=>choose(n,restore,prior)))return;
     const body=slots.map(i=>{
@@ -160,6 +186,12 @@ function workflow(session,w,db,folder,{step,needsBackup,complete,run,skipPrompt,
         return review(action==='remaining'?view.remaining:selected('undoSlots'),{view,action});
       },reader?['reader','resolution']:'resolution');
   }
-  return {choose,recover};
+  /* @directory */
+  function writeAll(){
+    check(session.onePicker&&session.paired&&slots.every(n=>w.drafts[n]),'Connect the card and assign all four memories first.');
+    return run(()=>review(slots.slice(),{},{all:true}));
+  }
+  /* @endDirectory */
+  return {choose,recover/* @directory */,writeAll/* @endDirectory */};
 }
 module.exports={workflow,restoreNotice};

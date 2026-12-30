@@ -309,7 +309,7 @@ function matchFolder(error){
 function requestRead(n){
   if(source){
     if(page!=='home'||replay){page='home';replay=false;draw()}
-    return readColumn(n);
+    return n==='all'?readMemories():readColumn(n);
   }
   if(reading)return;
   const request={n,version:w.version};
@@ -326,10 +326,10 @@ async function selectSource(request,/* @native */matched=request?.root?request:n
   async function resume(){
     if(!target||consumed)return;
     consumed=true;
-    if(!source||source.errors[target]||w.cardOperation||w.recovery)return;
+    if(!source||(target==='all'?Object.keys(source.errors).length:source.errors[target])||w.cardOperation||w.recovery)return;
     if((await db.read()).version!==w.version)return toast('Your library changed in another tab. Reload before reading.');
     replay=false;page='home';draw();
-    return readColumn(target);
+    return target==='all'?readMemories():readColumn(target);
   }
   check(!w.recovery,'Resolve the interrupted operation in the original workspace first.');
   /* @normal */if(!window.showDirectoryPicker)return dialog('Folder access unavailable','Open this local app in desktop Chrome and choose your SD card or its PRIVATE folder.');/* @defaultEnd */
@@ -354,7 +354,7 @@ async function selectSource(request,/* @native */matched=request?.root?request:n
     if(w.cards?.active||w.cardOperation)throw Error('The four memories are incomplete. Check the card in your camera.');
     /* @endDirectory */source=selected;live=false;draw();
     const failed=Object.entries(source.errors);
-    if(target&&!source.errors[target])return await resume();
+    if(target&&(target==='all'?!failed.length:!source.errors[target]))return await resume();
     if(failed.length)return dialog('Read-only folder · '+(4-failed.length)+' of 4 available',
       each(failed,([n,error])=>warn('M'+n+' · '+error))+
       (failed.some(([,error])=>error==='Missing file')?'<p>Register missing slots using Camera Settings 1 → Memory on the camera.</p>':'')+
@@ -599,16 +599,22 @@ function columnHead(n){
     ${colorSelect('assign'+n,options,archived?'':r?.id||'','data-assign="'+n+'" aria-label="M'+n+' shooting profile" '+(r?.profile?'title="'+esc(r.name)+(archived?' · Archived':'')+'" ':'')+(!profiles.length?'disabled':''))}
     ${columnActions(n,d,s,changed)/* @integrated */+(d&&require('./local-data').looks.length?btn('look:'+n,'Creative Style looks','link',!!w.cardOperation):'')/* @endIntegrated */}</th>`;
 }
-function columnActions(n,d,s,changed){
+function transferState(n,d,s){
   const err=source?.errors[n];let t=null;
   /* @lab */ if(!source)t=A.transfer(w,n); /* @end */
   const readBlocked=!!err||!!w.recovery||!!w.cardOperation;
   const invalid=!d||!!C.saveConflicts(s).length;
   let loaded=source?d&&source.loaded[n]&&A.sameSettings(source.loaded[n],s):t?.loaded;
+  let written=false;
   /* @directory */
   const match=source&&!readBlocked&&!invalid&&require('./card-ui').slotMatch(source,n,s);
   loaded||=match;
+  written=!!(match&&sessions.get(source)?.paired&&canReview());
   /* @endDirectory */
+  return {err,t,readBlocked,invalid,loaded,written};
+}
+function columnActions(n,d,s,changed){
+  const {err,t,readBlocked,invalid,loaded,written}=transferState(n,d,s);
   const saved=d&&!changed&&!unsaved;
   const save=saved?btn('storeColumn:'+n,icon('check')+'Saved','saveColumn synced',true,'M'+n+' profile saved in library'):
     btn('storeColumn:'+n,'Save','saveColumn',invalid||unsaved,'Save M'+n+' profile');
@@ -625,7 +631,7 @@ function columnActions(n,d,s,changed){
 /* @end */
   /* @native */if(sessions.get(source)?.paired){
     const blocked=invalid||!canReview();
-    const write=/* @directory */!blocked&&match?btn('cardReview:'+n,icon('check')+'Written','synced',true,'M'+n+' writable settings match the last verified card file'):
+    const write=/* @directory */written?btn('cardReview:'+n,icon('check')+'Written','synced',true,'M'+n+' writable settings match the last verified card file'):
       /* @endDirectory */btn('cardReview:'+n,icon('writeCard')+'Write','',blocked,
         sessions.get(source).onePicker?'Write M'+n+' only':'Review changes for M'+n+' before writing');
     return '<div class="cardActions">'+save+read+write+'</div>'+warn(err);
@@ -813,6 +819,36 @@ function styleRows(open,states,ds){
   }
   return html;
 }
+function memoryControls(states,filled,view){
+  const active=W.current(w),locked=!!(w.cardOperation||w.recovery||unsaved);
+  const complete=filled.length===slots.length;
+  const controls=slots.map(n=>transferState(n,w.drafts[n],states[n-1]));
+  const invalid=filled.some(n=>controls[n-1].invalid);
+  const saved=active&&!active.draft&&!unsaved&&slots.every(n=>same(active.drafts[n],w.drafts[n]));
+  const loaded=!!source&&controls.every(c=>c.loaded&&!c.readBlocked);
+  const written=controls.every(c=>c.written);
+  let writable=false;
+  /* @directory */writable=!!(sessions.get(source)?.paired&&sessions.get(source).onePicker&&canReview());/* @endDirectory */
+  const sets=w.sets.slice().sort((a,b)=>a.name.localeCompare(b.name,undefined,{numeric:true,sensitivity:'base'}));
+  const choices=[['','Memory package',true],['new','＋ New package…',invalid],
+    ...sets.map(t=>[t.id,t.name+(Object.keys(t.drafts).length<4?' · '+Object.keys(t.drafts).length+'/4':'')+(t.draft?' · Draft':'')])];
+  const button=(action,text,done,match,disabled,hint,style='')=>
+    btn(action,match?icon('check')+done:text,style+(match?' synced':''),locked||!!match||disabled,hint);
+  const why=!complete?'Assign all four memories first':invalid?'Resolve the highlighted settings first':
+    !writable?'Connect a writable card and set up backups':'Write changed slots to the card';
+  return '<div class="setStripe" aria-hidden="true">'+each(slots,n=>'<i data-swatch="'+A.color(w,w.drafts[n],n)+'"></i>')+'</div>'+
+    '<div class="setHeading"><h1>Memory Manager</h1><span>M1–M4</span></div>'+
+    '<div class="setPicker">'+icon('stack')+select('memorySet',choices,active?.id||'',
+      'aria-label="Memory package" title="'+esc(active?setName(active):'Choose a memory package')+'" '+(locked?'disabled':''))+'</div>'+
+    '<div class="cardActions setActions">'+
+    button('storeMemories','Save','Saved',saved,!filled.length||invalid,saved?'Memory package saved':'Save assigned slots as a memory package','saveColumn')+
+    button('readAll',icon('readCard')+'Read all','Loaded',loaded,controls.some(c=>c.readBlocked),loaded?'All four memories match the card':'Read all four memories from the card')+
+    button('writeAll',icon('writeCard')+'Write all','Written',written,!writable||!complete||invalid,written?'All writable settings match the card':why)+'</div>'+
+    '<div class="switch" role="group" aria-label="All sections">'+
+    view('basic','Basic',!sections.some((_,i)=>i!==4&&expanded.has(i)))+
+    view('advancedAll','Advanced',sections.every((_,i)=>i===4||expanded.has(i)))+'</div>'+
+    (w.prefs.archived.length?btn('archivedProfiles','Archived ('+A.profiles(w,true).length+')','link'):'');
+}
 function home(){
   const ds=w.drafts,states=slots.map(n=>state(ds[n])),filled=slots.filter(n=>ds[n]);
   const labels={assign:'Shooting profile',package:'PP package',pp:'Active look',ab:'Amber / Blue',gm:'Green / Magenta'};
@@ -897,10 +933,7 @@ function home(){
   });
   if(!extended){
     const view=(action,label,on)=>`<button type="button" data-a="${action}" aria-pressed="${on}" class="${on?'on':''}">${label}</button>`;
-    const corner='<h1>Memory Manager</h1><div class="switch" role="group" aria-label="All sections">'+
-      view('basic','All basic',!sections.some((_,i)=>i!==4&&expanded.has(i)))+
-      view('advancedAll','All advanced',sections.every((_,i)=>i===4||expanded.has(i)))+'</div>'+
-      (w.prefs.archived.length?btn('archivedProfiles','Archived ('+A.profiles(w,true).length+')','link'):'');
+    const corner=memoryControls(states,filled,view);
     const examples=/* @lab */demo?'<div class="quickGuide">Exploring examples '+btn('workspace','Switch to my workspace','link')+'</div>':/* @end */'';
     return examples+warnings+'<div class="sheet"><table><thead><tr><th class="corner">'+corner+'</th>'+each(slots,memoryHead)+
       '</tr></thead><tbody>'+rows+'</tbody></table></div>';
@@ -1483,6 +1516,9 @@ function help(){
     panel('Create a profile','<p>Choose a saved shooting profile or click New profile in an empty column. For a named profile, open the three-line menu next to the color to start a new profile, rename, copy, archive or restore. Column actions stay at the top as you scroll. New profiles start in aperture priority with JPEG and the factory looks switched off. Click the color circle on a profile or package to choose one of 12 colors or 12 gradients. A check marks your selection. Dots mark colors already in use. Colors are saved locally and travel with your workspace export.</p>'+
       '<p>Basic shows only settings you can change in each memory. Blank cells keep the columns aligned. Choose Advanced in a section to see stored values. A blue + marks a setting that only appears in Advanced. A + in one memory applies to that column. Choose Edit inactive settings to adjust stored alternatives. All basic and All advanced switch all sections together.</p>'+
       '<p>The app keeps your working changes locally as you edit. Save updates the local library. Rename changes the name across all versions and slots without saving edits. Create a copy saves a named profile and its current edits under a new name in the same column. Archive hides a saved shooting profile from new assignments. Existing columns keep their settings. Choose Archived in Memory Manager to restore it. Saving checks the Sony file structure in memory and verifies the saved record against local storage. The final slot is checked again at write time. These checks do not test camera recall. Other columns keep their own settings until you select the saved profile again. Undo can recover a replaced draft.</p>')+
+    panel('Memory packages','<p>Save in the top left keeps the assigned columns together. Choose New package to save another arrangement under a different name. Choosing a package only changes your local drafts.</p>'+
+      '<p>Read all checks all four memories before loading them. Basic and Advanced apply to every section.</p>'+
+      /* @directory */'<p>Write all needs four assigned profiles. Check the card name and changed slots before confirming. Matching slots stay untouched.</p>'+/* @endDirectory */'')+
     panel('Choose a look','<p>Each Picture Profiles tab has its own color and ten looks. Use + for factory values or Create a copy for an independent tab. Copy parameters under a PP, then paste into one or more columns on any tab. A check mark confirms each paste. Copy another look at any time or choose Clear copy. Archive hides a tab from the editor and new assignments. Open Archived to restore it, including draft edits. Drafts stay with each tab. Choose Save, then pick it in Memory Manager and choose an active look, or Off. Package changes preserve the active number, exposure and white balance. Existing profiles keep their saved looks until you select a package again.</p>')+
     /* @native */(destination.onePicker?panel('Connect SD card','<p>Open My cards and choose + Connect SD card. Once connected, hover over the card name for its folder path. Click the name to switch cards. Backups → Advanced card manager has offline profiles, names, colors and backup history.</p><p>Choose the top level of your card for registration'+
       /* @integrated */' and to set up missing memories on a camera-formatted card'+/* @endIntegrated */
@@ -1622,6 +1658,53 @@ function setSummary(d){
     fmt('wb',s.wb)+' WB',packageTitle(p)].filter(Boolean).join(' · '))+'</small>'+
     (d.bundle||Object.keys(d.over).length||d.exception||edited?'<small class="accent">'+
        [d.bundle?'Slot package':'',edited?'Edited banks':'',Object.keys(d.over).length?Object.keys(d.over).length+' overrides':'',d.exception?'JPEG only':''].filter(Boolean).join(' · ')+'</small>':'');
+}
+// The compact editor shares named sets, version history and Undo with the full worksheet.
+function saveMemories(asNew=false){
+  const current=asNew?null:W.current(w);
+  const startEmpty=asNew&&!Object.keys(w.drafts).length;
+  const ns=slots.filter(n=>startEmpty||w.drafts[n]);
+  check(ns.length&&!w.cardOperation&&!w.recovery,'Assign a memory first.');
+  const save=async name=>{
+    await change(current?'Update memory package':'Save memory package',x=>{
+      for(const n of ns){
+        if(startEmpty)x.drafts[n]=A.fresh();
+        C.verifySave(L.effective(x,x.drafts[n]),n);
+      }
+      W.saveSet(x,name,x.drafts,current?W.current(x):null,false);
+    });
+    const saved=W.current(w);
+    await verifyStored(saved,'sets');
+    toast('Saved '+saved.name+' · '+ns.map(n=>'M'+n).join(', '));
+    await firstSave(saved.name);
+  };
+  if(current)return save(current.name);
+  dialog('Save memory package',label('Package name',input('memoryName','','autofocus placeholder="Family weekend"'))+
+    (startEmpty?'<p>Start with four new profiles in your library. Your card stays unchanged.</p>':
+      '<p>Save '+ns.map(n=>'M'+n).join(', ')+' together in your library. Your card stays unchanged.</p>'),
+    'Save package',()=>save(value('memoryName').trim()));
+}
+function protectDrafts(ns,title,action,go,edited=n=>A.modified(w,w.drafts[n])){
+  const dirty=W.dirty(w),active=W.current(w);
+  const lost=ns.filter(n=>dirty.includes(n)||(!active?.drafts[n]&&edited(n)));
+  if(!lost.length)return go();
+  dialog(title,'<p>This will replace unsaved edits in '+lost.map(n=>'M'+n).join(', ')+
+    '. Cancel to save them first. Saved profiles and packages stay in your library.</p>',action,go);
+}
+function chooseMemories(id){
+  draw(); // Keep the active selection if the user cancels.
+  if(id==='new')return saveMemories(true);
+  const next=w.sets.find(t=>t.id===id);
+  check(next&&!w.recovery&&!w.cardOperation,'Choose an available memory package.');
+  const changed=slots.filter(n=>next.drafts[n]&&!same(next.drafts[n],w.drafts[n]));
+  return protectDrafts(changed,'Load '+esc(next.name)+'?','Load package',async()=>{
+    await change('Load memory package',x=>{
+      Object.assign(x.drafts,copy(next.drafts));
+      W.track(x,next);
+    });
+    const skipped=slots.filter(n=>!next.drafts[n]);
+    toast('Loaded '+next.name+(skipped.length?' · Kept '+skipped.map(n=>'M'+n).join(', '):''));
+  });
 }
 function saveSet(id,pending=null){
   const existing=w.sets.find(t=>t.id===id);
@@ -1926,7 +2009,7 @@ function batchUI(){
   return BatchUI.workflow(sessions.get(source),w,db,folder,{step:batchStep,/* @directory */needsBackup,
     run:(fn,n)=>{
       dismissNotice();
-      const progress=setTimeout(()=>toast('Checking M'+n+'… Leave the card in the reader.',0),350);
+      const progress=setTimeout(()=>toast('Checking '+(n?'M'+n:'M1–M4')+'… Leave the card in the reader.',0),350);
       return batchRun(fn).finally(()=>{
         clearTimeout(progress);
         if(timer===null)dismissNotice();
@@ -2138,10 +2221,10 @@ function replaceColumn(n,title,getDraft){
   const go=async()=>{
     const next=await getDraft();
     slot=n;
-    await change(title+' · M'+n,x=>{x.working=null;x.drafts[n]=next});
+    await change(title+' · M'+n,x=>{x.drafts[n]=next});
     if(!tips.welcome||replay){replay=false;await remember({welcome:'started'});draw()}
   };
-  if(A.modified(w,w.drafts[n])){
+  if(A.modified(w,w.drafts[n])&&!same(W.current(w)?.drafts[n],w.drafts[n])){
     draw();
     return dialog('Replace the M'+n+' draft?','This column has unsaved profile changes. Other columns and saved profiles stay unchanged.',title,go);
   }
@@ -2166,7 +2249,6 @@ async function saveColumn(n,name,asCopy=false){
   let saved;
   const [tint]=checked('profileColor');
   await change((asCopy?'Copy':'Save')+' M'+n+' profile',x=>{
-    x.working=null;
     if(tint&&x.drafts[n].local)A.setColor(x,n,tint);
     saved=A.save(x,n,name,{asCopy});
   });
@@ -2212,6 +2294,35 @@ function storeColumn(n){
   if(L.latest(w,r.profile)!==r)return dialog('Update '+esc(r.name)+'?','Another column or session saved newer settings. Use this column as the latest save? Other assignments stay unchanged.','Save profile',()=>commit());
   return commit();
 }
+async function readMemories(){
+  check(canReview(),'Connect a card with all four memories.');
+  const reader=source,workspace=w;
+  let files,settings;
+  try{
+    files=await Card.inspect(reader);
+    settings=Object.fromEntries(slots.map(n=>[n,C.decoded(M.unpack(files[n]),n).s]));
+  }catch(e){return stopCardReview(e,'Read stopped')}
+  const actions=Object.fromEntries(slots.map(n=>[n,A.readAction(w,w.drafts[n],settings[n])]));
+  const changed=slots.filter(n=>actions[n]!=='keep');
+  return protectDrafts(changed,'Read all four memories?','Read all',async()=>{
+    check(source===reader&&w===workspace&&canReview(),'The card or workspace changed. Read again.');
+    try{await Card.current(w,db,reader,files)}
+    catch(e){close();return stopCardReview(e,'Read stopped')}
+    if(changed.length)await change('Read all memories',x=>{
+      for(const n of changed)x.drafts[n]=A.read(x,settings[n]);
+      x.transfers={};
+    });
+    Object.assign(reader.loaded,settings);
+    close();draw();
+    const notes=each(slots,n=>whiteBalanceNotes(n,settings[n]));
+    if(notes)return cardNotice('M1–M4 loaded. Check white balance on your camera.',notes);
+    cardNotice('M1–M4 loaded from the card.',null,true);
+  },n=>actions[n]==='confirm');
+}
+function whiteBalanceNotes(n,actual){
+  const unverified=Object.values(C.fields).filter(f=>f.wb&&actual[f.key]!=null&&!Number.isInteger(actual[f.key])&&!C.testedShift(f.offset,actual[f.key]));
+  return each(unverified,f=>'<p>M'+n+' · '+esc(f.label)+' · '+esc(fmt(f.key,actual[f.key]))+'</p>');
+}
 async function readColumn(n,replace=false){
   check(!w.recovery&&!w.cardOperation,'Resolve the interrupted operation first.');
   let bytes;
@@ -2231,16 +2342,15 @@ async function readColumn(n,replace=false){
   const keep=action==='keep',next=keep?w.drafts[n]:A.read(w,actual);
   slot=n;
   if(!keep||!source)await change('Read memory · M'+n,x=>{
-    if(!keep){x.working=null;x.drafts[n]=next}
+    if(!keep){if(extended)x.working=null;x.drafts[n]=next}
     if(source){if(x.transfers)delete x.transfers[n]}
     /* @lab */ else (x.transfers??={})[n]={kind:'read',file:x.card[n],actual}; /* @end */
   });
   if(source===reader&&source){
     source.loaded[n]=actual;
-    const unverified=Object.values(C.fields).filter(f=>f.wb&&actual[f.key]!=null&&!Number.isInteger(actual[f.key])&&!C.testedShift(f.offset,actual[f.key]));
+    const notes=whiteBalanceNotes(n,actual);
     draw();
-    if(unverified.length)return cardNotice('M'+n+' loaded. Check white balance on your camera.',
-      each(unverified,f=>'<p>'+esc(f.label)+' · '+esc(fmt(f.key,actual[f.key]))+'</p>'));
+    if(notes)return cardNotice('M'+n+' loaded. Check white balance on your camera.',notes);
   }
   toast('M'+n+' · '+(keep?'Already matches the card.':next.local?'Loaded. Save to give it a name.':'Matched '+rev(next).name));
 }
@@ -2371,6 +2481,13 @@ async function handleClick(action){
       each(slots,i=>btn('readColumn:'+i,'Read M'+i))+'</div>');
     case 'beginProfile':return replaceColumn(slots.find(i=>!w.drafts[i])||slot,'New profile',A.fresh);
     case 'newColumn':return replaceColumn(n,'New profile',A.fresh);
+    case 'storeMemories':return saveMemories();
+    case 'readAll':return requestRead('all');
+    /* @directory */case 'writeAll':
+      check(canReview()&&sessions.get(source)?.paired&&sessions.get(source).onePicker,'Reconnect the card first.');
+      check(slots.every(i=>w.drafts[i])&&!W.issues(w,w.drafts).length,'Check the four assignments first.');
+      return batchUI().writeAll();
+    /* @endDirectory */
     case 'storeColumn':return storeColumn(n);
     case 'renameProfile':return renameShootingProfile(n);
     case 'copyProfile':return copyShootingProfile(n);
@@ -2534,8 +2651,8 @@ document.addEventListener('click',e=>{
     actions.hidePopover();
     actions.previousElementSibling.focus({preventScroll:true});
   }
-  if(button?.dataset.a.startsWith('readColumn:')&&(reading||e.detail>1))return;
-  /* @directory */if(button?.dataset.a.startsWith('cardReview:')&&sessions.get(source)?.onePicker){
+  if((button?.dataset.a.startsWith('readColumn:')||button?.dataset.a==='readAll')&&(reading||e.detail>1))return;
+  /* @directory */if((button?.dataset.a.startsWith('cardReview:')||button?.dataset.a==='writeAll')&&sessions.get(source)?.onePicker){
     // A queued click must never follow a switch to another card or a newer draft.
     if(button.disabled||app.inert||modal.open||e.detail>1)return;
     const origin=source,workspace=w,action=button.dataset.a;
@@ -2581,6 +2698,7 @@ app.addEventListener('change',e=>{
       if(on)editInactive.add(+v);else editInactive.delete(+v);
       draw();return;
     }
+    if(id==='memorySet')return chooseMemories(v);
     if(data.creative)return chooseStyle(+data.creative,v);
     if(name==='highlight'){mark=on;draw();return}
     if(name==='onlyDiff'){differences=on;draw();return}

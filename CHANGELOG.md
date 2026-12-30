@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Bring named memory sets back as **Memory packages** in the grid. Add a four-color strip, package Save and recall, Read all with one undo step, and Write all with a single confirmation in the personal writer. Global status buttons reflect the current package and card. Individual column controls remain available.
+
 - Show green **Loaded** alongside **Written** when a column matches the writable settings on the connected card. Both buttons become available again after a writable edit.
 
 - Keep **Written** green when all writable settings match. Show manual camera reminders in the amber notification and beside the affected settings. Move write and restore results to a 12-second bottom notification with **Details** and **×**.
