@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add optional PROFILE-MANAGER.TXT registration to the isolated directory trial. Provide card names, colors, offline drafts, verified history and device-specific recovery checks. Include saved cards in version 9 workspace archives. Keep registration out of both existing launchers.
+
 - Rehearse a single directory connection for reading, writing and restoring four memories. Keep the wider browser grant isolated from the personal launcher until hardware qualification.
 
 - Add an opt-in personal SD writer on a separate loopback origin and a generated-file Chrome rehearsal. Preserve standard build isolation, per-file approval, independent backup verification and recovery. Record Round F camera results.

@@ -6,7 +6,15 @@
 
 A separate build on loopback port 47833 uses a single directory grant. The generated Chrome test uses browser-private storage and replaces pickers. It covers refusal while the card is present, a verified separate backup, cancellation, an interrupted M2 close, remaining M3 and M4, exact restoration without reselecting files, unchanged photo and fifth-file decoys and offline reconnection. Node exercises the card root and all four folder levels, two spellings, decoys, duplicate paths and denied permissions.
 
-Before promotion, check native Chrome grants on disposable media, cancel after review, verify the inventory, perform a supervised write and restore and verify camera recall. The broader grant puts responsibility for photo protection in the app. No automatic card identifier is created. Paths and identical memories cannot establish physical identity.
+Before promotion, check native Chrome grants on disposable media, cancel after review, verify the inventory, perform a supervised write and restore and verify camera recall. The broader grant puts responsibility for photo protection in the app. Registration is optional. Paths and identical memories cannot establish physical identity.
+
+## Registration
+
+Only the directory trial includes the marker writer. It requires a card root, explicit registration, a verified off-card snapshot, valid originals and the write lock. It checks the fixed name, rejects conflicting spellings, verifies an empty new file, stages the generated text in an exclusive stream, checks again and reads back the result. No automatic retry, deletion, replacement or repair. Interrupted creation can leave an empty file. Stop and inspect unexpected markers.
+
+The browser API lacks an atomic create-only guarantee. An external program creating an empty file between the absence check and creation can race the app. Close other editors. The ID identifies a registration, not hardware. A byte-for-byte clone with a copied marker cannot be reliably distinguished. The app checks the ID throughout review and writing. Changed memories require a decision. Temporary sessions and imported data cannot confer another registration’s restore rights.
+
+Generated tests cover case collisions, oversized and malformed markers, canceled and interrupted registration, changed files, workspace exports, two independent cards, marker substitution before commit, offline restart, re-linking, photo controls and restore isolation. These checks use generated data. Before enabling the new flow, verify real Chrome permissions, inventory, marker readback and camera behavior on disposable media. Confirm a new camera photo and all four memories survive reinsertion. Check two physical cards when available. Never format a card as part of this procedure.
 
 ## Round F
 

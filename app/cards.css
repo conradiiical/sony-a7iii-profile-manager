@@ -1,0 +1,16 @@
+.cardDot{display:inline-block;flex:none;background:linear-gradient(125deg,var(--tint),var(--end));width:13px;height:13px;border-radius:50%;box-shadow:inset 0 0 0 1px #ffffff38;vertical-align:middle;margin-right:9px}
+.cardMenu{max-width:220px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cardHint,.cardLine{display:flex;align-items:center;gap:12px;justify-content:space-between;flex-wrap:wrap}
+.cardLine{border-top:1px solid var(--line);padding:15px 0}
+.cardLine small{display:block;margin-top:6px;color:#a1acba}
+.cardLine strong,.cardShelf p{overflow-wrap:anywhere}
+.cardColors{display:grid;grid-template-columns:repeat(12,1fr);gap:10px;border:0;margin:14px 0 22px;padding:0;width:min(100%,485px)}
+.cardColors legend{margin-bottom:10px}
+.cardColors label{position:relative;cursor:pointer}
+.cardColors input{position:absolute;inset:0;margin:0;opacity:0;cursor:pointer}
+.cardColors .cardDot{display:block;width:25px;height:25px;margin:0}
+.cardColors input:checked+i{outline:2px solid white;outline-offset:3px}
+.cardColors input:focus-visible+i{outline:3px solid #f19965;outline-offset:3px}
+#cardName,#sdFrom{display:block;width:100%;margin-top:8px}
+@media(max-width:1250px){.sourceBar .location{max-width:110px}.cardMenu{max-width:155px}}
+@media(max-width:560px){.cardColors{grid-template-columns:repeat(6,1fr)}}

@@ -1,6 +1,6 @@
 # A7 III CAMPRO field notes
 
-The [directory trial](WRITE-TESTS.md#directory-trial) changes file selection only. No additional camera fields or filenames are eligible.
+The [directory trial](WRITE-TESTS.md#directory-trial) keeps the same camera fields. Its one extra file is an optional root-level `PROFILE-MANAGER.TXT`. This fixed-format text contains recovery guidance, format version 1 and a random UUID. No nickname, color, camera serial or settings are stored in it. It is outside the Sony memory layout and is never included in CAMPRO checksums.
 
 [Round F](WRITE-TESTS.md#round-f) repeated the focus-mode change and restore across M1–M4. Personal mode uses the same verified field list. No inferred values gained write access.
 

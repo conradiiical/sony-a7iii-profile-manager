@@ -92,10 +92,25 @@ async function open(root,store,ready,build,match){
   const scope=onePicker?await require('./card-directory').directory(root):null;
   const picker=scope?{select:()=>root,pick:async n=>(await scope.files())[n-1]}:scopedPicker((kind,options)=>kind==='directory'?root:window.showOpenFilePicker(options),match);
   const initial=(await store.read('folder'))?.binding;
-  const id=initial?.id||L.id();
-  const owns=(w,backup)=>!!initial&&(initial.backup===backup||w.cardPairs?.[backup]===id);
+  const bindingId=initial?.id||L.id();
+  let id=bindingId,marker=null,cardId=null;
+  /* @directory */
+  const Marker=require('./marker');
+  marker=scope.whole?await Marker.read(root):null;
+  const pending=(await store.read()).cardOperation;
+  const oncePrefix=bindingId+':once:'+await digest([scope.location,marker])+':';
+  const resume=pending?.identity?.startsWith(oncePrefix);
+  cardId=match?.once||resume?null:marker;
+  id=cardId?bindingId+':card:'+cardId:resume?pending.identity:oncePrefix+(match?.token||L.id());
+  if(pending)check(pending.identity===id,'Reconnect the card with the interrupted write to finish recovery.');
+  /* @endDirectory */
+  const owns=(w,backup)=>!!initial&&((!scope&&initial.backup===backup)||w.cardPairs?.[backup]===id);
   async function verifyRoot(){
-    if(scope)return scope.paired(initial);
+    /* @directory */
+    await scope.descend();
+    if(scope.whole)check(await Marker.read(root)===marker,Marker.changed);
+    return;
+    /* @endDirectory */
     if(match)return match.verify(initial?.root);
     if(!initial||await root.isSameEntry(initial.root))return;
     if(initial.root.name!==root.name&&['PRIVATE','private'].includes(initial.root.name))
@@ -108,7 +123,7 @@ async function open(root,store,ready,build,match){
     if(!scope)check(await root.queryPermission({mode:'readwrite'})==='prompt'&&
       await root.queryPermission(readOnly)==='granted',permission);
     const link=await store.read('folder'),pair=link?.binding;
-    check(initial&&pair?.id===id&&link.name===pair.name&&pair.backup===initial.backup&&
+    check(initial&&pair?.id===bindingId&&link.name===pair.name&&pair.backup===initial.backup&&
       await initial.root.isSameEntry(pair.root),guidance);
     await verifyRoot();
     check(await root.resolve(link.dir)===null&&await link.dir.resolve(root)===null,guidance);
@@ -124,6 +139,7 @@ async function open(root,store,ready,build,match){
       return id;
     },
     async preflight(readerConfirmed,w,restore){
+      /* @directory */check((w.cards?.active??null)===cardId,'Select the connected card’s drafts first.');/* @endDirectory */
       check(scope||readerConfirmed,'Confirm the card is in the Mac reader before continuing.');
       await available();
       check(!restore||owns(w,restore),'Only originals from this paired card session can be restored.');
@@ -180,7 +196,63 @@ async function open(root,store,ready,build,match){
   if(initial)session.reader.pairId=id;
   session.personal=personal;
   session.onePicker=onePicker;
-  if(scope)session.refresh=()=>open(root,store,ready,build);
+  /* @directory */
+  Object.assign(session,{marker,cardId,whole:scope.whole,identity:id,verifyRoot});
+  // Persist only a user-authorized location beside the backup pairing, never
+  // in workspace data. Recheck ID and file digests on every later connection.
+  session.rememberLocation=async folder=>{
+    if(!initial||!cardId)return;
+    await navigator.locks.request('a7iii-folder-Local',async()=>{
+      await verifyRoot();
+      const saved=await store.read('folder');
+      check(saved?.binding?.id===bindingId&&saved.name===folder.state.link?.name,guidance);
+      const updated={...saved,binding:{...saved.binding,lastRoot:root}};
+      await store.setFolder(updated);
+      folder.state.link=updated;
+    });
+  };
+  const raw=session.reader.read;
+  session.reader.read=async n=>{
+    if(scope.whole)check(await Marker.read(root)===marker,Marker.changed);
+    return raw(n);
+  };
+  session.asCopy=async()=>{
+    await verifyRoot();
+    const fresh=await open(root,store,ready,build,{once:true});
+    check(fresh.marker===marker,Marker.changed);
+    return fresh;
+  };
+  session.refresh=async()=>{
+    const fresh=await open(root,store,ready,build,{once:!cardId,token:id.slice(oncePrefix.length)});
+    check(fresh.identity===id&&fresh.marker===marker,Marker.changed);
+    fresh.reader.cardId=session.reader.cardId;fresh.once=session.once;
+    return fresh;
+  };
+  session.register=async(w,folder)=>navigator.locks.request('a7iii-memory-write',{ifAvailable:true},async lock=>{
+    check(lock&&scope.whole&&!w.cardOperation&&!w.recovery,'Finish recovery and select the entire card first.');
+    await available();
+    await verifyShell(ready,build);
+    const files=await Card.inspect(session.reader);
+    const backup=await Card.backUp(w,store,session.reader);
+    const verify=async()=>{
+      await environment();
+      await verifiedState(w,store);
+      await scope.files();
+      const actual={};
+      for(const n of slots)actual[n]=require('./media').pack(await raw(n));
+      compareFiles(files,actual);
+      await Batch.proof(w,store,session.reader,folder,{backup,files});
+      await verifyShell(ready,build);
+    };
+    await available();
+    await verify();
+    const key=marker||await Marker.create(root,verify);
+    const fresh=await open(root,store,ready,build);
+    check(fresh.cardId===key&&fresh.paired,Marker.changed);
+    compareFiles(files,await Card.inspect(fresh.reader));
+    return {fresh,files,backup};
+  });
+  /* @endDirectory */
   session.paired=!!initial;
   return session;
 }

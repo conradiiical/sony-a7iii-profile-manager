@@ -72,6 +72,6 @@ async function directory(root){
     }catch(e){if(e.name==='NotFoundError')return;throw e}
     throw Error('The selected card is still accessible. Eject it safely in Finder and repeat the check.');
   }
-  return {descend,files,paired,missing,memory:base.dir,location:[root.name,...base.names].join('/')};
+  return {whole:start<0,descend,files,paired,missing,memory:base.dir,location:[root.name,...base.names].join('/')};
 }
 module.exports={directory};

@@ -225,7 +225,13 @@ async function connect(destination){
       }
       await verify('final');
       const status=copy(w.cardOperation.status);
-      await conclude(w,store,'Readback verified');
+      /* @directory */if(reader.cardId){
+        const next=copy(w),registry=require('./registry'),card=registry.active(next);
+        check(card?.id===reader.cardId,'Active card changed.');
+        card.hashes=await registry.hashes(expected);
+        card.seen=L.now();
+        await persist(w,store,next);
+      }/* @endDirectory */await conclude(w,store,'Readback verified');
       return status;
     }
     async function commit(confirmed){
@@ -243,4 +249,4 @@ async function connect(destination){
 function originalData(w,id,n){
   return w.backups.find(b=>b.id===id).items.find(i=>i.slot===n).data;
 }
-module.exports={connect};
+module.exports={connect,proof};

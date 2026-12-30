@@ -18,18 +18,19 @@ function fixtures({names,path,before,personal}){
       const fs=await navigator.storage.getDirectory();
       if(o.id==='a7iii-backups')return fs.getDirectoryHandle('Vault',{create:true});
       if(o.id!=='a7iii-card'||o.mode!=='readwrite')throw Error('Unexpected directory picker');
-      const root=await fs.getDirectoryHandle('Untitled',{create:true});
-      if(!localStorage.seeded){
+      const volume=sessionStorage.volume||'Untitled';
+      const root=await fs.getDirectoryHandle(volume,{create:true});
+      if(!localStorage[volume]){
         let dir=root;
         for(const name of ['private',...path.slice(1)])dir=await dir.getDirectoryHandle(name,{create:true});
         const seed=async(d,name,data)=>{
-          const stream=await (await d.getFileHandle(name,{create:true})).createWritable();
+          const stream=await open.call(await d.getFileHandle(name,{create:true}));
           await stream.write(data);await stream.close();
         };
         for(const [i,name] of names.entries())await seed(dir,name,Uint8Array.from(before[i]));
         await seed(dir,'CAMPRO05.DAT','decoy');
         await seed(await root.getDirectoryHandle('DCIM',{create:true}),'photo.JPG','untouched');
-        localStorage.seeded='1';
+        localStorage[volume]='1';
       }
       sessionStorage.picks=String(Number(sessionStorage.picks||0)+1);
       return root;
@@ -42,7 +43,7 @@ function fixtures({names,path,before,personal}){
     };
     const fp=FileSystemFileHandle.prototype,open=fp.createWritable;
     fp.createWritable=async function(opts){
-      if(localStorage.seeded&&names.includes(this.name)){
+      if(localStorage.Untitled&&names.includes(this.name)){
         if(opts?.mode!=='exclusive'||!opts.keepExistingData)throw Error('Wrong stream');
         const stream=await open.call(this,opts),n=names.indexOf(this.name)+1;
         return {write:b=>stream.write(b),abort:()=>stream.abort(),async close(){
@@ -221,7 +222,19 @@ function fixtures({names,path,before,personal}){
       await p.evaluate(()=>window.unmounted=true);await check('removed');await step('Check separation');
       await step('Choose Mac folder');await step('Enable backup');await expect('Backup verified');await act('close');
       await p.evaluate(()=>window.unmounted=false);await act('page:home');await connect();
-      for(const n of M.slots){await act('readColumn:'+n);await p.selectOption('#cell'+n+'-gm1','2')}
+      const marker=volume=>p.evaluate(async volume=>{
+        const root=await (await navigator.storage.getDirectory()).getDirectoryHandle(volume);
+        return (await (await root.getFileHandle('PROFILE-MANAGER.TXT')).getFile()).text();
+      },volume);
+      const register=async name=>{
+        await act('sd:remember');await p.fill('#cardName',name);
+        await step('Register card');await p.locator('.cardMenu').filter({hasText:name}).waitFor();
+      };
+      await act('sd:remember');await capture('register');await act('close');
+      await assert.rejects(marker('Untitled'));
+      await register('Family');const first=await marker('Untitled');
+      assert.ok(!first.includes('Family')&&first.includes('Card ID '));
+      for(const n of M.slots)await p.selectOption('#cell'+n+'-gm1','2')
       await all();await act('close');assert.deepEqual(await files(),before);
       await fault('halt2');await all();await step('Write M1, M2, M3, M4');
       await p.waitForFunction(()=>sessionStorage.trace?.includes('close2'));
@@ -244,7 +257,59 @@ function fixtures({names,path,before,personal}){
       assert.deepEqual(errors,[]);
       await p.reload();await ready();await p.locator('.location').waitFor();
       assert.equal(await p.evaluate(()=>sessionStorage.picks),'1');
-      console.log('Personal directory rehearsal passed. One connection through recovery and restore. Decoys unchanged.');
+      await act('page:home');
+      await p.evaluate(()=>sessionStorage.volume='Card B');await connect();await register('Sports');
+      const second=await marker('Card B');assert.notEqual(second,first);
+      assert.notEqual(await p.inputValue('#cell1-gm1'),'2');
+      await p.selectOption('#cell1-gm1','1');
+      await act('page:backups');
+      assert.equal(await p.locator('[data-a^="cardRestore:"]').count(),1);
+      await capture('my-cards');
+      await p.locator('[data-a^="sd:edit:"]').last().click();
+      await p.fill('#cardName','Outdoors');await step('Save');
+      await p.locator('.cardMenu').filter({hasText:'Outdoors'}).waitFor();
+      assert.equal(await marker('Card B'),second);
+      const picks=await p.evaluate(()=>sessionStorage.picks);
+      await p.reload();await ready();await p.locator('.location').waitFor();
+      await p.locator('.cardMenu').filter({hasText:'Outdoors'}).waitFor();
+      assert.equal(await p.evaluate(()=>sessionStorage.picks),picks);
+      await p.evaluate(()=>sessionStorage.volume='Untitled');await act('pickSource');
+      await p.locator('.cardMenu').filter({hasText:'Family'}).waitFor();
+      await act('page:home');assert.equal(await p.inputValue('#cell1-gm1'),'2');
+      await act('sd:manage');await p.locator('dialog [data-a^="sd:offline:"]').click();
+      await step('Edit offline');await p.locator('.cardMenu').filter({hasText:'Outdoors · Offline'}).waitFor();
+      assert.equal(await p.inputValue('#cell1-gm1'),'1');
+      assert.equal(await p.locator('.location').count(),0);
+      assert.equal(await marker('Untitled'),first);
+      const putMarker=async text=>p.evaluate(async text=>{
+        const root=await (await navigator.storage.getDirectory()).getDirectoryHandle('Untitled');
+        const file=await root.getFileHandle('PROFILE-MANAGER.TXT');
+        const writer=await file.createWritable();await writer.write(text);await writer.close();
+      },text);
+      await connect();await all();await putMarker(second);
+      await step('Write M1, M2, M3, M4');await expect('Card identifier changed');
+      await act('close');assert.deepEqual(await files(),before);
+      await putMarker(first);
+      await p.evaluate(async changes=>{
+        let dir=await navigator.storage.getDirectory();
+        for(const n of ['Untitled','private','SONY','SETTING','7M3N'])dir=await dir.getDirectoryHandle(n);
+        const h=await dir.getFileHandle('CAMPRO01.DAT'),writer=await h.createWritable({mode:'exclusive',keepExistingData:true});
+        await writer.write(Uint8Array.from(changes));await writer.close();
+      },expected[0]);
+      await act('pickSource');await expect('Review card identity');
+      await p.click('#asCopy');await p.locator('.location').waitFor();
+      assert.equal(await p.locator('.cardMenu').textContent(),'My cards ▾');
+      await act('pickSource');await expect('Review card identity');await step('Same card');
+      await p.locator('.cardMenu').filter({hasText:'Family'}).waitFor();
+      await act('sd:manage');await p.locator('dialog [data-a^="sd:forget:"]').first().click();
+      await step('Forget locally');await p.locator('.location').waitFor({state:'hidden'});
+      await connect();await act('sd:remember');await p.fill('#cardName','Relinked');await step('Link card');
+      await p.locator('.cardMenu').filter({hasText:'Relinked'}).waitFor();
+      assert.equal(await marker('Untitled'),first);
+      await putMarker('Foreign marker');await act('pickSource');await expect('Unexpected PROFILE-MANAGER.TXT');
+      assert.equal(await marker('Untitled'),'Foreign marker');
+      assert.deepEqual(errors,[]);
+      console.log('Directory trial passed registration, restore, recovery, restart, unchanged decoys, offline drafts and two-card isolation.');
       return;
     }
     await act('page:backups');

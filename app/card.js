@@ -34,7 +34,12 @@ async function capture(w,store,reader,files,label){
   const next=copy(w);
   next.backups.push(b);
   (next.originals??={})[b.id]=await digest(b);
-  /* @native */if(reader.pairId)(next.cardPairs??={})[b.id]=reader.pairId;/* @endNative */
+  /* @native */if(reader.pairId)(next.cardPairs??={})[b.id]=reader.pairId;/* @directory */
+  if(reader.cardId){
+    const card=require('./registry').find(next,reader.cardId);
+    check(card&&next.cards.active===reader.cardId,'Reconnect the selected card.');
+    card.history.push(b.id);
+  }/* @endDirectory *//* @endNative */
   await store.commit(next);
   const saved=await store.read();
   check(same(next,saved),'Snapshot persistence failed.');

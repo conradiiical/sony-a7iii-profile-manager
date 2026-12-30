@@ -355,3 +355,9 @@ We gave the personal writer its own localhost address. That keeps its file permi
 A second picker expected the card root. Selecting private again caused a confusing error. Our new rehearsal starts from a single directory and follows the Sony path. This simplifies selection at a cost. Chrome can edit every file within the selected directory, so the app must enforce the four-file boundary.
 
 After restoring all four generated memories, reconnection failed. The latest backup contained the state just before restoration. Comparing the current files to paired, verified snapshots fixed the restart. It also highlighted why a saved profile and a physical card need separate identities.
+
+## 29 December 2026 · Two cards called Untitled
+
+A folder name makes a poor card label. Replacing one SD card with another can leave the same path in Finder. Even four matching memory files might just mean both cards were set up for the same shoot.
+
+We tried an optional text file containing a random ID. The photographer’s nickname and color stay in the workspace. In an isolated Chrome test we registered two cards with identical memories, edited separate drafts and replaced the marker during a review. The app stopped before opening a memory stream. Copying both the ID and the settings remains indistinguishable from the original. Testing the marker in the camera comes next.

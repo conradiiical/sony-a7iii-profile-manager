@@ -35,7 +35,7 @@ if(round||trial){
     sources['./batch-ui']=read('app/batch-ui.js');
     if(native){
       sources['./destination']=read('app/standalone.js');
-      if(native.onePicker)sources['./card-directory']=read('app/card-directory.js');
+      if(native.onePicker)for(const f of ['card-directory','registry','marker','card-ui'])sources['./'+f]=read('app/'+f+'.js');
       sources['./qualified-picker']=read('app/qualified-picker.js');
       sources['./private-path']=read('app/private-path.js');
       sources['./qualification']='module.exports='+JSON.stringify(native);
@@ -59,6 +59,7 @@ if(round||trial){
 }
 for(const name of Object.keys(sources)){
   const body=sources[name]
+    .replace(/\/\* @directory \*\/([\s\S]*?)\/\* @endDirectory \*\//g,(_,code)=>native?.onePicker?code:'')
     .replace(/\/\* @native \*\/([\s\S]*?)\/\* @endNative \*\//g,(_,code)=>{
       const [yes,no='']=code.split('/* @elseNative */');
       return native?yes:no;
@@ -81,12 +82,12 @@ const scripts='(()=>{const cache={},modules={'+Object.entries(sources).map(([k,v
   '};function load(k){if(!cache[k]){cache[k]={exports:{}};modules[k](cache[k],load)}return cache[k].exports}load("./main")})();';
 if(native&&(/\.\/samples|\.\/mock|\.\/rig|sessionStorage|removeEntry|showSaveFilePicker|\.move\(/.test(scripts)||
   !scripts.includes('serviceWorker.register')||scripts.split('showOpenFilePicker(').length!==2||
-  scripts.split('.createWritable(').length!==3))throw Error('Unexpected qualification capabilities');
+  scripts.split('.createWritable(').length!==(native.onePicker?4:3)))throw Error('Unexpected qualification capabilities');
 if(round&&!native&&/showOpenFilePicker|showDirectoryPicker\(|serviceWorker\.register|\.\/pilot/.test(scripts))throw Error('Unexpected picker or cache');
 if(!round&&/\.\/batch|\.\/destination|batch-1|batchStep/.test(scripts))throw Error('Batch code in standard build');
 if(!round&&!trial&&/\.\/pilot|\.\/rig|\.\/write-checks|pilotDialog|showOpenFilePicker|selected\.createWritable/.test(scripts))throw Error('Trial in normal build');
 if(!lab&&/qualificationHarness|physicalReader|Simulated SD card|Simulate install|T\.virtual|scanDemo|Demo mode|writeColumn|\.\/transaction/.test(scripts))throw Error('Non-release code in browser build');
-const assets={'index.html':read('app/index.html'),'app.js':scripts,'style.css':read('app/style.css'),
+const assets={'index.html':read('app/index.html'),'app.js':scripts,'style.css':read('app/style.css')+(native?.onePicker?read('app/cards.css'):''),
   'icon.svg':read('app/icon.svg'),'manifest.webmanifest':read('app/manifest.webmanifest')};
 const hash=text=>crypto.createHash('sha256').update(text).digest('hex');
 const version=hash(JSON.stringify(assets)+read('app/sw.js')).slice(0,16);

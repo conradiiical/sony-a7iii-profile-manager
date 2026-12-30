@@ -81,7 +81,7 @@ function validateRecords(w){
       settings(d.over,true);
     }
   }
-  drafts(w.drafts);
+  drafts(w.drafts);/* @directory */if('cards' in w)require('./registry').validate(w,{drafts,shape,unique,identity});/* @endDirectory */
   function validateSet(set,nested=false){
     shape(set,['id','name','drafts','number','draft',...(nested?[]:['previous'])]);
     check(identity(set.id)&&string(set.name)&&Object.keys(set.drafts).length,'Invalid set');drafts(set.drafts);
@@ -152,7 +152,7 @@ function upgradeMetering(w){
   return w;
 }
 const portable=['working','packages','workbench','packageTabs','revisions','sets','trials','studio','drafts','prefs','backups','history'];
-function colorVersion(data){
+function colorVersion(data){/* @directory */if(data.cards)return 9;/* @endDirectory */
   const hasBlend=ds=>Object.values(ds||{}).some(d=>isGradient(d.color));
   if(Object.values(data.prefs.colors||{}).some(isGradient)||data.packageTabs.some(t=>isGradient(t.color))||
     hasBlend(data.drafts)||hasBlend(data.working?.outside)||
@@ -173,7 +173,7 @@ async function archive(w,kind='workspace',rid){
       if(w.prefs.colors?.[rev.profile])data.prefs.colors[rev.profile]=w.prefs.colors[rev.profile];
     }
   }
-  const version=colorVersion(data);
+  /* @directory */if(kind==='workspace'&&w.cards)data.cards=require('./registry').portable(w);/* @endDirectory */const version=colorVersion(data);
   const payload={version,kind,model:'ILCE-7M3',data};
   const bundle={payload,sha256:await digest(payload)};
   await openArchive(bundle);
@@ -183,14 +183,14 @@ async function openArchive(bundle){
   shape(bundle,['payload','sha256']);
   const p=bundle.payload;
   shape(p,['version','kind','model','data']);
-  check([1,2,3,4,5,6,7,8].includes(p.version)&&p.model==='ILCE-7M3'&&['workspace','profile','backups'].includes(p.kind),'Unsupported archive');
+  check([1,2,3,4,5,6,7,8/* @directory */,9/* @endDirectory */].includes(p.version)&&p.model==='ILCE-7M3'&&['workspace','profile','backups'].includes(p.kind),'Unsupported archive');
   check(await digest(p)===bundle.sha256,'Archive integrity mismatch');
   const data=copy(p.data);
   if(p.version<3)data.working=null;
   if(p.version===1){data.packages=[];data.workbench=null}
   if(p.version<5)data.packageTabs=[];
   check(Array.isArray(data.packageTabs),'Invalid package tabs');
-  shape(data,portable);check(portable.every(k=>Object.hasOwn(data,k)));
+  shape(data,/* @directory */p.version===9&&p.kind==='workspace'?[...portable,'cards']:/* @endDirectory */portable);check(portable.every(k=>Object.hasOwn(data,k)));
   if(p.version<6)upgradeMetering(data);
   validateRecords(data);
   check(Math.max(6,p.version)===colorVersion(data),'Archive version does not match package visibility or colors');
@@ -204,7 +204,7 @@ async function merged(w,bundle,{replace=false,positions=[],preferences=false}={}
   const incoming=await openArchive(bundle),out=copy(w),map=new Map(),stats={added:0,skipped:0,separate:0};
   check(!replace||bundle.payload.kind==='workspace'&&!w.recovery&&!w.cardOperation,'Replacement blocked during recovery');
   if(replace){
-    for(const k of portable)if(k!=='backups')out[k]=incoming[k];
+    /* @directory */if(incoming.cards)out.cards=incoming.cards;else delete out.cards;/* @endDirectory */for(const k of portable)if(k!=='backups')out[k]=incoming[k];
     out.undo=[];out.redo=[];
   }
   async function add(a,x){
@@ -221,7 +221,8 @@ async function merged(w,bundle,{replace=false,positions=[],preferences=false}={}
   }
   const backupIDs=new Map();
   for(const b of incoming.backups)backupIDs.set(b.id,await add(out.backups,b));
-  for(const h of incoming.history)if(backupIDs.has(h.backup))h.backup=backupIDs.get(h.backup);
+  for(const h of incoming.history)if(backupIDs.has(h.backup))h.backup=backupIDs.get(h.backup);/* @directory */
+  if(replace&&out.cards)for(const c of out.cards.items)c.history=c.history.map(id=>backupIDs.get(id));/* @endDirectory */
   if(!replace){
     const localFamilies=new Set([...out.packages.map(p=>p.family),out.workbench?.family]);
     const packageIDs=new Map();
@@ -249,7 +250,7 @@ async function merged(w,bundle,{replace=false,positions=[],preferences=false}={}
     const oldProfiles=new Set(w.revisions.map(r=>r.profile));
     for(const r of incoming.revisions)map.set(r.id,await add(out.revisions,r));
     const fix=ds=>{for(const d of Object.values(ds)){if(!d.local)d.rid=map.get(d.rid);remapPackage(d.bundle)}};
-    fix(incoming.drafts);
+    fix(incoming.drafts);/* @directory */require('./registry').merge(out,incoming,fix,backupIDs);/* @endDirectory */
     for(const n of positions){
       if(incoming.drafts[n])out.drafts[n]=incoming.drafts[n];
       else delete out.drafts[n];

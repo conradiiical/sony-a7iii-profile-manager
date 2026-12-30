@@ -19,6 +19,18 @@ The browser cannot exclude a last-instant external edit, power failure or identi
 
 The [directory trial](WRITE-TESTS.md#directory-trial) changes the first selection to **Connect SD card**. Choosing the entire card grants the site edit access throughout that selection, including photos. Selecting 7M3N limits that exposure. The application checks fixed memory names and existing files. Keep the one-time Mac backup check. Prepare one review for the selected slots and confirm once. Reconnect after a changed file, lost permission or uncertain removal. Disconnecting in the app does not revoke permission in Chrome.
 
+## Registered cards
+
+Available in the isolated directory trial only. The normal viewer and the file-by-file personal launcher cannot create identification files.
+
+1. Choose **Connect SD card** and select the whole card. For first use complete **Backups → Verify Mac folder**, including the one-time removal check. Reconnect after the app confirms separation. The app must find all four valid α7 III memories.
+2. Choose **Use once** to skip registration. The app cannot identify a card from a subfolder alone. Choose **Remember this card** to create a small root file after the app verifies a fresh backup. Name it, choose a color, choose the starting drafts and confirm. A valid existing marker offers **Link this card** without rewriting the file.
+3. Open the card menu or **Backups → My cards** to rename, recolor, inspect backup history, forget a record or edit drafts offline. Each card keeps its four assignments. Shooting profiles and Picture Profile packages remain shared. Switching preserves drafts and starts a new undo history. Offline selection disconnects the current target. Only connected cards can receive a reviewed write.
+4. Reopen a card to verify its ID and all four current memories. The last active card can reopen on reload if access persists and the files match. If settings differ, review the physical card. Keep your drafts, replace the changed slots after confirmation, or use a copy once with separate restore eligibility. An interrupted operation locks switching until recovery on its original target.
+5. **Forget locally** removes the record and drafts. It preserves the marker and archived backups. After formatting, register M1–M4 in the camera first, then register a new ID and choose to copy the old drafts. Review any proposed changes separately.
+
+Workspace export and automatic Mac backup include card names, colors, assignments, last verified digests and snapshot references in format 9. This requires a compatible trial build to import. Merge retains existing local card drafts. Importing cannot grant permissions or restore authority. Selecting the root gives the site edit permission for the whole selection. Close other editors and maintain independent photo backups. See [registration constraints](WRITE-TESTS.md#registration).
+
 ## Read a memory folder
 
 1. Choose **Select card**. Select **PRIVATE** on your SD card for narrower access. Chrome can read the entire folder you choose. You can also select the card (for example, Untitled) or any folder along `PRIVATE/SONY/SETTING/7M3N`. If Chrome blocks selection of the whole volume, open PRIVATE instead. Allow viewing only. Chrome may show `PRIVATE` as `private`. When starting from the card, the reader tries the lowercase spelling only if Chrome reports the uppercase entry missing. The Sony folders and filenames below it must match exactly. The bar shows the path from your selection and **Read only**. With a subfolder, the browser cannot verify the names above it. Check the volume yourself. A copied tree can also match.

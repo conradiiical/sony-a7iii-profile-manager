@@ -13,7 +13,7 @@ function workflow(session,w,db,folder,{step,dialog,report,box,checked,detail,esc
     const unchanged=targets.filter(n=>!changed.includes(n));
     const skip=slots.filter(n=>!targets.includes(n));
     const backup=folder?.state.link;
-    return '<p>Destination · '+esc(session.reader.location)+'</p><p>In order · '+(names(changed)||'None')+(unchanged.length?' · Already matches '+names(unchanged):'')+'</p>'+
+    return '<p>Destination · '+/* @directory */(session.reader.cardId?esc(require('./registry').active(w).name)+' · α7 III · '+esc(session.reader.cardId.slice(0,8))+' · ':'Use once · ')+/* @endDirectory */esc(session.reader.location)+'</p><p>In order · '+(names(changed)||'None')+(unchanged.length?' · Already matches '+names(unchanged):'')+'</p>'+
       (skip.length?'<p>Leave unchanged · '+names(skip)+'</p>':'')+
       (backup&&plan.backup?'<p>Backup · '+esc(backup.dir.name)+' / '+esc(backup.name)+'</p>':'')+
       (plan.backup?note(plan.backup):warn('No write available. Check for conflicts or unchanged files.'))+report(plan);

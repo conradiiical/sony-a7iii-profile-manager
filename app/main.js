@@ -116,12 +116,31 @@ async function start(isDemo){
 function heading(title,sub,actions=''){
   return `<div class="heading"><div><h1>${title}</h1><p>${sub}</p></div><div class="tools">${actions}</div></div>`;
 }
-function sourceBar(){
+/* @directory */
+function cardTools(){
+  const attach=session=>{
+    source=session.reader;sessions.set(source,session);live=false;draw();
+  };
+  const disconnect=()=>{source=null;live=false;draw()};
+  const step=async task=>{
+    busy=true;
+    for(const el of modal.querySelectorAll('button,input,select'))el.disabled=true;
+    try{await task()}
+    catch(e){
+      source=null;
+      if(!unsaved)w=await db.read();
+      dialog('Card check stopped',warn(e.message)+'<p>Reconnect the original card. If registration was interrupted, check the ID file. No automatic retry or cleanup will run.</p>');
+    }finally{busy=false;draw()}
+  };
+  return require('./card-ui').tools({w,session:sessions.get(source),esc,btn,dialog,close,time,change,paint:paintSwatches,
+    attach,disconnect,notice:toast,redraw:draw,home:()=>{page='home';draw()},value,modal,step,folder,store:db});
+}
+/* @endDirectory */function sourceBar(){
   const path=esc(source?.location),count=source?4-Object.keys(source.errors).length:0;
   let empty='No card selected',disconnect='Disconnect folder';
   /* @lab */ empty='Simulated SD card';disconnect='Disconnect folder and return to simulation'; /* @end */
   return '<div class="sourceBar">'+btn('pickSource',icon('sd')+/* @native */(destination.onePicker?'Connect SD card':'Select card')/* @elseNative */'Select card'/* @endNative */,'pickSource',!!w.recovery,/* @native */destination.onePicker?'Allow Chrome to edit the selected card or memory folder':/* @endNative */'Select card or memory folder · Choose PRIVATE for narrower read access')+
-    (source?'<span class="location" title="'+path+'">'+path+'</span><span class="readOnly">/* @native */'+(sessions.get(source)?.paired?'Review required':'Read only')+'/* @elseNative */Read only/* @endNative */'+(count<4?' · '+count+'/4':'')+'</span>'+
+    /* @directory */cardTools().toolbar()+/* @endDirectory */(source?'<span class="location" title="'+path+'">'+path+'</span><span class="readOnly">/* @native */'+(sessions.get(source)?.paired?'Review required':'Read only')+'/* @elseNative */Read only/* @endNative */'+(count<4?' · '+count+'/4':'')+'</span>'+
       btn('dropSource','×','quiet',false,disconnect):'<span class="simStatus">'+empty+'</span>')+'</div>';
 }
 /* @native */
@@ -148,36 +167,29 @@ async function pickSource(/* @native */matched/* @endNative */){
     /* @round *//* @native */
     const dir=matched?.root||await window.showDirectoryPicker(destination.onePicker?
       {mode:'readwrite',id:'a7iii-card'}:{mode:'read',id:'sony-private'});
-    const session=destination.onePicker||['PRIVATE','private'].includes(dir.name)?
+    /* @directory */source=null;draw();/* @endDirectory */const session=destination.onePicker||['PRIVATE','private'].includes(dir.name)?
       await destination.open(dir,db,()=>offline&&!updateReady,buildID,matched):null;
     const selected=session?session.reader:await Source.connect(dir);
     if(session)sessions.set(selected,session);
-    if(destination.onePicker&&matched?.remembered){
-      if(w.cardOperation||Object.keys(selected.errors).length)return;
-      const files=await Card.inspect(selected);
-      const snapshot=w.backups.slice().reverse().find(b=>session.owns(w,b.id)&&b.items.every(i=>files[i.slot]===i.data));
-      if(!snapshot)return;
-      await Card.originalBackup(w,snapshot.id,files);
-    }
     /* @elseNative */const session=await Batch.connect(destination),selected=session.reader;
     sessions.set(selected,session);/* @endNative *//* @endRound *//* @trial */const selected=await Pilot.select();/* @done *//* @normal */const selected=await Source.connect(dir);/* @defaultEnd */
     if(folder?.state.link)check(!await selected.overlaps(folder.state.link.dir),'Disconnect the overlapping backup folder before selecting this source.');
-    source=selected;live=false;draw();
+    /* @directory */if(!Object.keys(selected.errors).length)return await cardTools().connect(session,matched?.remembered);
+    if(matched?.remembered)return;
+    if(w.cards?.active||w.cardOperation)throw Error('The four memories are incomplete. Check the card in your camera.');
+    /* @endDirectory */source=selected;live=false;draw();
     const failed=Object.entries(source.errors);
     if(failed.length)return dialog('Read-only folder · '+(4-failed.length)+' of 4 available',
       each(failed,([n,error])=>warn('M'+n+' · '+error))+
       (failed.some(([,error])=>error==='Missing file')?'<p>Register missing slots using Camera Settings 1 → Memory on the camera.</p>':'')+
       '<p>Reconnect the card after correcting the files. Other valid slots can still be read.</p>');
-    /* @native */if(session?.onePicker){
-      toast(session.paired?'M1–M4 connected · Write opens a review.':'M1–M4 connected · Open Backups to verify a Mac folder.');
-      return;
-    }
-    if(session?.paired)return toast('Four memories verified · Review required before writing.');
+    /* @native */if(session?.paired)return toast('Four memories verified · Review required before writing.');
     if(session)return toast('Four memories verified · Open Backups to verify a Mac folder.');
     /* @endNative */toast('Four memories verified · Read only');
   }catch(e){
     if(e.name==='AbortError')return;
-    /* @native */if(matched?.remembered)return;
+    /* @directory */if(!matched?.remembered&&e.name!=='AbortError')return dialog('Could not connect SD card',warn(e.message)+
+      '<p>Choose the original card or 7M3N. Registration needs the whole card. Check the connection before continuing.</p>');/* @endDirectory *//* @native */if(matched?.remembered)return;
     if(e instanceof destination.PathMismatch)return matchFolder(e);/* @endNative */
     dialog('Could not open folder',warn(e.name==='NotFoundError'?'Could not find the Sony memory folder.':e.message)+
       '<p>Choose the SD card or a folder along PRIVATE → SONY → SETTING → 7M3N. If Chrome blocks the card itself, open PRIVATE instead. Your previous source is unchanged.</p>');
@@ -200,8 +212,8 @@ function draw(focus){
   /* @done *//* @round */
   switcher='<strong>'+esc(destination.label)+'</strong>';
   /* @native */if(destination.onePicker&&page==='home'&&!sessions.get(source)?.paired)
-    interrupted='<div class="alert">'+(source?'Open Backups → Verify Mac folder once before writing.':'Connect SD card and choose the card or 7M3N. Chrome can edit everything in the selected folder. The app writes only existing Sony memories.')+'</div>';/* @endNative */
-  if(w.cardOperation)interrupted='<div class="alert">Reconnect the same source to check progress. '+btn('batchRecovery','Review recovery','',!source)+'</div>';
+    interrupted='<div class="alert">'+(source?'Open Backups → Verify Mac folder once before writing.':'Connect SD card and choose the card or 7M3N. Chrome can edit everything in the selected folder. Registration adds one ID file. Memory writes edit only M1–M4.')+'</div>';/* @endNative */
+  /* @directory */if(page==='home'&&sessions.get(source)?.paired)interrupted=cardTools().prompt();/* @endDirectory */if(w.cardOperation)interrupted='<div class="alert">Reconnect the same source to check progress. '+btn('batchRecovery','Review recovery','',!source)+'</div>';
   /* @endRound */app.innerHTML=`<header><div class="brand">${btn('collapse',icon('menu'),'quiet',false,'Toggle navigation')}<strong>α7 <b>III</b></strong><span>Profile Manager</span></div>${extended?'':sourceBar()}
    <div class="tools"><span id="status"></span>${switcher}${/* @lab */extended?btn('connect',icon('camera')+(live?'Simulated card':'Connect demo'),'primary'):/* @end */''}</div></header>
    <div class="layout ${extended?'':'simple'} ${w.prefs.collapsed?'mini':''}"><aside><nav>${each(Object.entries(nav),([k,[ic,title]])=>btn('page:'+k,icon(ic)+'<span>'+title+'</span>',page===k||k==='library'&&page==='studio'?'active':'',false,title))}</nav>
@@ -1587,7 +1599,7 @@ function backups(){
   const ready=canReview();
   return heading('Backups','Your library and the original files from the selected memory folder.',
     btn('export','Export workspace','primary')+btn('import','Import archive'))+
-    folderPanel()+
+    /* @directory */cardTools().panel()+/* @endDirectory */folderPanel()+
     '<section class="panel"><div class="bar"><h2>Camera originals · '+originals.length+'</h2><div class="tools">'+
     btn('cardBackup','Back up M1–M4','',!ready)+btn('exportOriginals','Export originals','',!originals.length)+'</div></div>'+
     '<p>'+(ready?'All four memories were found. Each backup rechecks the files.':'Connect a card or folder with four valid memories to make a backup or review a restore.')+
@@ -1747,7 +1759,7 @@ async function previewImport(bundle){
         each(slots,n=>'<p>M'+n+' · '+esc(out.drafts[n]?L.baseRevision(out,out.drafts[n]).name:'Unassigned')+'</p>'),
         replace?'Back up and replace':'Merge locally',async()=>{
           if(replace)out.safety.push(await S.safeguard(db,w));
-          await db.commit(out);w=out;ppClip=null;live=false;page='home';close();draw();toast('Local import complete');
+          /* @directory */check(!w.cardOperation,'Resolve the interrupted operation before importing.');source=null;/* @endDirectory */await db.commit(out);w=out;ppClip=null;live=false;page='home';close();draw();toast('Local import complete');
         });
     });
 }
@@ -1986,7 +1998,7 @@ function handleClick(action){
     case 'folderOff':
       /* @native */check(!w.cardOperation,'Finish recovery before disconnecting its backup.');/* @endNative */return dialog('Disconnect backup folder?', '<p>Automatic copies will stop. The existing file will stay on your computer and edits will still save in this browser.</p>',
         'Disconnect',async()=>{await folder.disconnect();close();draw()});
-    case 'pickSource':return pickSource();
+    /* @directory */case 'sd':return cardTools().handle(arg,more);/* @endDirectory */case 'pickSource':return pickSource();
     case 'dropSource':source=null;live=false;break;
     case 'packageTab':return openTab(arg);
     case 'archiveProfile':return archiveShootingProfile(n);
@@ -2292,8 +2304,8 @@ window.addEventListener('beforeunload',e=>{if(unsaved||busy||folder?.state.savin
         source=null;draw();toast('SD card removed or changed. Your drafts are safe. Connect again.');
       }
     }));
-    if(destination.onePicker&&!w.cardOperation&&folder?.state.link?.binding?.memory){
-      const root=folder.state.link.binding.root;
+    if(destination.onePicker&&!w.cardOperation&&folder?.state.link?.binding?.memory/* @directory */&&w.cards?.active/* @endDirectory */){
+      const root=/* @directory */folder.state.link.binding.lastRoot||/* @endDirectory */folder.state.link.binding.root;
       if(await root.queryPermission({mode:'readwrite'}).catch(()=>'denied')==='granted')
         await enqueue(()=>pickSource({root,remembered:true}));
     }/* @endNative */
