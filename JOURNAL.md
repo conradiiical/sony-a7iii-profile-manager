@@ -429,3 +429,11 @@ The personal manager now keeps the selected folder and asks to edit it only when
 The browser was already keeping drafts, yet every column still offered to save the same profile again. A photographer looking at M1 needed to know whether those settings were already in the library. The column now shows **Saved** when it matches its assigned version. The first save pairs the name with a color. The view controls fit in the corner that used to count assigned slots.
 
 Chrome tests covered canceling a color change, saving a gradient, reopening offline and undoing an edit. Card status stays separate. In an earlier physical check that day, restoring M1 put the original bytes back on the disposable card while the editor kept the local A3 adjustment. A saved profile and the contents of a card can legitimately differ.
+
+## 30 December 2026 · What should Write M1 do?
+
+Clicking Write under M1 used to bring up four checkboxes. On a card that already matched, the next screen explained that nothing would change. Both screens asked the photographer to do work the app could do by itself.
+
+Each column now names its destination. The first confirmation shows the slot and card, with an option to skip future prompts. The app remembers that choice only after reading back a successful write. It still copies all four originals before changing one. Restoring a backup still asks which originals to put back.
+
+In Chrome we changed four browser-generated memories one at a time and compared the other files after each write. We also stopped a simulated M2 write after the file closed. On reopening, the manager required a recovery decision even with ordinary prompts turned off. This check used browser storage. The new shortcut has yet to be exercised on physical media.

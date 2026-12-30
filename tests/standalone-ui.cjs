@@ -246,10 +246,10 @@ function fixtures({names,path,before,personal}){
       const requests=()=>p.evaluate(()=>window.requests);
       await status('No card connected');
       const initialStatus=await p.locator('.cardAccess').boundingBox();
-      const all=async()=>{
-        await act('cardReview:1');
-        for(const n of [2,3,4])await check('destinations',n);
-        await step('Prepare review');await expect('Write M1, M2, M3, M4');
+      const prompt=async()=>{
+        await act('cardReview:1');await expect('Write M1 to Family?');
+        assert.equal(await p.locator('dialog input').count(),1);
+        assert.ok(!await p.locator('dialog input[name=skipWritePrompt]').isChecked());
       };
       await p.evaluate(()=>window.narrow=true);
       await connect();await act('page:backups');
@@ -348,21 +348,38 @@ function fixtures({names,path,before,personal}){
       const pickCount=await p.evaluate(()=>sessionStorage.picks);
       await p.evaluate(()=>{delete localStorage.editUntitled;window.requests=[];window.dispatchEvent(new Event('focus'))});
       await status('Connected · Read only');
-      await all();await act('close');assert.deepEqual(await files(),before);
+      await prompt();await check('skipWritePrompt');await act('close');assert.deepEqual(await files(),before);
       assert.deepEqual(await requests(),[]);
-      await all();await p.evaluate(()=>window.decline=true);
-      await step('Write M1, M2, M3, M4');await expectDeclined();
+      await prompt();await check('skipWritePrompt');await p.evaluate(()=>window.decline=true);
+      await step('Write M1');await expectDeclined();
       assert.deepEqual(await files(),before);assert.deepEqual(await requests(),['Untitled']);
       assert.equal(await p.evaluate(()=>sessionStorage.picks),pickCount);
       await p.evaluate(()=>window.decline=false);
-      console.log('View-only connect and backup, cancellation, registration denial, grant, revocation and batch denial passed.');
-      await fault('halt2');await all();await step('Write M1, M2, M3, M4');
+      console.log('View-only connect and backup, cancellation, registration denial, grant, revocation and column write denial passed.');
+      const verified=async n=>{
+        await p.locator('.outcome').filter({hasText:'M'+n+' saved and checked'}).waitFor();
+        assert.equal(await p.locator('dialog[open]').count(),0);
+        assert.deepEqual(await files(),expected.slice(0,n).concat(before.slice(n)));
+        await act('dismissResult');
+      };
+      await prompt();await check('skipWritePrompt');await step('Write M1');await verified(1);
+      await act('cardReview:1');await p.locator('#notice').filter({hasText:'already matches'}).waitFor();
+      assert.equal(await p.locator('dialog[open]').count(),0);
+      await fault('halt2');await act('cardReview:2');
       await p.waitForFunction(()=>sessionStorage.trace?.includes('close2'));
       assert.deepEqual(await files(),expected.slice(0,2).concat(before.slice(2)));
       await p.close();p=await ctx.newPage();await p.goto(url);await ready();await connect();
-      await act('batchRecovery');await check('resolution','remaining');await step('Continue');
-      await step('Write M3, M4');await p.locator('.outcome').filter({hasText:'M3, M4 saved and checked'}).waitFor();assert.deepEqual(await files(),expected);
-      await act('dismissResult');await act('page:backups');
+      await fault('');
+      await act('batchRecovery');await check('resolution','restore');await check('undoSlots',2);
+      await step('Continue');await step('Restore M2');
+      await p.locator('.outcome').filter({hasText:'M2 restored and checked'}).waitFor();
+      await act('dismissResult');await act('page:home');
+      assert.deepEqual(await files(),expected.slice(0,1).concat(before.slice(1)));
+      for(const n of [2,3,4]){
+        await act('cardReview:'+n);await verified(n);
+      }
+      console.log('One-click writes survived reload, isolated M1–M4 and kept interrupted recovery explicit.');
+      await act('page:backups');
       await p.locator('[data-a^="cardRestore:"]').last().click();
       for(const n of M.slots)await check('destinations',n);
       await p.evaluate(()=>{delete localStorage.editUntitled;window.requests=[]});
@@ -448,8 +465,8 @@ function fixtures({names,path,before,personal}){
         const file=await root.getFileHandle('PROFILE-MANAGER.TXT');
         const writer=await file.createWritable();await writer.write(text);await writer.close();
       },text);
-      await connect();await all();await putMarker(second);
-      await step('Write M1, M2, M3, M4');await expect('Card identifier changed');
+      await act('page:settings');await act('resetTips');await connect();await prompt();await putMarker(second);
+      await step('Write M1');await expect('Card identifier changed');
       await act('close');assert.deepEqual(await files(),before);
       await putMarker(first);
       await p.evaluate(async changes=>{

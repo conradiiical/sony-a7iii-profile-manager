@@ -9,6 +9,10 @@ for(const change of [{cards:{items:[{}]}},{drafts:{4:{}}},{undo:[{}]},{backups:[
 assert.deepEqual(G.preferences({schema:1,welcome:'other',grant:true,cardId:'private'}),{schema:1});
 assert.deepEqual(G.preferences({schema:1,welcome:'started',hideCardTip:true}),{schema:1,welcome:'started'});
 assert.equal(G.merge({schema:2},{}),null);
+assert.equal(G.preferences({schema:1,skipWritePrompt:'true'}).skipWritePrompt,undefined);
+const hidden=G.merge(null,{skipWritePrompt:true});
+assert.equal(G.merge(hidden,{welcome:'started'}).skipWritePrompt,true);
+assert.deepEqual(G.merge(hidden,null),{schema:1});
 const prev=G.merge(null,{welcome:'dismissed'});
 assert.deepEqual(G.merge(prev,{backupOffer:'later'}),{schema:1,welcome:'dismissed',backupOffer:'later'});
 assert.deepEqual(G.merge(prev,null),{schema:1});

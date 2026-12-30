@@ -4,6 +4,7 @@ const key='guidance-v1';
 function preferences(raw){
   const out={schema:1};
   if(raw?.schema!==1)return out;
+  if(raw.skipWritePrompt===true)out.skipWritePrompt=true;
   if(['dismissed','started'].includes(raw.welcome))out.welcome=raw.welcome;
   if(['later','offered','download'].includes(raw.backupOffer))out.backupOffer=raw.backupOffer;
   return out;

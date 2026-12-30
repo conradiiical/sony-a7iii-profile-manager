@@ -16,7 +16,7 @@ function restoreNotice(w,ns,file){
     '. The restored settings differ from your local '+(changed.length===1?'draft.':'drafts.')+
     ' To load the card settings, save any edits you want to keep, then use Read in the listed '+(changed.length===1?'column.':'columns.');
 }
-function workflow(session,w,db,folder,{step,needsBackup,complete,dialog,report,box,checked,detail,esc,warn,table,row,disconnect,reconnect}){
+function workflow(session,w,db,folder,{step,needsBackup,complete,run,skipPrompt,rememberPrompt,toast,dialog,report,box,checked,detail,esc,warn,table,row,disconnect,reconnect}){
   const reader=session.requiresReader?box('reader',1,'I’m using the same '+(session.personal?'':'disposable ')+'SD card in my Mac’s card reader.'):'';
   const names=ns=>ns.map(n=>'M'+n).join(', ');
   const selected=name=>checked(name).map(Number);
@@ -41,46 +41,69 @@ function workflow(session,w,db,folder,{step,needsBackup,complete,dialog,report,b
       esc(new Date(backup.date).toLocaleString())+'</p>':warn('No files will change. Check the settings below.');
     return (unchanged.length?'<p>Already matches '+names(unchanged)+'</p>':'')+checked+report(plan,null,diagnostic);
   }
-  async function review(ns,options){
-    const resume=()=>choose(null,options.restore,{ns,extras:options.extras});
+  async function review(ns,options,single=null,askAgain=false){
+    // Only a column click can use the single-slot path. Backup reconnection
+    // always returns to a prompt, even when ordinary prompts are hidden.
+    const resume=()=>single?run(()=>review([single],{},single,true),single):choose(null,options.restore,{ns,extras:options.extras});
     const paused=()=>session.onePicker&&!options.view&&needsBackup(session,resume);
     if(await paused())return;
     const test=await session.prepare(w,db,folder,ns,{...options,readerConfirmed:!!checked('reader').length});
     const {plan}=test;
+    /* @directory */if(single){
+      check(plan.kind==='Install'&&plan.targets.length===1&&plan.targets[0]===single&&
+        plan.changed.every(n=>n===single),'The target changed. Click Write again.');
+      const p=plan.plans[single];
+      if(p.errors.length)return dialog('Couldn’t write M'+single,warn(p.errors.join(' · '))+detail('Show details',report(plan)));
+      if(!plan.changed.length){
+        if(require('./workflow').manualKeys(p).length)return complete('<strong>M'+single+' has no changes the app can write.</strong>'+report(plan));
+        return toast('M'+single+' already matches the card.');
+      }
+      check(plan.backup,'A verified backup is required.');
+    }/* @endDirectory */
     if(!plan.backup)return dialog('Review only',show(plan));
-    const summary=show(plan),files=names(plan.changed);
+    const files=names(plan.changed);
+    async function apply(hidePrompt=false){
+      if(await paused())return;
+      /* @directory */if(session.onePicker){
+        await session.requestEdit();
+        // After Chrome returns, verify the reviewed originals, backup,
+        // permission and identities again before opening any stream.
+        for(const n of plan.changed){
+          check(await test.pick(n)==='granted','Card access changed. Review again.');
+          await test.grant(n,true);
+        }
+      }/* @endDirectory */
+      const status=await test.commit(session.onePicker||checked('approved').length===1);
+      if(hidePrompt)await rememberPrompt();
+      let refreshed=false;
+      disconnect();
+      if(session.onePicker)try{
+        const fresh=await session.refresh();
+        check(!Object.keys(fresh.reader.errors).length);
+        reconnect(fresh);refreshed=true;
+      }catch{ /* A verified write remains successful even if the card was removed afterward. */ }
+      const reminder=plan.kind==='Restore'||plan.restore?restoreNotice(w,plan.changed,n=>plan.plans[n].output):'';
+      if(session.onePicker)return complete('<strong>'+files+(plan.kind==='Restore'?' restored':' saved')+' and checked on '+destinationName()+'.</strong> '+
+        (refreshed?'Eject the card in Finder before removing it.':'Reconnect for another operation.')+warn(reminder)+
+        (Object.values(plan.plans).some(p=>p&&require('./workflow').manualKeys(p).length)?report(plan,status):detail('Review saved settings',report(plan,status))));
+      dialog('Readback verified',warn(reminder)+note(plan.backup)+
+        '<p>All four files were checked. '+(refreshed?'Card connected.':'Reconnect for another operation.')+' Verify recall in the camera separately.</p>'+
+        report(plan,status));
+    }
+    /* @directory */if(single){
+      if(!askAgain&&await skipPrompt())return apply();
+      return step('Write '+files+' to '+destinationName()+'?',
+        '<p>Only '+files+' will change. We’ve backed up your original settings. Leave the card in the reader until verification finishes.</p>'+
+        box('skipWritePrompt',1,'Don’t show this message again'),
+        'Write '+files,()=>apply(checked('skipWritePrompt').length===1));
+    }/* @endDirectory */
+    const summary=show(plan);
     const confirm=()=>step((plan.kind==='Restore'?'Restore ':'Write ')+files+' on '+destinationName()+'?',
       warn('Close other card editors and leave the card in the reader until the check finishes.'+
         (plan.changed.length>1?' If a write stops, earlier slots may already have changed.':''))+
       (session.onePicker?'':box('approved',1,'I checked the destination, separate backup, changes and manual steps.'))+
       (session.onePicker&&!session.canEdit?'<p>Chrome may ask to edit the selected folder. Declining leaves your card unchanged.</p>':'')+
-      summary,(plan.kind==='Restore'?'Restore ':'Write ')+files,async()=>{
-        if(await paused())return;
-        /* @directory */if(session.onePicker){
-          await session.requestEdit();
-          // After Chrome returns, verify the reviewed originals, backup,
-          // permission and identities again before opening any stream.
-          for(const n of plan.changed){
-            check(await test.pick(n)==='granted','Card access changed. Review again.');
-            await test.grant(n,true);
-          }
-        }/* @endDirectory */
-        const status=await test.commit(session.onePicker||checked('approved').length===1);
-        let refreshed=false;
-        disconnect();
-        if(session.onePicker)try{
-          const fresh=await session.refresh();
-          check(!Object.keys(fresh.reader.errors).length);
-          reconnect(fresh);refreshed=true;
-        }catch{ /* A verified write remains successful even if the card was removed afterward. */ }
-        const reminder=plan.kind==='Restore'||plan.restore?restoreNotice(w,plan.changed,n=>plan.plans[n].output):'';
-        if(session.onePicker)return complete('<strong>'+files+(plan.kind==='Restore'?' restored':' saved')+' and checked on '+destinationName()+'.</strong> '+
-          (refreshed?'Eject the card in Finder before removing it.':'Reconnect for another operation.')+warn(reminder)+
-          (Object.values(plan.plans).some(p=>p&&require('./workflow').manualKeys(p).length)?report(plan,status):detail('Review saved settings',report(plan,status))));
-        dialog('Readback verified',warn(reminder)+note(plan.backup)+
-          '<p>All four files were checked. '+(refreshed?'Card connected.':'Reconnect for another operation.')+' Verify recall in the camera separately.</p>'+
-          report(plan,status));
-      },session.onePicker?null:'approved');
+      summary,(plan.kind==='Restore'?'Restore ':'Write ')+files,()=>apply(),session.onePicker?null:'approved');
     function chooseFile(i){
       if(i===plan.changed.length)return confirm();
       const n=plan.changed[i],file=M.filename(n);
@@ -99,6 +122,10 @@ function workflow(session,w,db,folder,{step,needsBackup,complete,dialog,report,b
     chooseFile(0);
   }
   async function choose(n,restore,prior){
+    /* @directory */if(session.onePicker&&!restore){
+      check(slots.includes(n),'Choose a memory column.');
+      return run(()=>review([n],{},n),n);
+    }/* @endDirectory */
     if(session.onePicker&&await needsBackup(session,()=>choose(n,restore,prior)))return;
     const body=slots.map(i=>{
       const d=w.drafts[i];
