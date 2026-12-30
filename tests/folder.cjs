@@ -36,16 +36,25 @@ if(!navigator.locks)Object.defineProperty(navigator,'locks',{value:{request:(_,f
     for(const name of ['PRIVATE','DCIM','CAMPRO01.DAT','portrait.JPG','unrelated.json']){
       await assert.rejects(manager.enable({...dir,async *entries(){yield [name,{kind:'file'}]}},w),/empty/);
     }
-    overlap=true;await assert.rejects(manager.enable(dir,w),/camera tree/);overlap=false;
+    overlap=true;await assert.rejects(manager.enable(dir,w),/outside the selected SD card/);overlap=false;
     assert.equal(requests+opens,0);
     permission='denied';await assert.rejects(manager.enable(dir,w),/Allow/);
     assert.deepEqual(await fs.readdir(root),[]);
+    permission='granted';
+    // Permission can return after the card or destination changed.
+    const moved={...dir,requestPermission(){overlap=true;return 'granted'}};
+    await assert.rejects(manager.enable(moved,w),/outside the selected SD card/);
+    overlap=false;
+    await assert.rejects(manager.enable(dir,w,async()=>({
+      verify(){throw Error('card changed')}
+    })),/card changed/);
+    assert.equal(link,null);assert.equal(opens,0);assert.deepEqual(await fs.readdir(root),[]);
     permission='granted';await manager.enable(dir,w);assert.equal(opens,1);
     const dest=filePath(link.name),load=()=>fs.readFile(dest,'utf8'),initial=await load();
     await S.openArchive(JSON.parse(initial));
     await manager.sync(w);assert.equal(opens,1);
     permission='prompt';w.prefs.collapsed=true;w.backups.push(await S.snapshot(w.card,'Test'));
-    await manager.sync(w);assert.match(state.error,/Allow/);assert.equal(requests,2);
+    await manager.sync(w);assert.match(state.error,/Allow/);assert.equal(requests,3);
     assert.equal(await load(),initial);
     permission='granted';await manager.sync(w,true);assert.equal(state.error,'');
     const saved=await load(),restored=await S.openArchive(JSON.parse(saved));
@@ -62,6 +71,11 @@ if(!navigator.locks)Object.defineProperty(navigator,'locks',{value:{request:(_,f
     const other=filePath(link.name);
     await fs.unlink(other);await manager.sync(w);assert.match(state.error,/missing/);
     await manager.disconnect();await manager.sync(w);assert.deepEqual(await fs.readdir(root),[path.basename(dest)]);
+    await assert.rejects(manager.enable(dir,w,async()=>({
+      async verify(){},async bind(){throw Error('card changed after backup')}
+    })),/changed after backup/);
+    assert.equal(link,null);assert.equal(state.link,null);
+    assert.equal(await load(),'bad');
     console.log('Temporary disk JSON export, re-import, camera exclusions, permissions, stale state, failed writes, interference and disconnect passed');
   }finally{
     for(const name of await fs.readdir(root))if(/^A7III-Demo-[0-9a-f-]{36}\.json$/.test(name))await fs.unlink(filePath(name));

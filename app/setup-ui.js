@@ -43,17 +43,17 @@ function tools({w,db,folder,source,step,needsBackup,dialog,close,btn,table,row,d
       '<p>Only missing memories will be created. No photos will be opened. Cancel to edit the columns first.</p>';
     if(!folder.state.link?.binding){
       step('Sony α7 III detected',message+
-        '<p>First, verify an independent backup folder with the card removed. The setup snapshot includes existing files and placeholders for missing memories. No card changes in this step.</p>',
-        'Verify Mac folder',async()=>{
-          await gate();await Setup.templates(data);
-          const scope={memory:base.dir,setup:{base,files:{...data.files,...base.files}},async missing(){
-            check(await root.queryPermission({mode:'read'})==='granted','Read permission lost.');
-            try{await root.getDirectoryHandle(base.chain[0].name,{create:false})}
-            catch(e){if(e.name==='NotFoundError')return;throw e}
-            throw Error('The selected card is still accessible. Safely eject it and check again.');
-          }};
-          await enroll({enroll:()=>D.enrollment(root,null,w,db,scope)});
-        });
+        '<p>Leave the card inserted. Choose a backup folder on your computer. We’ll save any existing memories and a template for each missing slot. This won’t change the card.</p>',
+        'Choose backup folder',()=>enroll({
+          reader:Setup.reader(root),
+          prepare:async store=>{
+            await gate();await Setup.templates(data);
+            const scope={whole:true,memory:base.dir,setup:{base,files:{...data.files,...base.files}}};
+            return D.enrollment(root,null,w,store,scope,gate);
+          },
+          cancel:()=>choose(base),
+          resume:async()=>{await Media.unchanged(base);await choose(base)}
+        }));
       return;
     }
     const guard=selection=>needsBackup({reader:Setup.reader(root)},()=>choose(base,selection),()=>Media.unchanged(base));

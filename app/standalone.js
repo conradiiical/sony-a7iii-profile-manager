@@ -11,7 +11,7 @@ const personal=config.personal===true;
 const onePicker=personal&&config.onePicker===true;
 const label=config.regular?'Personal · SD writer':/* @integrated */config.integrated?'Card setup · Trial':/* @endIntegrated */onePicker?'SD card trial':'Disposable card trial';
 const blocked=personal?'Writing disabled. Use a Chrome '+config.chrome+' tab on macOS '+config.os+' at '+config.origin+'.':'Writing disabled. Use the approved local Chrome session on your Mac.';
-const guidance=onePicker?'Verify a separate Mac folder in Backups, then reconnect the card.':'Open Backups to verify a separate Mac folder. Reconnect PRIVATE on the same card afterward.';
+const guidance=onePicker?'Choose a backup folder on your computer in Backups.':'Open Backups to verify a separate Mac folder. Reconnect PRIVATE on the same card afterward.';
 const permission='Remove this site’s folder edit access in Chrome. Reconnect PRIVATE with view access only.';
 const readOnly={mode:'read'};
 async function environment(){
@@ -41,8 +41,12 @@ async function missing(root){
   catch(e){if(e.name==='NotFoundError')return;throw e}
   throw Error('The selected card is still accessible. Eject it safely in Finder and repeat the check.');
 }
-async function enrollment(root,reader,w,store,scope){
+async function enrollment(root,reader,w,store,scope,verifyRoot){
   await environment();
+  if(onePicker){
+    check(scope?.whole,'Select the top level of the SD card first.');
+    await verifyRoot();
+  }
   check(!w.cardOperation&&!w.recovery&&!await store.read('folder'),'Disconnect the previous backup folder first.');
   let files,backup,verify=Card.originalBackup;
   /* @integrated */const setup=scope?.setup;
@@ -57,17 +61,22 @@ async function enrollment(root,reader,w,store,scope){
   }
   await verify(w,backup,files);
   const version=w.version;
-  async function unavailable(){
+  async function validate(dir){
     await environment();
     check(w.version===version,'Workspace changed. Reconnect the card and start again.');
     await verifiedState(w,store);
-    if(scope)await scope.missing();else await missing(root);
+    if(onePicker){
+      check(!await root.isSameEntry(dir)&&await root.resolve(dir)===null&&await dir.resolve(root)===null,
+        'Choose a folder on your computer outside the SD card.');
+      await verifyRoot();
+      /* @integrated */if(setup)await require('./setup-media').unchanged(setup.base);
+      else /* @endIntegrated */await Card.current(w,store,reader,files);
+    }else await missing(root);
     await verify(await store.read(),backup,files);
   }
-  return {backup,/* @integrated */setup:!!setup,/* @endIntegrated */unavailable,async complete(folder){
-    await unavailable();
-    const link=folder.state.link;
-    check(link&&!folder.state.error&&await link.dir.queryPermission({mode:'readwrite'})==='granted',guidance);
+  return {backup,verify:validate,async bind(link){
+    await validate(link.dir);
+    check(await link.dir.queryPermission({mode:'readwrite'})==='granted',guidance);
     const file=await link.dir.getFileHandle(link.name,{create:false});
     check(await file.isSameEntry(link.file),guidance);
     const saved=await file.getFile();
@@ -76,18 +85,10 @@ async function enrollment(root,reader,w,store,scope){
     check(await digest(text)===link.hash&&text===JSON.stringify(await S.archive(w)),guidance);
     const archive=await S.openArchive(JSON.parse(text));
     await S.verifySnapshot(archive.backups.find(b=>b.id===backup),files);
-    await unavailable();
-    // Remember the directory for revalidation. Disconnecting
-    // the backup forgets it. Never persist any picked memory file handle.
-    const binding={root,/* @integrated */...(setup?{setup:true}:{}),/* @endIntegrated */...(scope?{memory:scope.memory}:{}),id:L.id(),backup,name:link.name,date:L.now()};
-    await navigator.locks.request('a7iii-folder-Local',async()=>{
-      const current=await store.read('folder');
-      check(current?.name===link.name&&current.hash===link.hash&&await current.file.isSameEntry(file),guidance);
-      await store.setFolder({...current,binding});
-      const stored=await store.read('folder');
-      check(stored.binding.id===binding.id&&await root.isSameEntry(stored.binding.root),guidance);
-      folder.state.link=stored;
-    });
+    await validate(link.dir);
+    // This is a directory relationship, not a physical drive identifier.
+    return {root,/* @integrated */...(setup?{setup:true}:{}),/* @endIntegrated */...(scope?{memory:scope.memory}:{}),
+      method:onePicker?'outside-card':'removed',id:L.id(),backup,name:link.name,date:L.now()};
   }};
 }
 // Re-check the controlling worker and its entire shell before each new review
@@ -213,14 +214,35 @@ async function open(root,store,ready,build,match){
   session.enroll=async(w,db)=>{
     await environment();
     await verifyShell(ready,build);
-    return enrollment(root,session.reader,w,db,scope);
+    return enrollment(root,session.reader,w,db,scope,verifyRoot);
   };
   session.owns=owns;
   if(initial)session.reader.pairId=id;
   session.personal=personal;
   session.onePicker=onePicker;
   /* @directory */
-  Object.assign(session,{marker,cardId,whole:scope.whole,identity:id,verifyRoot});
+  Object.assign(session,{marker,cardId,whole:scope.whole,identity:id,verifyRoot,reopen:()=>open(root,store,ready,build)});
+  // Optional read-only check. It grants no restore rights and never changes
+  // the pairing, even if the check is cancelled or removal is ambiguous.
+  session.checkWithoutCard=async(w,folder)=>{
+    check(scope.whole&&!w.recovery&&!w.cardOperation,guidance);
+    const link=await available();
+    await Card.inspect(session.reader);
+    const hash=await digest(JSON.stringify(await S.archive(w)));
+    async function verifyArchive(){
+      const issue=await folder.readiness(w);
+      check(!issue,issue?.message);
+      const saved=folder.state.link;
+      check(saved.binding?.id===bindingId&&saved.name===link.name&&saved.hash===hash&&
+        await saved.file.isSameEntry(link.file),'Back up your latest edits before checking again.');
+    }
+    await verifyArchive();
+    return async()=>{
+      await scope.missing();
+      await verifyArchive();
+      await scope.missing();
+    };
+  };
   // Persist only a user-authorized location beside the backup pairing, never
   // in workspace data. Recheck ID and file digests on every later connection.
   session.rememberLocation=async folder=>{

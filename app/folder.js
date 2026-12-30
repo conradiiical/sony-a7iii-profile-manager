@@ -18,12 +18,12 @@ async function inspect(dir){
   return count;
 }
 async function separate(dir,source){
-  check(!source||!await source.overlaps(dir),'Choose a folder outside the connected camera tree.');
+  check(!source||!await source.overlaps(dir),'Choose a backup folder on your computer, outside the selected SD card.');
 }
 async function choose(source){
   const dir=await window.showDirectoryPicker({mode:'read',id:'a7iii-backups',startIn:'documents'});
-  const count=await inspect(dir);
   await separate(dir,source);
+  const count=await inspect(dir);
   return {dir,count};
 }
 async function grant(dir){
@@ -40,7 +40,7 @@ async function contents(file,name){
   check(data.name===name&&data.size<100000000,conflict);
   return data.text();
 }
-async function update(link,space,w,fresh=false){
+async function update(link,space,w,fresh=false,verify){
   const {dir,name}=link;
   check(pattern.exec(name)?.[1]===space,'Invalid backup destination.');
   check(await dir.queryPermission(access)==='granted',permission);
@@ -51,6 +51,7 @@ async function update(link,space,w,fresh=false){
   if(fresh){
     try{await dir.getFileHandle(name,{create:false});throw Error('File already exists. Choose the folder again.')}
     catch(e){if(e.name!=='NotFoundError')throw e}
+    if(verify)await verify(dir);
     file=await dir.getFileHandle(name,{create:true});
     check(file.kind==='file'&&file.name===name&&await contents(file,name)==='',conflict);
   }else{
@@ -77,18 +78,29 @@ function manager(db,space,notify,source=()=>null){
   async function current(w){
     check((await db.read())?.version===w.version,'Workspace changed in another tab. Reload before continuing.');
   }
-  async function enable(dir,w,validate){
+  async function enable(dir,w,prepare,reader=source()){
+    await separate(dir,reader);
     await inspect(dir);
-    await separate(dir,source());
     await grant(dir);
     await locked(async()=>{
       await current(w);
       check(!await db.read('folder'),'A folder is already linked. Reload to check it.');
       const name='A7III-'+space+'-'+crypto.randomUUID()+'.json';
-      if(validate)await validate();
-      const link=await update({dir,name},space,w,true);
+      // Publish the grant and its proof together. Another tab must never
+      // discover a half-paired folder while the card is being rechecked.
+      await separate(dir,reader);
+      // Use the underlying store for this capture. The normal UI commit
+      // schedules a sync under this same lock, which is not reentrant.
+      const proof=prepare?await prepare(db):null;
+      const link=await update({dir,name},space,w,true,proof?.verify);
+      if(proof)link.binding=await proof.bind(link);
+      await current(w);
       await db.setFolder(link);
-      state.link=link;state.error='';
+      const saved=await db.read('folder');
+      check(saved?.name===name&&saved.hash===link.hash&&await saved.file.isSameEntry(link.file)&&
+        (!proof||saved.binding?.id===link.binding.id&&await saved.binding.root.isSameEntry(link.binding.root)),
+        'Could not verify the saved backup folder. Reopen Backups.');
+      state.link=saved;state.error='';
     });
   }
   async function sync(w,retry=false){

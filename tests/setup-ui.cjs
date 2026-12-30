@@ -7,7 +7,11 @@ function fixture({names,files}){
   window.showOpenFilePicker=()=>{throw Error('Unexpected picker')};
   window.showDirectoryPicker=async o=>{
     const fs=await navigator.storage.getDirectory();
-    if(o.id==='a7iii-backups')return fs.getDirectoryHandle('Vault',{create:true});
+    if(o.id==='a7iii-backups'){
+      if(window.unsafe)return (await fs.getDirectoryHandle('Card')).getDirectoryHandle('DCIM');
+      return fs.getDirectoryHandle('Vault',{create:true});
+    }
+    window.picks=(window.picks||0)+1;
     if(o.id!=='a7iii-card'||o.mode!=='readwrite')throw Error('Unexpected path');
     return fs.getDirectoryHandle('Card');
   };
@@ -175,19 +179,23 @@ function fixture({names,files}){
     for(const index of indices)await expect('Draft · '+data.looks[index].name);
     await act('close');
     await act('storeColumn:1');await p.fill('#columnName','Test saved look');await act('confirm');
-    await connect();await step('Verify Mac folder');await expect('Eject the card');
-    await check('removed');await step('Check separation');await expect('still accessible');await act('close');
-    await connect();await step('Verify Mac folder');await expect('Eject the card');
-    await p.evaluate(()=>window.unmounted=true);await check('removed');await step('Check separation');
-    await step('Choose Mac folder');await step('Enable backup');await expect('Backup verified');await act('close');
-    await p.evaluate(()=>window.unmounted=false);
-    await connect();await expect('Test saved look');
+    await connect();
+    const picks=await p.evaluate(()=>window.picks);
+    await p.evaluate(()=>window.unsafe=true);
+    await step('Choose backup folder');await expect('outside the selected SD card');
+    await p.evaluate(()=>window.unsafe=false);
+    await step('Choose backup folder');await expect('Enable automatic backup?');
+    await p.evaluate(()=>{window.pauseMac=true;window.denyMac=true});
+    await step('Enable backup');await expect('Allow folder access');
+    await p.evaluate(()=>window.denyMac=false);
+    await step('Enable backup');await expect('Test saved look');
+    assert.equal(await p.evaluate(()=>window.picks),picks);
     await step('Review setup');await expect('Verified Mac snapshot');
     await expect('Create · Test saved look');
     for(const index of indices.slice(1))await expect('Create · Draft · '+data.looks[index].name);
     await act('close');
     assert.deepEqual(await inventory(),initial);
-    console.log('Look preview, undo, Mac separation, snapshot and cancellation passed.');
+    console.log('Look preview, undo, connected folder verification, snapshot and cancellation passed.');
     await connect();await step('Review setup');await expect('Verified Mac snapshot');
     await p.evaluate(()=>window.seed('wrong'));
     await check('setupConfirm');await step('Create memories');await expect('Operation stopped');await act('close');

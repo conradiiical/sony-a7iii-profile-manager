@@ -16,7 +16,15 @@ function fixtures({names,path,before,personal}){
     window.showOpenFilePicker=()=>{throw Error('Unexpected file picker')};
     window.showDirectoryPicker=async o=>{
       const fs=await navigator.storage.getDirectory();
-      if(o.id==='a7iii-backups')return fs.getDirectoryHandle('Vault',{create:true});
+      if(o.id==='a7iii-backups'){
+        if(o.mode!=='read'||o.startIn!=='documents')throw Error('Unexpected backup picker');
+        const card=await fs.getDirectoryHandle('Untitled');
+        if(window.pick==='cancel'){window.pick='cancelled';throw new DOMException('Cancelled','AbortError')}
+        if(window.pick==='root')return card;
+        if(window.pick==='parent')return fs;
+        if(window.pick==='nested')return card.getDirectoryHandle('Empty');
+        return fs.getDirectoryHandle('Vault',{create:true});
+      }
       if(o.id!=='a7iii-card'||o.mode!=='readwrite')throw Error('Unexpected directory picker');
       const volume=sessionStorage.volume||'Untitled';
       const root=await fs.getDirectoryHandle(volume,{create:true});
@@ -29,11 +37,12 @@ function fixtures({names,path,before,personal}){
         };
         for(const [i,name] of names.entries())await seed(dir,name,Uint8Array.from(before[i]));
         await seed(dir,'CAMPRO05.DAT','decoy');
+        await root.getDirectoryHandle('Empty',{create:true});
         await seed(await root.getDirectoryHandle('DCIM',{create:true}),'photo.JPG','untouched');
         localStorage[volume]='1';
       }
       sessionStorage.picks=String(Number(sessionStorage.picks||0)+1);
-      return root;
+      return window.narrow?root.getDirectoryHandle('private'):root;
     };
     if(!window.FileSystemDirectoryHandle)return;
     const proto=FileSystemDirectoryHandle.prototype,lookup=proto.getDirectoryHandle;
@@ -216,12 +225,45 @@ function fixtures({names,path,before,personal}){
         for(const n of [2,3,4])await check('destinations',n);
         await step('Prepare review');await expect('Write M1, M2, M3, M4');
       };
-      await connect();await act('page:backups');await act('folderPick');await expect('Eject the card');
-      await check('removed');await step('Check separation');await expect('still accessible');await act('close');
-      await connect();await act('folderPick');await expect('Eject the card');
-      await p.evaluate(()=>window.unmounted=true);await check('removed');await step('Check separation');
-      await step('Choose Mac folder');await step('Enable backup');await expect('Backup verified');await act('close');
+      await p.evaluate(()=>window.narrow=true);
+      await connect();await act('page:backups');
+      await p.getByText('Select whole card',{exact:true}).waitFor();
+      assert.equal(await p.locator('[data-a=folderPick]').count(),0);
+      await p.evaluate(()=>window.narrow=false);
+      await connect();
+      await p.locator("[data-a=folderPick]").waitFor();
+      const initialPicks=await p.evaluate(()=>sessionStorage.picks);
+      await act('page:home');await p.getByText('Choose backup folder',{exact:true}).waitFor();
+      await capture('connected');
+      for(const pick of ['root','parent','nested']){
+        await p.evaluate(k=>window.pick=k,pick);
+        await act('folderPick');await expect('outside the selected SD card');await act('close');
+      }
+      assert.deepEqual(await p.evaluate(async()=>{
+        const card=await (await navigator.storage.getDirectory()).getDirectoryHandle('Untitled');
+        return Array.fromAsync((await card.getDirectoryHandle('Empty')).keys());
+      }),[]);
+      await p.evaluate(()=>window.pick='cancel');await act('folderPick');
+      await p.waitForFunction(()=>window.pick==='cancelled');await p.evaluate(()=>window.pick='ok');await act('folderPick');await expect('Enable automatic backup?');
+      await act('close');
+      await act('folderPick');await expect('Enable automatic backup?');
+      await p.evaluate(()=>window.unmounted=true);
+      await step('Enable backup');await p.locator('dialog #error:not(:empty)').waitFor();
+      assert.deepEqual(await p.evaluate(async()=>Array.fromAsync((await (await navigator.storage.getDirectory()).getDirectoryHandle('Vault')).keys())),[]);
+      await p.evaluate(()=>window.unmounted=false);await act('close');
+      await act('folderPick');await step('Enable backup');
+      await p.getByText('Remember this card',{exact:true}).first().waitFor();
+      assert.equal(await p.evaluate(()=>sessionStorage.picks),initialPicks);
+      await act('page:backups');await capture('paired');
+      assert.deepEqual(await files(),before);
+      await p.getByText('Optional backup check').click();await act('folderCheck');
+      await step('Check backup');await expect('still accessible');
+      await p.evaluate(()=>window.unmounted=true);
+      await step('Check backup');await p.locator('dialog').waitFor({state:'hidden'});
+      assert.equal(await p.locator('.location').count(),0);
       await p.evaluate(()=>window.unmounted=false);
+      console.log('Optional check rejected a mounted card and read the linked copy after simulated removal.');
+      console.log('Connected pairing passed. Subfolder, card, parent, nested folder, cancellation and card removal guarded.');
       if(personal){
         // Model a verified pre-registration pairing in this disposable context.
         await p.evaluate(async()=>{

@@ -407,3 +407,11 @@ New users can now edit and download a library before touching a card. The person
 A folder called MacBackup could be on the very card we want to protect. During a new pairing we take the card out, open the backup and compare all four originals. That answers the practical question a photographer cares about. If the card disappears, can I still get my settings back?
 
 For [Stage 8](docs/WRITE-TESTS.md#stage-8) we used a fresh Chrome session to leave the regular workspace alone. After one temporary change to M1, the restore put back every original byte of the four memories. The editor kept the temporary draft and explained the difference. Undo brought it back in line with the card. One hidden Mac metadata file changed even though the restored Sony file matched exactly.
+
+## 29 December 2026 · Keeping the card in the reader
+
+The first backup used to interrupt setup just as someone had picked the right card. We asked them to eject it, remove it, choose a folder, put the card back and find it again.
+
+Selecting the whole card gives Chrome enough information to reject a backup folder inside that selection. Starting with PRIVATE alone would miss a folder beside it. The new screen asks for the whole card once and keeps it connected while the app checks the saved copy. Someone who wants to prove the copy still opens with the card out can run that check separately.
+
+An early test caught a hang. Saving the first snapshot triggered an automatic backup while setup already held the lock for that folder. The first snapshot now goes straight to browser storage within the same operation. The app checks the external copy before making the pairing available. These results come from isolated Chrome files. The disposable card check is next.

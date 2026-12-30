@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Pair a computer backup folder while the SD card stays inserted. Continue directly to the editor or missing-memory review. Keep physical separation testing optional. Preserve the verified archive requirement, existing pairings and memory file boundaries.
 - Document the personal writer’s Stage 8 disposable-card check and why backup pairing asks you to remove the card.
 - Start in Memory Manager with optional guides, a first-save workspace download, browser-local tips and a visible backup status. Archive profiles and packages with Undo.
 - Continue a disconnected Read in the requested slot. Recheck backup access before card operations. Preserve form choices when permission pauses and require fresh review after reconnection. Show verified personal results in the editor and keep diagnostic records expandable.
