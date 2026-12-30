@@ -231,7 +231,19 @@ async function needsBackup(session,resume,validate){
 /* @integrated */function setupTools(){
   return require('./setup-ui').tools({w,db,folder,source,step:batchStep,needsBackup,dialog,close,btn,table,row,detail,esc,fmt,box,checked,select,value,
     time,warn,change,toast,enroll:selectFolder,reopen:root=>pickSource({root}),ready:()=>offline&&!updateReady,build:buildID,modal});
-}/* @endIntegrated */function cardTools(afterConnect){
+}/* @endIntegrated */
+// Clear the actual reader during a handoff, but publish only the final connection state.
+let switchingCards=0;
+function updateCardBar(){
+  const bar=app.querySelector('.cardBar');
+  if(bar&&!switchingCards)cardTools().updateToolbar(bar,source?accessLabel():'');
+}
+async function handoff(task){
+  switchingCards++;
+  try{return await task()}
+  finally{switchingCards--;updateCardBar()}
+}
+function cardTools(afterConnect){
   const attach=session=>{
     source=session.reader;sessions.set(source,session);live=false;draw();
   };
@@ -248,7 +260,7 @@ async function needsBackup(session,resume,validate){
     }finally{busy=false;draw()}
   };
   return require('./card-ui').tools({w,session:sessions.get(source),esc,btn,dialog,close,time,change,paint:paintSwatches,
-    attach,afterConnect,needsBackup,disconnect,notice:toast,redraw:draw,home:()=>{page='home';draw()},value,modal,step,folder,store:db});
+    attach,afterConnect,needsBackup,disconnect,handoff,notice:toast,redraw:draw,home:()=>{page='home';draw()},value,modal,step,folder,store:db});
 }
 /* @endDirectory */function accessLabel(){
   const count=4-Object.keys(source.errors).length;
@@ -260,11 +272,10 @@ async function needsBackup(session,resume,validate){
 function sourceBar(){
   const path=esc(source?.location);
   let empty='No card selected',disconnect='Disconnect card';
-  /* @directory */empty='No card connected';/* @endDirectory */
+  /* @directory */if(destination.onePicker)return cardTools().toolbar();/* @endDirectory */
   /* @lab */ empty='Simulated SD card';disconnect='Disconnect folder and return to simulation'; /* @end */
   let controls=btn('pickSource',icon('sd')+'Select card','pickSource',!!w.recovery,'Select card or memory folder · Choose PRIVATE for narrower read access');
   if(source)controls+='<span class="location" title="'+path+'">'+path.split('/')[0]+'</span>';
-  /* @directory */controls=cardTools().toolbar();/* @endDirectory */
   return '<div class="sourceBar">'+controls+(source?'<span class="readOnly" role="status"></span>'+
       btn('dropSource','×','quiet',false,disconnect):'<span class="simStatus" role="status">'+empty+'</span>')+'</div>';
 }
@@ -291,7 +302,11 @@ function requestRead(n){
   reading=request;
   return pickSource(request).finally(()=>{reading=null});
 }
-async function pickSource(request,/* @native */matched=request?.root?request:null/* @endNative */){
+function pickSource(request){
+  /* @directory */if(destination.onePicker)return handoff(()=>selectSource(request));/* @endDirectory */
+  return selectSource(request);
+}
+async function selectSource(request,/* @native */matched=request?.root?request:null/* @endNative */){
   result='';
   const target=request?.n;
   let consumed=false;
@@ -393,7 +408,8 @@ function draw(focus){
     app.innerHTML=header+layout;
     renderedHeader=header;
   }
-  const access=app.querySelector('header .sourceBar .readOnly');
+  /* @directory */updateCardBar();/* @endDirectory */
+  const access=app.querySelector('header .sourceBar:not(.cardBar) .readOnly');
   if(access){
     const label=accessLabel();
     if(access.textContent!==label)access.textContent=label;
@@ -2567,8 +2583,10 @@ app.addEventListener('change',e=>{
 });
 function placeProfileMenu(menu){
   const trigger=menu.previousElementSibling.getBoundingClientRect();
-  const width=parseFloat(getComputedStyle(menu).width)||198;
-  menu.style.right=Math.max(8,Math.min(innerWidth-trigger.right,innerWidth-width-8))+'px';
+  if(menu.id!=='cardChoices'){
+    const width=parseFloat(getComputedStyle(menu).width)||198;
+    menu.style.right=Math.max(8,Math.min(innerWidth-trigger.right,innerWidth-width-8))+'px';
+  }
   menu.style.setProperty('--menu-top',trigger.bottom+6+'px');
 }
 app.addEventListener('beforetoggle',e=>{

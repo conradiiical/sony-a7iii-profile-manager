@@ -5,12 +5,14 @@ const {copy,now}=require('./library'),A=require('./columns');
 // Only keep registered card locations the user opened in this tab. Never reuse
 // a prepared review, a write session or an unregistered card as a shortcut.
 const available=new Map();
+const names=new Intl.Collator('en',{sensitivity:'base',numeric:true});
+const byName=(a,b)=>names.compare(a.name,b.name)||a.id.localeCompare(b.id);
 function park(session){
   const id=session?.reader.cardId;
   if(id&&session.whole&&session.cardId===id)available.set(id,session.reopen);
 }
 function clear(){available.clear()}
-function tools({w,session,esc,btn,dialog,close,time,change,paint,attach,afterConnect,needsBackup,disconnect,notice,home,value,modal,step,folder,store,redraw}){
+function tools({w,session,handoff,esc,btn,dialog,close,time,change,paint,attach,afterConnect,needsBackup,disconnect,notice,home,value,modal,step,folder,store,redraw}){
   const current=R.active(w),locked=!!(w.cardOperation||w.recovery);
   const connected=c=>c&&session?.reader.cardId===c.id;
   const dot=c=>'<i class="cardDot" data-swatch="'+esc(c.color)+'"></i>';
@@ -22,10 +24,28 @@ function tools({w,session,esc,btn,dialog,close,time,change,paint,attach,afterCon
   const location=session?.reader.location;
   const cardName=location?.split('/')[0];
   function toolbar(){
+    return '<div class="sourceBar cardBar"><span class="cardAccess" role="status"></span>'+
+      '<button type="button" class="cardMenu" popovertarget="cardChoices"></button>'+
+      '<div id="cardChoices" class="profileActions cardChoices" popover="auto" role="group" aria-label="My cards"></div>'+
+      btn('dropSource','×','quiet',false,'Disconnect card')+'</div>';
+  }
+  function updateToolbar(bar,access){
+    const trigger=bar.querySelector('.cardMenu'),indicator=bar.querySelector('.cardAccess');
     const c=named||(!session&&current);
     const label=c?title(c)+(named?'':' · Offline'):cardName?'<strong>'+esc(cardName)+'</strong>':'My cards';
-    return '<button type="button" class="cardMenu" aria-label="My cards'+(c||cardName?' · '+esc(c?.name||cardName):'')+'" popovertarget="cardChoices" title="'+esc(location||'My cards')+'">'+label+' ▾</button>'+
-      '<div id="cardChoices" class="profileActions cardChoices" popover="auto" role="group" aria-label="My cards"></div>';
+    if(trigger.cardLabel!==label){
+      trigger.innerHTML=label+'<span class="cardArrow" aria-hidden="true"> ▾</span>';
+      trigger.cardLabel=label;
+      trigger.setAttribute('aria-label','My cards'+(c||cardName?' · '+(c?.name||cardName):''));
+      paint(trigger);
+    }
+    if(trigger.title!==(location||'My cards'))trigger.title=location||'My cards';
+    const text=access||'No card connected';
+    if(indicator.textContent!==text)indicator.textContent=text;
+    indicator.classList.toggle('readOnly',!!access);
+    indicator.classList.toggle('simStatus',!access);
+    const closeButton=bar.querySelector('[data-a="dropSource"]');
+    if(closeButton.hidden===Boolean(access))closeButton.hidden=!access;
   }
   async function reopen(id){
     const open=available.get(id);
@@ -48,6 +68,7 @@ function tools({w,session,esc,btn,dialog,close,time,change,paint,attach,afterCon
   }
   async function quick(menu){
     const trigger=menu.previousElementSibling;
+    let active=session;
     await checkCards();
     if(session&&!locked){
       const previous=session.canEdit;
@@ -57,20 +78,19 @@ function tools({w,session,esc,btn,dialog,close,time,change,paint,attach,afterCon
         await session.verifyRoot();
         if(named)await Card.inspect(session.reader);
       }catch{
-        const open=menu.matches(':popover-open');
+        active=null;
         disconnect();notice('Card disconnected. Your drafts are safe.');
-        // Keep the connect action available if the active card disappeared.
-        if(open){
-          const replacement=document.querySelector('.cardMenu');
-          replacement.popoverTargetElement.showPopover({source:replacement});
-        }
-        return;
       }
     }
     if(!menu.matches(':popover-open'))return;
-    const active=session?'<div class="activeCard" title="'+esc(location)+'">'+(named?title(named):esc(cardName))+'<span>Active</span></div>':'';
-    const choices=locked?'':R.list(w).filter(c=>available.has(c.id)).map(c=>btn('sd:switch:'+c.id,title(c))).join('');
-    menu.innerHTML=(active+choices||'<div>No connected cards</div>')+
+    const cards=R.list(w).filter(c=>(active&&connected(c))||(!locked&&available.has(c.id)));
+    if(active&&!named)cards.push({name:cardName,id:''});
+    const choices=cards.sort(byName).map(c=>{
+      const label=c.id?title(c):'<strong>'+esc(c.name)+'</strong>';
+      if(!c.id||connected(c))return '<div class="activeCard" title="'+esc(location)+'" aria-current="true">'+label+'<span>Active</span></div>';
+      return btn('sd:switch:'+c.id,label);
+    }).join('');
+    menu.innerHTML=(choices||'<div>No connected cards</div>')+
       btn('mountCard','<span aria-hidden="true">+</span> Connect SD card','addCard',!!w.recovery);
     paint(menu);
     if(document.activeElement===trigger)menu.querySelector('button:enabled')?.focus({preventScroll:true});
@@ -95,7 +115,7 @@ function tools({w,session,esc,btn,dialog,close,time,change,paint,attach,afterCon
       (remember?rememberBtn():'')+btn('pickSource','Connect SD card','',!!w.recovery)+'</div></div>'+
       '<p>Reading and backups only need view access. Choose the whole card for registration or 7M3N for just the memories.</p>'+
       (session?'<div class="bar cardLine"><span>'+esc(session.reader.location)+' · '+(named?'Connected':'Use once')+'</span>'+btn('dropSource','Disconnect card')+'</div>':'')+
-      R.list(w).map(c=>'<div class="bar cardLine"><div>'+title(c)+
+      [...R.list(w)].sort(byName).map(c=>'<div class="bar cardLine"><div>'+title(c)+
         '<small>α7 III · '+(R.list(w).some(x=>x!==c&&x.name===c.name)?esc(c.id.slice(0,8))+' · ':'')+(connected(c)?'Connected':!locked&&available.has(c.id)?'Available':current===c?'Editing offline':'Offline')+' · '+esc(time(c.seen))+'</small></div>'+
         '<div class="tools">'+btn('sd:history:'+c.id,'Backups ('+c.history.length+')')+
         (available.has(c.id)&&!locked?btn('sd:disconnect:'+c.id,'Disconnect'):'')+
@@ -160,7 +180,7 @@ function tools({w,session,esc,btn,dialog,close,time,change,paint,attach,afterCon
     if(remembered&&id!==w.cards?.active)return;
     const files=await Card.inspect(next.reader),hashes=await R.hashes(files);
     const changed=slots.filter(n=>hashes[n-1]!==c.hashes[n-1]);
-    const accept=async(read=false)=>{
+    const accept=(read=false)=>handoff(async()=>{
       await next.verifyRoot();
       await Card.current(w,store,next.reader,files);
       if(session&&session!==next){park(session);disconnect()}
@@ -175,7 +195,7 @@ function tools({w,session,esc,btn,dialog,close,time,change,paint,attach,afterCon
       if(!remembered)try{await next.rememberLocation(folder)}
       catch{notice('Connect this card manually on the next visit.')}
       return afterConnect?.(read?changed:[]);
-    };
+    });
     if(!changed.length)return accept();
     if(remembered)return notice('Card settings changed. Connect the card to review the differences.');
     const message='<p>'+esc(c.name)+' · '+changed.map(n=>'M'+n).join(', ')+' differ from the last verified settings. A copied ID can also cause this. Check the physical card.</p>';
@@ -184,13 +204,13 @@ function tools({w,session,esc,btn,dialog,close,time,change,paint,attach,afterCon
       '<p>Continue with the same card to keep its saved drafts. No files will be written.</p>','Same card · keep drafts',()=>accept());
     modal.querySelector('#readChanged').onclick=()=>dialog('Replace changed drafts?',message+
       '<p>This replaces the listed local drafts with camera settings.</p>','Read changes',()=>step(()=>accept(true)));
-    modal.querySelector('#asCopy').onclick=()=>step(async()=>{
+    modal.querySelector('#asCopy').onclick=()=>step(()=>handoff(async()=>{
       const temp=await next.asCopy();
       if(session){park(session);disconnect()}
       available.delete(id);
       if(current)await change(null,x=>R.switchTo(x,null));
       close();attach(temp);await afterConnect?.();
-    });
+    }));
   }
   async function handle(action,id){
     const c=R.find(w,id);
@@ -224,6 +244,6 @@ function tools({w,session,esc,btn,dialog,close,time,change,paint,attach,afterCon
       return switchNow();
     }
   }
-  return {toolbar,quick,prompt,connect,handle};
+  return {toolbar,updateToolbar,quick,prompt,connect,handle};
 }
 module.exports={tools,park,clear};

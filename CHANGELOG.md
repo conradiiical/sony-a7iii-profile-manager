@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Center the card selector and dropdown. Keep the connection indicator fixed on the left and card names in alphabetical order when switching.
+
 - Show the memory folder path on hover over the card name. Keep **+ Connect SD card** inside the card dropdown and remove the separate + button.
 
 - Use **My cards** to switch among connected card profiles and **+** to connect another card. Open **Backups → Advanced card manager** for offline editing, card names and colors, disconnecting, history and forgetting cards.

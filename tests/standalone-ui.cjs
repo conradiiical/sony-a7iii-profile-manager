@@ -245,6 +245,7 @@ function fixtures({names,path,before,personal}){
       const status=s=>p.locator('.sourceBar').getByText(s,{exact:true}).waitFor();
       const requests=()=>p.evaluate(()=>window.requests);
       await status('No card connected');
+      const initialStatus=await p.locator('.cardAccess').boundingBox();
       const all=async()=>{
         await act('cardReview:1');
         for(const n of [2,3,4])await check('destinations',n);
@@ -393,10 +394,26 @@ function fixtures({names,path,before,personal}){
       assert.notEqual(await p.inputValue('#cell1-gm1'),'2');
       await p.selectOption('#cell1-gm1','1');
       const previousPicks=await p.evaluate(()=>sessionStorage.picks),previousGrants=await requests();
+      const trigger=p.locator('.cardMenu'),indicator=p.locator('.cardAccess');
+      const anchor=await trigger.boundingBox(),accessBox=await indicator.boundingBox();
+      assert.deepEqual(accessBox,initialStatus);
+      assert.ok(accessBox.x+accessBox.width<anchor.x);
+      assert.equal(anchor.x+anchor.width/2,p.viewportSize().width/2);
+      let positions;
       const switchCard=async name=>{
-        await p.locator('.cardMenu').click();
-        await p.locator('#cardChoices').getByRole('button',{name,exact:true}).click();
-        await p.locator('.cardMenu').filter({hasText:name}).waitFor();
+        await trigger.click();
+        const menu=p.locator('#cardChoices');
+        await menu.locator('.activeCard').waitFor();
+        const popup=await menu.boundingBox();
+        assert.equal(popup.x+popup.width/2,p.viewportSize().width/2);
+        const rows=await menu.locator('strong').evaluateAll(items=>items.map(el=>[el.textContent,el.getBoundingClientRect().y]));
+        assert.deepEqual(rows.map(row=>row[0]),['Family','Sports']);
+        if(positions)assert.deepEqual(rows,positions);
+        positions=rows;
+        await menu.getByRole('button',{name,exact:true}).click();
+        await trigger.filter({hasText:name}).waitFor();
+        assert.deepEqual(await trigger.boundingBox(),anchor);
+        assert.deepEqual(await indicator.boundingBox(),accessBox);
       };
       await switchCard('Family');assert.equal(await p.inputValue('#cell1-gm1'),'2');
       await switchCard('Sports');assert.equal(await p.inputValue('#cell1-gm1'),'1');
