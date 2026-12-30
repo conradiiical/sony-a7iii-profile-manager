@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Record the full manager trial on a disposable card, including setup from saved and unsaved profiles, registration, recognition, a reversible M1 change and successful in-camera recall after power cycling. Document draft behavior after restoring a card file.
+
 - Integrate missing-memory setup, independent snapshot checks, recovery, optional registration and private Creative Style previews into an isolated full manager trial. Keep both regular launchers unchanged in scope. Record the successful return of Round K.
 
 - Add isolated Round K initialization for an already camera-formatted card. Check the observed Sony layout, create only the two missing memory folders and four slot files, and verify readback. Record the successful return of Round J.

@@ -2,13 +2,25 @@
 
 **Status on 29 December 2026** · The personal loopback build supports guarded writes and restores. Standard builds keep both disabled. A second local program can update a file after the last comparison and lose its changes when Chrome commits. This happened in two tests. An exact match after saving cannot rule out that conflict.
 
+## Round M
+
+The full manager trial ran in a regular Chrome tab with a disposable card formatted in the α7 III. The owner removed the card while the Mac backup folder was paired. The exported snapshot passed independent checksum verification. Canceling at final confirmation left the 25 original inventory entries unchanged. Protected Spotlight contents were excluded throughout.
+
+A fresh confirmation created two directories and four 4,608-byte slot files from one saved profile and three drafts. All matched the precomputed outputs byte for byte. The Mac added six metadata companions. Each transient swap pair disappeared. All pre-existing Sony file contents stayed intact.
+
+Registration added just the ID file and its Mac companion. Chrome recognized the card on reload without another picker. A temporary Auto white balance shift changed one M1 setting plus check bytes. The manager restored the exact pre-write M1 from a verified backup. M2–M4 and the ID file remained unchanged. Undo then returned the local draft to the same settings. The final independent comparison checked the four files, saved draft values, seven archived snapshots and the 39-entry inventory before safe ejection.
+
+The owner confirmed all four in-camera tests passed, including switching slots, checking Creative Style and white balance, and recalling the memories after a power cycle. The temporary magenta shift was gone. Two read-only scans after reinsertion found all 39 entries. Each returned file matched its planned bytes and the backup made before the temporary edit. The ID file was unchanged. Only macOS filesystem event records differed.
+
+This trial covers one camera, card, browser and Mac configuration. It does not establish visual matching, reliability during power loss or immunity to external writes. The standard and personal launchers retain their previous capabilities.
+
 ## Round L
 
 The integrated candidate uses the full manager and a private template for each missing slot. The app checks the model, fixed paths, marker, active permission, original files, backup and controlling offline build. The initial setup snapshot labels proposed slots separately and has no camera restore authority. A fresh capture after complete readback qualifies as a local original. A competing application can still race the final check. Never use the app to format, delete or repair files.
 
 `npm run test:setup` exercises all 15 nonempty missing-slot selections in memory, then drives the browser UI offline. Test fixtures model card removal and Mac metadata. A real browser stream in private storage cannot establish hardware behavior. Interrupted setup verifies the local record against the current files. It never automatically replays an operation or removes a partial entry.
 
-**Round M remains pending.** Use one supervised disposable-card session to check the complete flow on a camera-formatted card, a canceled review, the independent Mac backup, distinct edited profiles, optional registration, recognition and a controlled write and restore. Check the inventory independently and verify all four recalled settings after power cycling. Keep the regular launchers separate until those checks pass.
+The [Round M results](#round-m) cover the combined hardware trial.
 
 ## Round K
 

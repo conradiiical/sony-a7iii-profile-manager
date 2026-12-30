@@ -379,3 +379,11 @@ Chrome built the two directories and copied each profile into its own slot. The 
 The α7 III recalled all four memories after the browser created their folders. The returned files still matched the originals. That answered the question about the directory layout. The next question was what a photographer should see when a card has just two memories.
 
 In the integrated trial, the review marks existing slots as preserved and names the source for each empty one. A backup taken at this point contains a mix of originals and proposals. Calling all four camera originals would give an untested file the wrong history. We separated those receipts and took a fresh capture after readback. The combined camera test comes next.
+
+## 29 December 2026 · Two versions of M1
+
+We gave each slot a different JPEG look. The first came from a saved profile and the other three came from drafts. After Chrome created the camera memories, we registered the card, reloaded the app and recognized the card without picking a folder again.
+
+A temporary magenta adjustment exposed an important distinction for the interface. Restoring M1 returned every byte on the card to the original recipe. The draft still showed the edit. Undo brought the draft back in line, and a separate check matched all four drafts to the camera files. A photographer should be able to see that distinction before the next write.
+
+The owner then recalled all four memories, turned the camera off and tried again. All four checks passed. The decisive setting in M1 was the centered green/magenta axis. The camera showed the restored amber shift alone, and every memory came back byte for byte as planned.

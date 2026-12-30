@@ -4,7 +4,7 @@ Run `node tools/build-manager.cjs` and `node tools/preview.cjs` from the reposit
 
 ## Integrated setup candidate
 
-Round L adds setup to the full manager on a separate, time-limited test origin. The personal launcher above keeps its existing permissions until [Round M](WRITE-TESTS.md#round-l). The standard build never receives the templates, recipes or initialization code.
+Round L adds setup to the full manager on a separate, time-limited test origin. The [Round M trial](WRITE-TESTS.md#round-m) is separate from the regular personal launcher. The standard build never receives the templates, recipes or initialization code.
 
 For a software rehearsal, install Playwright and desktop Google Chrome on the qualified Mac and run `npm run test:setup`. The tests supply generated stills templates and substitute browser-private handles for both pickers. They need no card. Never use generated files as camera templates.
 
@@ -17,6 +17,8 @@ Only with an approved disposable card trial, run `node tools/integrated.cjs --ro
 3. Verify the Mac backup folder once, following the removal prompt. Reinsert the same card and reconnect. An empty or partial card offers current drafts or a previously captured local backup. An unassigned column uses the corresponding private template. Review preserved slots and all omissions. Additional PP banks require explicit inclusion.
 4. Close other programs using the card. Confirm only the missing slots. Setup may create SETTING and 7M3N. Wait for readback before ejecting. An interrupted operation requires inspection and a new review. A damaged or unexpected file blocks setup. Keep backups and check the card on camera.
 5. Choose **Use once** or **Remember this card** after verification. Registration is separate. Formatting removes the ID. If a card comes back without one, deliberately choose the source of any restore and register it again. Never infer identity from a volume name.
+
+Remember that Restore changes card files. Your working draft can still contain the previous edit. Check it before the next write. Use Undo if the last change was that edit, or read the restored slot back after saving any draft you want to keep.
 
 ## Personal SD writer
 
