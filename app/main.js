@@ -869,6 +869,10 @@ function copyRows(k,index){
 }
 const factoryDraft=P.factory;
 function bench(){return w.workbench||(extended?w.packages.at(-1):A.tabs(w).at(-1)?.p)||factoryDraft()}
+function packageSaveButton(dirty,invalid){
+  return !dirty&&!unsaved?btn('savePackage',icon('check')+'Saved','synced',true):
+    btn('savePackage','Save','primary',invalid||unsaved);
+}
 function tabBar(p,errors){
   const all=A.tabs(w,true),list=all.filter(t=>!t.archived),active=list.find(t=>t.family===p?.family);
   const count=all.length-list.length;
@@ -886,7 +890,7 @@ function tabBar(p,errors){
     '<section class="lookPanel" id="lookPanel" role="tabpanel" aria-labelledby="tab-'+p.family+'">'+
     '<div class="bar packbar"><div class="tools">'+colorButton('package',active.color)+
     label('Name ',input('packName',p.name,'placeholder="Package name"'))+'</div><div class="tools">'+
-    btn('archivePackage','Archive','quiet')+btn('copyPackage','Create a copy','',!!errors.length)+btn('savePackage','Save','primary',!!errors.length||!p.name.trim()||!active?.dirty)+'</div></div>';
+    btn('archivePackage','Archive','quiet')+btn('copyPackage','Create a copy','',!!errors.length)+packageSaveButton(active.dirty,!!errors.length||!p.name.trim())+'</div></div>';
 }
 async function archivePackage(){
   const p=bench();
@@ -2424,8 +2428,12 @@ modal.addEventListener('cancel',e=>{if(busy)e.preventDefault();else close()});
 modal.addEventListener('change',e=>{if(refresh)enqueue(()=>refresh(e.target))});
 app.addEventListener('input',e=>{
   if(editingName()){
-    const save=$('[data-a="savePackage"]');
-    save.disabled=!$('#packName').value.trim()||!!$('.lookPanel .warn');
+    // A name is committed on blur. Compare the current text without moving focus.
+    const draft=copy(bench());
+    if(e.target.id==='packName')draft.name=e.target.value;
+    else draft.names[+e.target.dataset.bankName-1]=e.target.value;
+    const dirty=!A.packages(w).some(saved=>same(saved,draft));
+    $('[data-a="savePackage"]').outerHTML=packageSaveButton(dirty,!draft.name.trim()||!!$('.lookPanel .warn'));
   }
   if(e.target.id==='findSetting'){
     const pos=e.target.selectionStart;query=e.target.value;draw();

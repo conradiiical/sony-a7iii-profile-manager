@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Show Saved for unchanged Picture Profile packages. Update Save as you type a name or edit any of the ten looks.
+
 - Connect with view access in the personal manager. Show current card permissions separately from backup status. Request card edits at final confirmation only when needed and keep a readable card connected after a declined request.
 - Verify native view and edit prompts, denial and an exact M1 write and restore on a disposable card.
 - Move the Memory Manager title and view controls into the grid. Choose a color when naming a profile. Show Saved on unchanged columns and enable Save again after an edit.

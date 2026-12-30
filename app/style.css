@@ -410,7 +410,8 @@ html{scroll-padding-top:76px}
  .colorSelect::picker-icon{font-size:.75em;color:#c1c5ce}
 }
 
-.cardActions .synced{color:#97dfbd;background:#1b322c;border-color:#326152;opacity:1}
+.packbar [data-a="savePackage"]{min-width:96px}
+.cardActions .synced,.packbar .synced{color:#97dfbd;background:#1b322c;border-color:#326152;opacity:1}
 .cardActions .synced:disabled{cursor:default}
 .cardActions .partial{color:#ffbd83;background:#36291e;border-color:#8a603e}
 .retained{color:#ffbd83;text-align:center;margin-top:4px}

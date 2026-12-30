@@ -261,7 +261,16 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),prev
     const tabs=p.getByRole('tab');
     assert.deepEqual(await tabs.allTextContents(),['Everyday Film','Indoor Film']);
     assert.equal(await p.locator('main .cardActions,main #packageVersion').count(),0);
-    await act('newPackage');await fill('packName','Weekend');await fill('ppname2','Warm light');
+    const packageSave=p.locator('[data-a="savePackage"]');
+    const assertPackageSaved=async saved=>{
+      assert.equal(await packageSave.isDisabled(),saved);
+      assert.equal((await packageSave.innerText()).trim(),saved?'Saved':'Save');
+    };
+    await assertPackageSaved(true);
+    const title10=await p.inputValue('#ppname10');
+    await p.fill('#ppname10','Test rename');await assertPackageSaved(false);
+    await p.fill('#ppname10',title10);await assertPackageSaved(true);
+    await act('newPackage');await assertPackageSaved(false);await fill('packName','Weekend');await fill('ppname2','Warm light');
     await tint('package','gradient-ocean');
     await act('palette:package');assert.equal(await p.locator('#swatches .used').count(),2);
     await p.keyboard.press('Escape');
@@ -275,7 +284,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),prev
     assert.equal(await p.inputValue('#ppname2'),'Warm light');
     assert.equal(await colorOf('#packageColor'),'gradient-ocean');
     assert.equal((await db()).packages.length,2);
-    await pick('package-p2_10',-3);await act('savePackage');
+    await pick('package-p2_10',-3);await act('savePackage');await assertPackageSaved(true);
     assert.match(await p.innerText('#notice'),/saved/i);
     const pkg=(await db()).packages.at(-1);
     await act('page:home');await pick('package2',pkg.id);

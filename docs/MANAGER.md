@@ -170,7 +170,7 @@ A successful save confirms local integrity. A separate read-only comparison uses
 
 Each colored tab contains a complete PP1–PP10 package. Start with **Indoor Film** or **Everyday Film**. Click **+** for a new tab with factory settings. Click the circle beside Name to open the same color box. Dots here indicate other open packages. Existing custom colors remain until you change them. Colors save locally as you pick them and appear in the PP package dropdown in Memory Manager. Shooting profiles have their own independent colors.
 
-Switch tabs by clicking or using the left and right arrow keys. Each tab keeps its draft, including after an offline restart. **Draft** indicates edits that are still private to the editor. Give the package and each look a name, then edit the 25 settings in each of PP1 through PP10. Select a PP number to jump to that column. Resetting a bank preserves its name.
+Switch tabs by clicking or using the left and right arrow keys. Each tab keeps its draft, including after an offline restart. **Draft** indicates edits that are still private to the editor. The green **Saved** button stays disabled until you change a parameter, a look name or the package name. Reverting all edits returns the button to **Saved**. Each tab tracks its own changes. Give the package and each look a name, then edit the 25 settings in each of PP1 through PP10. Select a PP number to jump to that column. Resetting a bank preserves its name.
 
 **Create a copy** duplicates the current tab, including unsaved changes, its ten look names, 250 parameters and color. Edit the proposed name, such as **Everyday Film (2)**, or accept it with **Save**. The new tab is a separate saved package. Existing memory assignments and the source draft stay as they were.
 
