@@ -35,7 +35,7 @@ const S=require('../app/storage');
     await p.evaluate(()=>window.pickName='PRIVATE');await act('folderPick');
     assert.match(await p.innerText('#notice'),/dedicated/);
     await p.evaluate(()=>window.pickName='My profiles');await act('folderPick');
-    assert.match(await p.innerText('dialog'),/Demo/);await act('confirm');
+    assert.match(await p.innerText('dialog'),/Save the demo workspace in My profiles after each change/);await act('confirm');
     await p.waitForSelector('.folderFile');assert.doesNotMatch(await p.innerText('.folderFile'),/A7III-Demo-/);
     await p.locator('.folderFile summary').click();assert.match(await p.innerText('.folderFile'),/A7III-Demo-/);
     await S.openArchive(JSON.parse(await snapshot()));
