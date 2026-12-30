@@ -2,6 +2,18 @@
 
 **Status on 29 December 2026** · The personal loopback build supports guarded writes and restores. Standard builds keep both disabled. A second local program can update a file after the last comparison and lose its changes when Chrome commits. This happened in two tests. An exact match after saving cannot rule out that conflict.
 
+## Round J
+
+**Experimental, disposable media only.** Round I established the starting condition. After an in-camera format, saving M1 created `SETTING/7M3N/CAMPRO01.DAT` under `PRIVATE/SONY`. No other Sony file contents changed. On this card the app marker and DCIM were absent. A volume name or file match cannot prove hardware identity.
+
+The standalone trial in `tools/initialize-trial.cjs` serves a separate page on an ephemeral loopback port for up to 30 minutes. It requires an explicitly prepared folder of four independently verified, slot-specific camera originals on the project disk. Only the hashes enter the generated script. The operator selects the originals for reading, then the whole disposable card for review. The browser grant is broad. The initializer requires an unregistered card with a matching M1 alone in the existing memory directory. A separate confirmation creates M2, M3 and M4 in order. There is no directory creation, registration, deletion or automatic recovery. No camera files are included here.
+
+Run `npm run test:initialize` with Node, Playwright and Chrome. The tests cover unexpected siblings, wrong or conflicting originals, permission loss, cancellation, a competing file, interruption, readback failure and separation from the ordinary builds. Chrome uses browser-private storage for the automated checks.
+
+On one disposable card, Chrome verified all four files. A second reader verified each byte and checksum, including unchanged M1 metadata. Only three new memories and their macOS metadata companions remained in the folder. The card was safely ejected. Camera recall of this newly populated set is pending. Creating the directory tree on a freshly formatted card is a separate, untested operation.
+
+Close other editors. Chrome cannot atomically reserve a previously absent filename. An external process can race the checks, especially for an empty file. A failed run can leave empty or completed files. Inspect the card and backups independently before any recovery. The personal and ordinary builds do not expose this function.
+
 ## Directory trial
 
 A separate build on loopback port 47833 uses a single directory grant. The generated Chrome test uses browser-private storage and replaces pickers. It covers refusal while the card is present, a verified separate backup, cancellation, an interrupted M2 close, remaining M3 and M4, exact restoration without reselecting files, unchanged photo and fifth-file decoys and offline reconnection. Node exercises the card root and all four folder levels, two spellings, decoys, duplicate paths and denied permissions.

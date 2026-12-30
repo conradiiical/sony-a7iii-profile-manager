@@ -8,6 +8,8 @@ Inspect and compare the four M1–M4 shooting memories saved by a Sony α7 III (
 
 **Directory trial** · Run `npm run test:directory` to rehearse one folder selection, opt-in [card registration](docs/MANAGER.md#registered-cards) and multiple cards in isolated Chrome storage. [Scope and hardware gates](docs/WRITE-TESTS.md#directory-trial). The personal launcher still uses file-by-file permission.
 
+**Missing memories experiment** · [Round J](docs/WRITE-TESTS.md#round-j) created M2–M4 from independently verified, slot-specific originals on a disposable card. M1 stayed intact. Camera recall is pending. The initializer is isolated from the viewer, personal launcher and standard manager. Run `npm run test:initialize` with Chrome and Playwright for a rehearsal without removable media.
+
 ## Open your own memories
 
 1. Use a card reader to **copy** the files from `PRIVATE/SONY/SETTING/7M3N/` to your computer. Keep the originals intact.

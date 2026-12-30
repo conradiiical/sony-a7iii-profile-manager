@@ -2,6 +2,8 @@
 
 The [directory trial](WRITE-TESTS.md#directory-trial) keeps the same camera fields. Its one extra file is an optional root-level `PROFILE-MANAGER.TXT`. This fixed-format text contains recovery guidance, format version 1 and a random UUID. No nickname, color, camera serial or settings are stored in it. It is outside the Sony memory layout and is never included in CAMPRO checksums.
 
+[Round J](WRITE-TESTS.md#round-j) uses the complete original bytes for each respective slot, including its embedded name at offset 38. No field values, checksum rules or confidence grades changed.
+
 [Round F](WRITE-TESTS.md#round-f) repeated the focus-mode change and restore across M1–M4. Personal mode uses the same verified field list. No inferred values gained write access.
 
 [Round E](WRITE-TESTS.md#round-e) repeated the focus-only test and confirmed the restored memories survived camera recall. The alternate folder paths affect file selection only. All field mappings and confidence grades are unchanged.

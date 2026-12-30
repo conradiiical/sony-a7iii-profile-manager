@@ -361,3 +361,9 @@ After restoring all four generated memories, reconnection failed. The latest bac
 A folder name makes a poor card label. Replacing one SD card with another can leave the same path in Finder. Even four matching memory files might just mean both cards were set up for the same shoot.
 
 We tried an optional text file containing a random ID. The photographer’s nickname and color stay in the workspace. In an isolated Chrome test we registered two cards with identical memories, edited separate drafts and replaced the marker during a review. The app stopped before opening a memory stream. Copying both the ID and the settings remains indistinguishable from the original. Testing the marker in the camera comes next.
+
+## 29 December 2026 · What does the first memory save create?
+
+The registration test survived a camera round trip, including four photos and recall of the four restored profiles. The owner then formatted the disposable card in the camera. The app marker disappeared while the Mac still reported the same volume UUID. Sony had written the model into its media XML, but there was no memory folder or DCIM yet.
+
+Saving only M1 created two folders and a 4,608-byte file. All existing Sony files matched their earlier contents. That gave us a narrow test. Could the browser add just the three missing files? A separate Chrome trial copied verified originals into M2–M4 and checked all four. Independent readback matched, including the untouched M1. The next question is whether the camera recalls them.
