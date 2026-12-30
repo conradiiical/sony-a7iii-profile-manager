@@ -853,9 +853,7 @@ function memoryControls(states,filled,view){
     '<div class="setPicker">'+icon('stack')+colorSelect('memorySet',choices,active?.id||'',
       'aria-label="Memory package" title="'+esc(active?setName(active):'Choose a memory package')+'" '+(locked?'disabled':''))+'</div>'+
     '<div class="cardActions setActions">'+
-    (active?'<div class="setSave">':'')+
     button('storeMemories','Save','Saved',saved,!filled.length||invalid,saved?'Memory package saved':'Save assigned slots as a memory package','saveColumn')+
-    (active?btn('saveMemoriesAs','▾',saved?'saveAsArrow synced':'saveAsArrow',locked||!filled.length||invalid,'Save current as…')+'</div>':'')+
     button('readAll',icon('readCard')+'Read all','Loaded',loaded,controls.some(c=>c.readBlocked),loaded?'All four memories match the card':'Read all four memories from the card')+
     button('writeAll',icon('writeCard')+'Write all','Written',written,!writable||!complete||invalid,written?'All writable settings match the card':why)+'</div>'+
     '<div class="switch" role="group" aria-label="All sections">'+
@@ -1530,7 +1528,7 @@ function help(){
     panel('Create a profile','<p>Choose a saved shooting profile or click New profile in an empty column. For a named profile, open the three-line menu next to the color to start a new profile, rename, copy, archive or restore. Column actions stay at the top as you scroll. New profiles start in aperture priority with JPEG and the factory looks switched off. Click the color circle on a profile or package to choose one of 12 colors or 12 gradients. A check marks your selection. Dots mark colors already in use. Colors are saved locally and travel with your workspace export.</p>'+
       '<p>Basic shows only settings you can change in each memory. Blank cells keep the columns aligned. Choose Advanced in a section to see stored values. A blue + marks a setting that only appears in Advanced. A + in one memory applies to that column. Choose Edit inactive settings to adjust stored alternatives. All basic and All advanced switch all sections together.</p>'+
       '<p>The app keeps your working changes locally as you edit. Save updates the local library. Rename changes the name across all versions and slots without saving edits. Create a copy saves a named profile and its current edits under a new name in the same column. Archive hides a saved shooting profile from new assignments. Existing columns keep their settings. Choose Archived in Memory Manager to restore it. Saving checks the Sony file structure in memory and verifies the saved record against local storage. The final slot is checked again at write time. These checks do not test camera recall. Other columns keep their own settings until you select the saved profile again. Undo can recover a replaced draft.</p>')+
-    panel('Memory packages','<p>Save in the top left keeps the assigned columns together. New package starts four fresh profiles. Use the arrow beside Save or Saved to make a named copy. The menu beside Memory Manager lets you rename, copy, archive or restore packages. Choosing a package only changes your local drafts.</p>'+
+    panel('Memory packages','<p>Save in the top left keeps the assigned columns together. New package starts four fresh profiles. The menu beside Memory Manager lets you rename, copy, archive or restore packages. Choosing a package only changes your local drafts.</p>'+
       '<p>Read all checks all four memories before loading them. Basic and Advanced apply to every section.</p>'+
       /* @directory */'<p>Write all needs four assigned profiles. Check the card name and changed slots before confirming. Matching slots stay untouched.</p>'+/* @endDirectory */'')+
     panel('Choose a look','<p>Each Picture Profiles tab has its own color and ten looks. Use + for factory values or Create a copy for an independent tab. Copy parameters under a PP, then paste into one or more columns on any tab. A check mark confirms each paste. Copy another look at any time or choose Clear copy. Archive hides a tab from the editor and new assignments. Open Archived to restore it, including draft edits. Drafts stay with each tab. Choose Save, then pick it in Memory Manager and choose an active look, or Off. Package changes preserve the active number, exposure and white balance. Existing profiles keep their saved looks until you select a package again.</p>')+
@@ -1732,7 +1730,7 @@ function saveMemories(action='save'){
   const lost=fresh?unsavedSlots(slots):[];
   const copying=action==='copy';
   const suggested=copying?W.uniqueName(w.sets,W.current(w).name):'';
-  dialog(fresh?'New memory package':copying?'Create a copy':action==='saveAs'?'Save current as…':'Save memory package',label('Package name',input('memoryName',suggested,'autofocus placeholder="Family weekend"'))+
+  dialog(fresh?'New memory package':copying?'Create a copy':'Save memory package',label('Package name',input('memoryName',suggested,'autofocus placeholder="Family weekend"'))+
     (fresh?'<p>Start M1–M4 with four fresh profiles. Your saved packages and card stay unchanged.</p>':
       '<p>Save '+ns.map(n=>'M'+n).join(', ')+' together in your library. Your card stays unchanged.</p>')+
     (lost.length?warn('This replaces unsaved edits in '+lost.map(n=>'M'+n).join(', ')+'. Cancel to save them first.'):''),
@@ -2544,7 +2542,6 @@ async function handleClick(action){
     case 'archivedMemories':return archivedMemories();
     case 'restoreMemories':return archiveMemories(arg,false);
     case 'storeMemories':return saveMemories();
-    case 'saveMemoriesAs':return saveMemories('saveAs');
     case 'readAll':return requestRead('all');
     /* @directory */case 'writeAll':
       check(canReview()&&sessions.get(source)?.paired&&sessions.get(source).onePicker,'Reconnect the card first.');
