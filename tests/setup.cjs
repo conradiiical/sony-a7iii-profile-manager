@@ -17,9 +17,19 @@ async function run(){
   const data=await inputs(),bad=L.copy(data);
   bad.hashes[1]='0'.repeat(64);
   assert.throws(()=>build.integrated(bad));
+  assert.throws(()=>build.personal(bad));
+  const personal=build.personal(data);
+  assert.equal(personal.version,build.personal(data).version);
+  assert.notEqual(personal.version,build.personal().version);
+  const config=JSON.parse(personal.assets['app.js'].match(/module.exports=(\{"origin":[^\n]+\})/)[1]);
+  assert.ok(config.regular&&config.onePicker&&config.integrated&&config.personal&&!config.end);
+  assert.equal(config.origin,'http://127.0.0.1:47832');
+  assert.match(personal.assets['app.js'],/Create memories/);
+  assert.doesNotMatch(personal.assets['app.js'],/removeEntry|showSaveFilePicker|\.move\(/);
   await assert.rejects(Setup.templates(bad));
   const invalid=L.copy(data);invalid.looks[0].settings.format=2;
   assert.throws(()=>build.integrated(invalid));
+  assert.throws(()=>build.personal(invalid));
   for(const candidate of [build(),build.personal(),build.directoryTrial()]){
     assert.doesNotMatch(candidate.assets['app.js'],/setup-media|\.\/local-data|Create memories|setupReceipts/);
     for(const file of Object.values(data.files))assert.ok(!candidate.assets['app.js'].includes(file));
@@ -34,10 +44,24 @@ async function run(){
       assert.deepEqual(p.errors,[]);assert.deepEqual(p.unmet,[]);
       assert.deepEqual(p.after,{...p.before,...look.settings});
       L.action(w,'Apply',()=>{w.drafts[n]=p.draft});
+      assert.ok(Setup.draftName(w,n,data).includes(look.name));
+      L.edit(w,w.drafts[n],{['gm'+p.after.wb]:p.after['gm'+p.after.wb]===0?0.25:0});
+      const adjusted=Setup.draftName(w,n,data);
+      assert.ok(!adjusted.includes(look.name));
+      assert.match(adjusted,/Contrast .*Sharpness .*WB /);
       L.undo(w);assert.deepEqual(w.drafts[n],saved);
     }
     w.drafts[n]=Setup.previewLook(w,n,data.looks.at(-1),data.files[n]).draft;
   }
+  const {restoreNotice}=require('../app/batch-ui');
+  const read=n=>data.files[n],copy=L.copy(w);
+  copy.drafts={};
+  assert.equal(restoreNotice(copy,M.slots,read),'');
+  for(const n of M.slots)copy.drafts[n]=A.read(copy,C.decoded(M.unpack(read(n)),n).s);
+  assert.equal(restoreNotice(copy,M.slots,read),'');
+  for(const n of [1,3])L.edit(copy,copy.drafts[n],{gm1:L.effective(copy,copy.drafts[n]).gm1?0:1});
+  assert.match(restoreNotice(copy,M.slots,read),/kept · M1, M3\./);
+  assert.equal(restoreNotice(copy,[2,4],read),'');
   for(let mask=1;mask<16;mask++){
     const missing=M.slots.filter(n=>mask&(1<<(n-1))),files={};
     for(const n of M.slots)if(!missing.includes(n))files[n]=data.files[n];

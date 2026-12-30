@@ -145,9 +145,9 @@ function fixtures({names,path,before,personal}){
   };
 }
 (async()=>{
-  const directory=process.argv.includes('--directory'),personal=process.argv.includes('--personal');
-  const assets={},server=await preview(directory?47833:personal?47832:0,[],new Set(),assets),port=server.address().port;
-  Object.assign(assets,(directory?build.directoryTrial():personal?build.personal():build.qualification({port})).assets);
+  const personal=process.argv.includes('--personal'),directory=personal||process.argv.includes('--directory');
+  const assets={},server=await preview(personal?47832:directory?47833:0,[],new Set(),assets),port=server.address().port;
+  Object.assign(assets,(personal?build.personal():directory?build.directoryTrial():build.qualification({port})).assets);
   const url='http://127.0.0.1:'+port+'/';
   const browser=await chromium.launch({channel:'chrome'}),errors=[];
   const config=JSON.parse(assets['app.js'].match(/module.exports=(\{"origin":[^\n]+\})/)[1]);
@@ -168,7 +168,7 @@ function fixtures({names,path,before,personal}){
   if(directory||personal){
     assert.equal(config.personal,true);
     assert.equal(actual,true,'Personal test requires the qualified Mac and Chrome versions');
-    await p.getByText(directory?'SD card trial':'Personal · SD writer',{exact:true}).waitFor();
+    await p.getByText(personal?'Personal · SD writer':'SD card trial',{exact:true}).waitFor();
   }
   if(!actual)await ctx.addInitScript(({os,chrome})=>{
     navigator.userAgentData.getHighEntropyValues=async()=>({platform:'macOS',platformVersion:os,
@@ -221,7 +221,34 @@ function fixtures({names,path,before,personal}){
       await connect();await act('folderPick');await expect('Eject the card');
       await p.evaluate(()=>window.unmounted=true);await check('removed');await step('Check separation');
       await step('Choose Mac folder');await step('Enable backup');await expect('Backup verified');await act('close');
-      await p.evaluate(()=>window.unmounted=false);await act('page:home');await connect();
+      await p.evaluate(()=>window.unmounted=false);
+      if(personal){
+        // Model a verified pre-registration pairing in this disposable context.
+        await p.evaluate(async()=>{
+          const volume=await (await navigator.storage.getDirectory()).getDirectoryHandle('Untitled');
+          const root=await volume.getDirectoryHandle('private');
+          await new Promise((resolve,reject)=>{
+            const req=indexedDB.open('studio-personal');
+            req.onsuccess=()=>{
+              const tx=req.result.transaction('local','readwrite'),store=tx.objectStore('local');
+              const get=store.get('folder');
+              get.onsuccess=()=>{
+                const link=get.result;
+                delete link.binding.memory;
+                link.binding.root=root;
+                store.put(link,'folder');
+              };
+              tx.oncomplete=()=>{req.result.close();resolve()};
+              tx.onabort=()=>reject(tx.error);
+            };
+            req.onerror=()=>reject(req.error);
+          });
+        });
+        await p.reload();await ready();
+        assert.equal(await p.locator('.location').count(),0);
+        console.log('Previous PRIVATE pairing retained without auto-selecting a card.');
+      }
+      await act('page:home');await connect();
       const marker=volume=>p.evaluate(async volume=>{
         const root=await (await navigator.storage.getDirectory()).getDirectoryHandle(volume);
         return (await (await root.getFileHandle('PROFILE-MANAGER.TXT')).getFile()).text();
@@ -246,6 +273,7 @@ function fixtures({names,path,before,personal}){
       await p.locator('[data-a^="cardRestore:"]').last().click();
       for(const n of M.slots)await check('destinations',n);
       await step('Prepare review');await step('Restore M1, M2, M3, M4');await expect('Readback verified');
+      await expect('Local edits kept · M1, M2, M3, M4.');
       assert.deepEqual(await files(),before);
       assert.deepEqual(await p.evaluate(async()=>{
         const root=await (await navigator.storage.getDirectory()).getDirectoryHandle('Untitled');

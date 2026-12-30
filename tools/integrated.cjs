@@ -40,7 +40,12 @@ function verify(data){
   return data;
 }
 const local=()=>verify(JSON.parse(fs.readFileSync(location,'utf8')));
-module.exports={local,verify};
+// Missing private inputs are supported. Never silently substitute for invalid ones.
+function optional(){
+  try{fs.lstatSync(location)}catch(e){if(e.code==='ENOENT')return null;throw e}
+  return local();
+}
+module.exports={local,optional,verify};
 if(require.main===module){
   const [action,dir,pack]=process.argv.slice(2);
   if(action==='prepare')prepare(dir,pack);

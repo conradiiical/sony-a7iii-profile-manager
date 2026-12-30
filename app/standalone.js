@@ -9,9 +9,9 @@ const {PathMismatch,repair,checkSample}=require('./private-path');
 const config=require('./qualification');
 const personal=config.personal===true;
 const onePicker=personal&&config.onePicker===true;
-const label=/* @integrated */config.integrated?'Card setup · Trial':/* @endIntegrated */onePicker?'SD card trial':personal?'Personal · SD writer':'Disposable card trial';
+const label=config.regular?'Personal · SD writer':/* @integrated */config.integrated?'Card setup · Trial':/* @endIntegrated */onePicker?'SD card trial':'Disposable card trial';
 const blocked=personal?'Writing disabled. Use a Chrome '+config.chrome+' tab on macOS '+config.os+' at '+config.origin+'.':'Writing disabled. Use the approved local Chrome session on your Mac.';
-const guidance='Open Backups to verify a separate Mac folder. Reconnect PRIVATE on the same card afterward.';
+const guidance=onePicker?'Verify a separate Mac folder in Backups, then reconnect the card.':'Open Backups to verify a separate Mac folder. Reconnect PRIVATE on the same card afterward.';
 const permission='Remove this site’s folder edit access in Chrome. Reconnect PRIVATE with view access only.';
 const readOnly={mode:'read'};
 async function environment(){
@@ -22,11 +22,15 @@ async function environment(){
   const ua=await navigator.userAgentData.getHighEntropyValues(['platformVersion','fullVersionList']);
   check(!ua.mobile&&ua.platform==='macOS'&&ua.platformVersion===config.os&&
     ua.fullVersionList?.some(item=>item.brand==='Google Chrome'&&item.version===config.chrome),blocked);
+  if(config.regular===true){
+    check(onePicker&&config.origin==='http://127.0.0.1:47832'&&config.mode==='browser',blocked);
+    return;
+  }
   /* @integrated */if(config.integrated){
     check(config.origin==='http://127.0.0.1:47834'&&config.mode==='browser'&&Date.now()>=config.start&&Date.now()<config.end,'Session expired. Restart the personal trial and reload.');
     return;
   }/* @endIntegrated */
-  if(personal)check(config.origin===(onePicker?'http://127.0.0.1:47833':'http://127.0.0.1:47832')&&config.mode==='browser',blocked);
+  if(personal)check(onePicker&&config.origin==='http://127.0.0.1:47833'&&config.mode==='browser',blocked);
   else check(Date.now()>=config.start&&Date.now()<config.end,'This qualification session expired. Keep your backups.');
 }
 async function missing(root){
@@ -114,12 +118,19 @@ async function open(root,store,ready,build,match){
   const resume=pending?.identity?.startsWith(oncePrefix);
   cardId=match?.once||resume?null:marker;
   id=cardId?bindingId+':card:'+cardId:resume?pending.identity:oncePrefix+(match?.token||L.id());
+  // An interrupted pre-registration write belongs to the original PRIVATE
+  // handle only. Never extend that identity to a new review or a marked card.
+  const legacy=config.regular&&initial&&!initial.memory&&pending?.schema==='batch-1'&&pending.identity===bindingId;
+  if(legacy){
+    check(scope.whole&&!marker,'Select the entire original unregistered card for recovery.');
+    id=bindingId;
+  }
   if(pending)check(pending.identity===id,'Reconnect the card with the interrupted write to finish recovery.');
   /* @endDirectory */
   const owns=(w,backup)=>!!initial&&((!scope&&initial.backup===backup)||w.cardPairs?.[backup]===id);
   async function verifyRoot(){
     /* @directory */
-    await scope.descend();
+    if(legacy)await scope.paired(initial);else await scope.descend();
     if(scope.whole)check(await Marker.read(root)===marker,Marker.changed);
     return;
     /* @endDirectory */

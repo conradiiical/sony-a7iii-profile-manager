@@ -2,6 +2,12 @@
 
 **Status on 29 December 2026** · The personal loopback build supports guarded writes and restores. Standard builds keep both disabled. A second local program can update a file after the last comparison and lose its changes when Chrome commits. This happened in two tests. An exact match after saving cannot rule out that conflict.
 
+## Round N
+
+The regular personal launcher now uses the single folder workflow on port 47832. With locally prepared templates it includes the [Round M](#round-m) setup path. The standard read-only build excludes card registration, initialization and writing.
+
+The personal Chrome suite rehearses a previous PRIVATE pairing, registration and restart, multiple cards, interrupted writes, per-slot restoration and draft retention. Setup checks saved names, unsaved recipe matches, modified values, skipped settings and readback. The local command `node tests/setup-ui.cjs --personal --local --running` checks the six assets of an already running prepared personal build before exercising it in a fresh browser context with substitute pickers. These are browser-storage tests. Round M remains the physical evidence. Continue to keep other editors closed and verify the target card yourself.
+
 ## Round M
 
 The full manager trial ran in a regular Chrome tab with a disposable card formatted in the α7 III. The owner removed the card while the Mac backup folder was paired. The exported snapshot passed independent checksum verification. Canceling at final confirmation left the 25 original inventory entries unchanged. Protected Spotlight contents were excluded throughout.
@@ -12,7 +18,7 @@ Registration added just the ID file and its Mac companion. Chrome recognized the
 
 The owner confirmed all four in-camera tests passed, including switching slots, checking Creative Style and white balance, and recalling the memories after a power cycle. The temporary magenta shift was gone. Two read-only scans after reinsertion found all 39 entries. Each returned file matched its planned bytes and the backup made before the temporary edit. The ID file was unchanged. Only macOS filesystem event records differed.
 
-This trial covers one camera, card, browser and Mac configuration. It does not establish visual matching, reliability during power loss or immunity to external writes. The standard and personal launchers retain their previous capabilities.
+This trial covers one camera, card, browser and Mac configuration. It does not establish visual matching, reliability during power loss or immunity to external writes. The personal rollout followed in [Round N](#round-n).
 
 ## Round L
 
@@ -44,21 +50,21 @@ Run `npm run test:initialize` with Node, Playwright and Chrome. The tests cover 
 
 On one disposable card, Chrome verified all four files. A second reader verified each byte and checksum, including unchanged M1 metadata. Only three new memories and their macOS metadata companions remained in the folder. The owner confirmed all four camera checks passed, including power cycling. All four returned files matched their originals. Round K covers creating the missing directories.
 
-Close other editors. Chrome cannot atomically reserve a previously absent filename. An external process can race the checks, especially for an empty file. A failed run can leave empty or completed files. Inspect the card and backups independently before any recovery. The personal and ordinary builds do not expose this function.
+Close other editors. Chrome cannot atomically reserve a previously absent filename. An external process can race the checks, especially for an empty file. A failed run can leave empty or completed files. Inspect the card and backups independently before any recovery. The standalone trial stays separate. The personal launcher uses the later integrated setup.
 
 ## Directory trial
 
 A separate build on loopback port 47833 uses a single directory grant. The generated Chrome test uses browser-private storage and replaces pickers. It covers refusal while the card is present, a verified separate backup, cancellation, an interrupted M2 close, remaining M3 and M4, exact restoration without reselecting files, unchanged photo and fifth-file decoys and offline reconnection. Node exercises the card root and all four folder levels, two spellings, decoys, duplicate paths and denied permissions.
 
-Before promotion, check native Chrome grants on disposable media, cancel after review, verify the inventory, perform a supervised write and restore and verify camera recall. The broader grant puts responsibility for photo protection in the app. Registration is optional. Paths and identical memories cannot establish physical identity.
+The [Round M trial](#round-m) checked native grants, cancellation, write, restore and camera recall. The broader grant puts responsibility for photo protection in the app. Registration is optional. Paths and identical memories cannot establish physical identity.
 
 ## Registration
 
-Only the directory trial includes the marker writer. It requires a card root, explicit registration, a verified off-card snapshot, valid originals and the write lock. It checks the fixed name, rejects conflicting spellings, verifies an empty new file, stages the generated text in an exclusive stream, checks again and reads back the result. No automatic retry, deletion, replacement or repair. Interrupted creation can leave an empty file. Stop and inspect unexpected markers.
+The personal launcher and directory trial include the marker writer. It requires a card root, explicit registration, a verified off-card snapshot, valid originals and the write lock. It checks the fixed name, rejects conflicting spellings, verifies an empty new file, stages the generated text in an exclusive stream, checks again and reads back the result. No automatic retry, deletion, replacement or repair. Interrupted creation can leave an empty file. Stop and inspect unexpected markers.
 
 The browser API lacks an atomic create-only guarantee. An external program creating an empty file between the absence check and creation can race the app. Close other editors. The ID identifies a registration, not hardware. A byte-for-byte clone with a copied marker cannot be reliably distinguished. The app checks the ID throughout review and writing. Changed memories require a decision. Temporary sessions and imported data cannot confer another registration’s restore rights.
 
-Generated tests cover case collisions, oversized and malformed markers, canceled and interrupted registration, changed files, workspace exports, two independent cards, marker substitution before commit, offline restart, re-linking, photo controls and restore isolation. These checks use generated data. Before enabling the new flow, verify real Chrome permissions, inventory, marker readback and camera behavior on disposable media. Confirm a new camera photo and all four memories survive reinsertion. Check two physical cards when available. Never format a card as part of this procedure.
+Generated tests cover case collisions, oversized and malformed markers, canceled and interrupted registration, changed files, workspace exports, two independent cards, marker substitution before commit, offline restart, re-linking, photo controls and restore isolation. These checks use generated data. See [Round M](#round-m) for real media results. Two distinct physical cards still need separate testing. Never format a card as part of this procedure.
 
 ## Round F
 

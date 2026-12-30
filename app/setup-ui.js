@@ -1,6 +1,6 @@
 'use strict';
 const data=require('./local-data'),Media=require('./setup-media'),Setup=require('./setup');
-const R=require('./registry'),D=require('./destination'),L=require('./library'),C=require('./settings');
+const R=require('./registry'),D=require('./destination'),C=require('./settings');
 const {slots,check,unpack,path}=require('./media');
 function tools({w,db,folder,source,step,dialog,close,btn,table,row,detail,esc,fmt,box,checked,select,value,
   time,warn,change,toast,enroll,reopen,ready,build,modal}){
@@ -38,7 +38,7 @@ function tools({w,db,folder,source,step,dialog,close,btn,table,row,detail,esc,fm
       table(['Memory','Action','Current or default source'],slots.map(n=>{
         const d=w.drafts[n];
         return row(['M'+n,base.files[n]?'Keep unchanged':'Create',base.files[n]?summary(base.files[n],n):
-          d?esc(d.name||L.baseRevision(w,d).name||'Current draft'):'Built-in stills template · '+summary(data.files[n],n)]);
+          d?esc(Setup.draftName(w,n,data)):'Built-in stills template · '+summary(data.files[n],n)]);
       }).join(''))+
       '<p>Only missing memories will be created. No photos will be opened. Cancel to edit the columns first.</p>';
     if(!folder.state.link?.binding){
@@ -74,6 +74,7 @@ function tools({w,db,folder,source,step,dialog,close,btn,table,row,detail,esc,fm
           return '<h3>M'+n+' · '+(p?'Create · '+esc(p.name):'Keep unchanged')+'</h3><p>'+summary(plan.files[n],n)+'</p>'+(p?breakdown(p):'');
         }).join('');
         if(Object.values(plan.plans).some(p=>p.errors.length))return dialog('Check profile settings',rows);
+        const reminder=plan.restore?require('./batch-ui').restoreNotice(w,base.missing,n=>plan.files[n]):'';
         const pending=await Setup.prepare(w,db,folder,base,data,plan,gate);
         step('Create '+missing+'?', '<p>'+esc(root.name)+' · PRIVATE → SONY → SETTING → 7M3N</p>'+rows+
           '<p>Verified Mac snapshot · '+esc(pending.backup)+'. Existing files and proposed new files are included.</p>'+
@@ -84,7 +85,8 @@ function tools({w,db,folder,source,step,dialog,close,btn,table,row,detail,esc,fm
             check(checked('setupConfirm').length);
             await pending.commit(true,(n,status)=>{modal.querySelector('#setupProgress').textContent='M'+n+' · '+status});
             close();await reopen(root);
-            toast('M1–M4 verified · Check recall on the camera before use.');
+            if(reminder&&!modal.open)dialog('M1–M4 verified',warn(reminder)+'<p>Check recall on the camera before use.</p>');
+            else toast(reminder||'M1–M4 verified · Check recall on the camera before use.');
           },'setupConfirm');
       });
   }

@@ -1,5 +1,7 @@
 # A7 III CAMPRO field notes
 
+[Round N](WRITE-TESTS.md#round-n) leaves the camera format and write allowlist unchanged. A recipe label requires a unique match across every setting specified by the look, including zero values. Restore reminders compare known decoded settings, including inactive banks, with the corresponding draft. Neither label is stored in camera files.
+
 [Round M](WRITE-TESTS.md#round-m) changed only the Auto green/magenta byte at offset 439, the payload check at 53 and trailer bytes during the temporary M1 write. The pre-write bytes were restored. The camera recalled Auto A3 with the green/magenta axis centered, and the returned file still matched the restored bytes. No field grades changed.
 
 [Round L](WRITE-TESTS.md#round-l) normalizes the private template timestamp to `20000101_120000` at byte 18 and recomputes byte 52, payload and trailer checks. A slot always starts from its own validated template or a verified original of its own number. A Creative Style patch is separate from a PP bank. Explicit zero is meaningful. Omitted settings stay in the draft. No field confidence changed.

@@ -98,10 +98,21 @@ function fixture({names,files}){
 }
 (async()=>{
   const data=await require('./setup.cjs').inputs();
+  const personal=process.argv.includes('--personal'),port=personal?47832:47834;
+  const url='http://127.0.0.1:'+port+'/',errors=[];
+  const {assets,version}=personal?build.personal(data):build.integrated(data);
+  const running=process.argv.includes('--running');
+  if(running){
+    assert.ok(personal&&process.argv.includes('--local'));
+    for(const [name,body] of Object.entries(assets)){
+      const response=await fetch(url+name,{redirect:'error'});
+      assert.ok(response.ok&&await response.text()===body,'Unexpected personal asset '+name);
+    }
+    console.log('Matched all live personal assets · '+version);
+  }
+  const server=running?null:await preview(port,null,new Set(),assets);
   const browser=await chromium.launch({channel:'chrome'});
-  const server=await preview(47834,null,new Set(),build.integrated(data).assets);
   const ctx=await browser.newContext({viewport:{width:1480,height:1000}});
-  const url='http://127.0.0.1:47834/',errors=[];
   ctx.on('request',r=>{if(!r.url().startsWith(url))errors.push('Unexpected request')});
   await ctx.addInitScript(fixture,{names:M.slots.map(M.filename),files:data.files});
   const p=await ctx.newPage();
@@ -122,6 +133,10 @@ function fixture({names,files}){
   const base='private/SONY/SETTING/7M3N/';
   try{
     await p.goto(url);await ready();await ctx.setOffline(true);await p.reload();await ready();
+    if(personal){
+      await p.getByText('Personal · SD writer',{exact:true}).waitFor();
+      await p.getByText('Build '+version,{exact:false}).first().waitFor();
+    }
     for(const kind of ['wrong','marker','ambiguous','unknown','corrupt']){
       await p.evaluate(k=>window.seed(k),kind);
       const before=await inventory();
@@ -144,6 +159,9 @@ function fixture({names,files}){
       await act('newColumn:'+n);await act('look:'+n);await act('look:'+n+':'+indices[n-1]);
       await step('Apply to draft');
     }
+    await connect();
+    for(const index of indices)await expect('Draft · '+data.looks[index].name);
+    await act('close');
     await act('storeColumn:1');await p.fill('#columnName','Test saved look');await act('confirm');
     await connect();await step('Verify Mac folder');await expect('Eject the card');
     await check('removed');await step('Check separation');await expect('still accessible');await act('close');
@@ -151,7 +169,11 @@ function fixture({names,files}){
     await p.evaluate(()=>window.unmounted=true);await check('removed');await step('Check separation');
     await step('Choose Mac folder');await step('Enable backup');await expect('Backup verified');await act('close');
     await p.evaluate(()=>window.unmounted=false);
-    await connect();await step('Review setup');await expect('Verified Mac snapshot');await act('close');
+    await connect();await expect('Test saved look');
+    await step('Review setup');await expect('Verified Mac snapshot');
+    await expect('Create · Test saved look');
+    for(const index of indices.slice(1))await expect('Create · Draft · '+data.looks[index].name);
+    await act('close');
     assert.deepEqual(await inventory(),initial);
     console.log('Look preview, undo, Mac separation, snapshot and cancellation passed.');
     await connect();await step('Review setup');await expect('Verified Mac snapshot');
@@ -185,15 +207,27 @@ function fixture({names,files}){
     await p.locator('.cardMenu').filter({hasText:'Test card'}).waitFor();
     await p.selectOption('#cell1-gm1','2');
     await act('cardReview:1');await step('Prepare review');await expect('Write M1');
-    await step('Write M1');await expect('Readback verified');await act('close');
+    await step('Write M1');await expect('Readback verified');
+    assert.ok(!(await p.locator('dialog').innerText()).includes('Local edits kept'));
+    await act('close');
     const written=await inventory();
     assert.notEqual(written[base+M.filename(1)],full[base+M.filename(1)]);
     for(const n of [2,3,4])assert.equal(written[base+M.filename(n)],full[base+M.filename(n)]);
+    await act('page:backups');
+    await p.locator('[data-a^="cardRestore:"]').last().click();
+    await p.locator('dialog input[name="destinations"][value="1"]').check();await step('Prepare review');await step('Restore M1');
+    await expect('Readback verified');await expect('Local edits kept · M1.');
+    await act('close');await act('page:home');
+    assert.equal(await p.locator('#cell1-gm1').inputValue(),'2');
+    assert.equal((await inventory())[base+M.filename(1)],full[base+M.filename(1)]);
+    console.log('Saved and unsaved descriptions, restore reminder, retained draft and exact M1 restore passed.');
     console.log('Changed card, folder and slot interruption, Mac metadata, registration, recognition and ordinary write passed.');
     await act('dropSource');await reset('partial');const partial=await inventory();
     await connect();await expect('No ID');
-    await p.selectOption('#setupSource',{index:1});await confirm();
+    // The latest capture now holds the temporary edit before the restore.
+    await p.selectOption('#setupSource',{index:2});await confirm();
     await p.locator('.location').waitFor();
+    if(await p.locator('dialog[open]').count())await act('close');
     const final=await inventory();
     for(const [key,val] of Object.entries(partial))assert.equal(final[key],val);
     for(const n of [1,3])assert.equal(final[base+M.filename(n)],full[base+M.filename(n)]);
@@ -213,5 +247,5 @@ function fixture({names,files}){
     console.log('Reformatted identity, missing-only restore, preserved M2/M4 and photo decoy passed.');
   }catch(e){
     console.error(errors,(await p.locator('dialog').innerText().catch(()=>'' )).slice(0,460));throw e;
-  }finally{await browser.close();server.close()}
+  }finally{await browser.close();server?.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});

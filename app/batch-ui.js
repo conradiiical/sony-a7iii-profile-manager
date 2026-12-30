@@ -1,7 +1,21 @@
 'use strict';
-// Only compiled for isolated qualification. Use the manager's actual review and backup store.
+// Shared by the personal writer and isolated qualification builds.
 const M=require('./media'),C=require('./settings');
 const {check,slots}=M;
+// Only compare settings both sides can describe. Unknown or local-only
+// fields cannot establish a difference. The card readback never edits a draft.
+function restoreNotice(w,ns,file){
+  const changed=ns.filter(n=>{
+    if(!w.drafts[n])return false;
+    const draft=require('./library').effective(w,w.drafts[n]);
+    const actual=C.decoded(M.unpack(file(n)),n).s;
+    return C.keys.some(k=>draft[k]!=null&&actual[k]!=null&&draft[k]!==actual[k]);
+  });
+  if(!changed.length)return '';
+  return 'Local edits kept · '+changed.map(n=>'M'+n).join(', ')+
+    '. The restored settings differ from your local '+(changed.length===1?'draft.':'drafts.')+
+    ' To load the card settings, save any edits you want to keep, then use Read in the listed '+(changed.length===1?'column.':'columns.');
+}
 function workflow(session,w,db,folder,{step,dialog,report,box,checked,detail,esc,warn,table,row,disconnect,reconnect}){
   const reader=session.requiresReader?box('reader',1,'I’m using the same '+(session.personal?'':'disposable ')+'SD card in my Mac’s card reader.'):'';
   const names=ns=>ns.map(n=>'M'+n).join(', ');
@@ -36,7 +50,8 @@ function workflow(session,w,db,folder,{step,dialog,report,box,checked,detail,esc
           check(!Object.keys(fresh.reader.errors).length);
           reconnect(fresh);refreshed=true;
         }catch{ /* A verified write remains successful even if the card was removed afterward. */ }
-        dialog('Readback verified',note(plan.backup)+
+        const reminder=plan.kind==='Restore'||plan.restore?restoreNotice(w,plan.changed,n=>plan.plans[n].output):'';
+        dialog('Readback verified',warn(reminder)+note(plan.backup)+
           '<p>All four files were checked. '+(refreshed?'Card connected.':'Reconnect for another operation.')+' Verify recall in the camera separately.</p>'+
           report(plan,status));
       },session.onePicker?null:'approved');
@@ -94,4 +109,4 @@ function workflow(session,w,db,folder,{step,dialog,report,box,checked,detail,esc
   }
   return {choose,recover};
 }
-module.exports={workflow};
+module.exports={workflow,restoreNotice};

@@ -71,9 +71,10 @@ function folder(files={}){
   }
   w.cardOperation={};assert.throws(()=>R.switchTo(w,key));assert.throws(()=>R.forget(w,id));
   const build=require('../tools/build-manager.cjs');
-  for(const artifact of [build(),build.personal(),build.qualification({port:54003})])
+  for(const artifact of [build(),build.qualification({port:54003})])
     assert.doesNotMatch(artifact.assets['app.js'],/PROFILE-MANAGER\.TXT|\.\/registry|sd:remember/);
-  const app=build.directoryTrial().assets['app.js'];
+  const app=build.personal().assets['app.js'];
+  assert.match(app,/sd:remember/);
   assert.doesNotMatch(app,/removeEntry|\.move\(|showSaveFilePicker/);
   assert.equal(app.split('getFileHandle(name,{create:true})').length,3);
   console.log('Marker integrity, collisions, interrupted registration, competing changes, card drafts, archive isolation and build limits passed.');

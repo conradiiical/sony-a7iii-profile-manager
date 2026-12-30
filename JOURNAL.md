@@ -387,3 +387,9 @@ We gave each slot a different JPEG look. The first came from a saved profile and
 A temporary magenta adjustment exposed an important distinction for the interface. Restoring M1 returned every byte on the card to the original recipe. The draft still showed the edit. Undo brought the draft back in line, and a separate check matched all four drafts to the camera files. A photographer should be able to see that distinction before the next write.
 
 The owner then recalled all four memories, turned the camera off and tried again. All four checks passed. The decisive setting in M1 was the centered green/magenta axis. The camera showed the restored amber shift alone, and every memory came back byte for byte as planned.
+
+## 29 December 2026 · A name for an unsaved look
+
+Three identical labels made it hard to tell which draft would go into which slot. The setup screen now checks the current values against the local recipe pack. An exact, unique match gets the recipe name. Change the white balance and the description follows the new settings. This also works when someone entered the same recipe by hand.
+
+We brought the tested card workflow into the personal manager. The result of a restore now calls out the columns whose settings still differ. In Chrome we restored M1, checked the original bytes and saw the temporary adjustment still in the editor. That leaves the photographer free to save the edit or read the restored memory back. This rehearsal used browser storage. The physical card evidence comes from Round M.

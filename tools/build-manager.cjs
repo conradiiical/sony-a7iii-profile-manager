@@ -16,8 +16,11 @@ build.qualification=function({port,mode='browser',start=Date.now(),end=start+4*3
     chrome:'159.0.8154.113',os:'27.0.1'});
 };
 // Explicit local launcher only. Never emit these assets to dist.
-build.personal=()=>assemble(false,false,false,true,{origin:'http://127.0.0.1:47832',
-  mode:'browser',personal:true,chrome:'159.0.8154.113',os:'27.0.1'});
+build.personal=(data=null)=>{
+  if(data!==null)require('./integrated.cjs').verify(data);
+  return assemble(false,false,false,true,{origin:'http://127.0.0.1:47832',mode:'browser',
+    personal:true,regular:true,onePicker:true,integrated:data!==null,chrome:'159.0.8154.113',os:'27.0.1'},data);
+};
 build.directoryTrial=()=>assemble(false,false,false,true,{origin:'http://127.0.0.1:47833',
   mode:'browser',personal:true,onePicker:true,chrome:'159.0.8154.113',os:'27.0.1'});
 build.integrated=data=>{

@@ -22,6 +22,26 @@ function previewLook(w,n,look,input){
   const unmet=Object.keys(look.settings).filter(k=>plan.rows[k].result!==after[k]);
   return {draft,before,after,unmet,errors:[...new Set([...C.saveConflicts(after),...plan.errors])]};
 }
+// Derive descriptions from the current draft. An edited recipe never carries
+// an old label into review, and a saved profile keeps its own name.
+function draftName(w,n,data){
+  const d=w.drafts[n];
+  if(!d.local)return L.baseRevision(w,d).name;
+  const s=L.effective(w,d);
+  const matches=data.looks.filter(look=>Object.entries(look.settings).every(([k,v])=>s[k]===v));
+  const fmt=k=>C.fields[k]?C.format(k,s[k]):'Unknown';
+  const key=C.styleChoice(s);
+  const style=s.box===255?fmt('style'):fmt('box')+' · '+fmt('base'+s.box);
+  const adjustments=['Contrast','Saturation','Sharpness'].map((label,i)=>{
+    const k=key+'_'+i;
+    return s[k]!=null&&!C.monochrome(k,s)?label+' '+fmt(k):'';
+  }).filter(Boolean);
+  const look=matches.length===1?matches[0].name:s.pp?fmt('pp'):s.effect?fmt('effect'):
+    [style,...adjustments].join(' · ');
+  const wb=s.wb===14?fmt('kelvin'):fmt('wb');
+  const shifts=['ab'+s.wb,'gm'+s.wb].filter(k=>s[k]!=null&&s[k]!==0).map(fmt);
+  return ['Draft',look,fmt('mode').split(' · ')[0],fmt('format'),'WB '+[wb,...shifts].join(' ')].join(' · ');
+}
 async function plan(w,base,data,restore=null,all=false){
   await templates(data);
   check(!w.cardOperation&&!w.recovery&&base.missing.length,'Resolve recovery or connect an incomplete card.');
@@ -38,7 +58,7 @@ async function plan(w,base,data,restore=null,all=false){
     files[n]=p.output;
     original(unpack(files[n]),n);
     p.hash=await digest(unpack(files[n]));
-    p.name=backup?'Backup · '+backup.date:d?(d.name||L.baseRevision(w,d).name||'Draft'):'Built-in stills template';
+    p.name=backup?'Backup · '+backup.date:d?draftName(w,n,data):'Built-in stills template';
     plans[n]=p;
   }
   return {plans,files,restore,all,version:w.version};
@@ -137,4 +157,4 @@ async function recover(w,store,base,finish=false){
   });
   return states;
 }
-module.exports={schema,previewLook,templates,plan,receipt,capture,reader,prepare,recover};
+module.exports={draftName,schema,previewLook,templates,plan,receipt,capture,reader,prepare,recover};

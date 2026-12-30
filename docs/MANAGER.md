@@ -2,54 +2,51 @@
 
 Run `node tools/build-manager.cjs` and `node tools/preview.cjs` from the repository root with Node 22 or later. Open http://127.0.0.1:47831/ in desktop Chrome. The manager opens the personal library with no selected card. SD card writes and direct camera control are disabled.
 
-## Integrated setup candidate
+## Personal SD writer
 
-Round L adds setup to the full manager on a separate, time-limited test origin. The [Round M trial](WRITE-TESTS.md#round-m) is separate from the regular personal launcher. The standard build never receives the templates, recipes or initialization code.
+Run `npm run personal` from this repository with Node 22+ and keep the process open. Visit http://127.0.0.1:47832/ in a regular Google Chrome 159.0.8154.113 tab on macOS 27.0.1. Look for **Personal · SD writer** and wait for **Offline ready**. Other versions, origins and installed app windows fail the write check. Requalify after updates. The server serves only six in-memory assets on loopback. Stopping it does not revoke permissions or clear the offline copy. Close the tab and remove Chrome permissions when finished.
 
-For a software rehearsal, install Playwright and desktop Google Chrome on the qualified Mac and run `npm run test:setup`. The tests supply generated stills templates and substitute browser-private handles for both pickers. They need no card. Never use generated files as camera templates.
+This update keeps the same 47832 workspace and the existing verified Mac backup folder. Wait for **Saved locally**, close all older tabs for this address and reopen it if Chrome shows an update. Keep site data. A registration created on the isolated 47834 trial is separate. Choose **Link this card** to recognize its existing ID in the regular workspace. The file stays unchanged. Export and merge profiles between origins as needed. Browser grants and restore authority stay local.
 
-For a supervised hardware trial, keep a verified folder of four stills originals on the Mac, with one CAMPRO file of each number. Prepare the private input once with `node tools/integrated.cjs prepare "/path/to/verified-originals"`. An optional final argument is a private Markdown file with a fenced JSON array of named Creative Style patches. The preparer removes capture time, rebuilds checksums and validates each slot. Opaque bytes and personal settings remain sensitive. Protect the ignored `private/setup.json` and browser data. The application needs no source folder selection at run time.
+1. Back up photos separately and close other card tools. Choose **Connect SD card** and select the card itself once. Chrome grants edit access to the entire selection, including photos. The app follows the Sony memory path, checks model metadata during setup and uses a single optional ID file. It has no photo editor, delete or format command. For narrower access to existing memories, choose the 7M3N folder. Registration and initialization require the whole card.
+2. If prompted, verify a dedicated backup folder on your Mac. With a complete card, open **Backups → Verify Mac folder**. Wait for Finder to finish ejecting before removing the card. Choose the Mac folder with the card out. Wait for verification, reinsert and reconnect. This one-time separation check stays in place.
+3. A complete card opens the manager. Choose **Use once** or [register it](#registered-cards). For an incomplete card see [missing memories](#set-up-missing-memories). On a clean checkout without private templates, register missing slots in the camera first.
+4. **Read** loads a slot. **Save** changes the local library. **Write** opens a review for the selected memories. Check the destination, verified backup, exact changes and manual omissions. One confirmation covers the selected slots. Keep the card inserted until readback finishes. Eject safely before checking recall in camera.
+5. After interruption, reconnect the same card to review recovery. Restore only from a verified paired snapshot. Captures made before registration stay available for export. A restore leaves local drafts intact. The result lists restored slots with known differences. Save edits you want to keep before using **Read** in those columns.
 
-Only with an approved disposable card trial, run `node tools/integrated.cjs --round-m` and visit http://127.0.0.1:47834/ in the qualified regular Chrome tab. The session expires after two hours. Keep this port private. Wait for **Offline ready**. Close older tabs to activate a new build. This origin has separate browser storage. Export and merge profiles from another workspace as needed.
+Chrome may ask for access again. Disconnecting in the app does not revoke its permissions. An external edit, power failure or identical-path card swap can defeat the last check. Multiple writes can stop partway. See [test limits](WRITE-TESTS.md#round-n).
 
-1. Set up the four columns. **Creative Style looks** previews a local recipe on a draft when a pack is installed. Apply and use Undo as needed. Save to retain the named profile. A RAW-only draft stays RAW.
+## Set up missing memories
+
+Keep a verified folder of four stills originals on the Mac, with one CAMPRO file of each number. Prepare the private input once with `node tools/integrated.cjs prepare "/path/to/verified-originals"`. An optional final argument is a private Markdown file with a fenced JSON array of named Creative Style patches. The preparer removes capture time, rebuilds checksums and validates each slot. Opaque bytes and personal settings remain sensitive. Protect the ignored `private/setup.json` and browser data. The application needs no source folder selection at run time.
+
+Restart the personal launcher after preparing the file. A missing file leaves complete-card tools available. A malformed input stops launch. The private app and its offline cache contain your templates and optional pack. Keep this origin local. Never publish the generated assets.
+
+1. Set up the four columns. **Creative Style looks** previews a local recipe on a draft when a pack is installed. Apply and use Undo as needed. Save to retain the named profile. A RAW-only draft stays RAW. Unnamed drafts show a matching look or a summary of current settings. Check the output and skipped settings before confirming.
 2. Choose **Connect SD card** and select the whole volume. Chrome grants broad access. The app checks the Sony layout, model metadata, card ID and existing slots. Setup requires the whole volume. A complete card goes to the existing manager.
 3. Verify the Mac backup folder once, following the removal prompt. Reinsert the same card and reconnect. An empty or partial card offers current drafts or a previously captured local backup. An unassigned column uses the corresponding private template. Review preserved slots and all omissions. Additional PP banks require explicit inclusion.
 4. Close other programs using the card. Confirm only the missing slots. Setup may create SETTING and 7M3N. Wait for readback before ejecting. An interrupted operation requires inspection and a new review. A damaged or unexpected file blocks setup. Keep backups and check the card on camera.
 5. Choose **Use once** or **Remember this card** after verification. Registration is separate. Formatting removes the ID. If a card comes back without one, deliberately choose the source of any restore and register it again. Never infer identity from a volume name.
 
-Remember that Restore changes card files. Your working draft can still contain the previous edit. Check it before the next write. Use Undo if the last change was that edit, or read the restored slot back after saving any draft you want to keep.
+## Integrated setup candidate
 
-## Personal SD writer
-
-Run `npm run personal` from this repository with Node 22+ and keep the process open. Visit http://127.0.0.1:47832/ in a regular Google Chrome 159.0.8154.113 tab on macOS 27.0.1. Look for **Personal · SD writer** and wait for **Offline ready**. Other versions, origins and installed app windows fail the write check. Requalify after updates. The server serves only six in-memory assets on loopback. Stopping it does not revoke permissions or clear the offline copy. Close the tab and remove Chrome permissions when finished.
-
-This address has a separate workspace. Export the workspace under Backups on port 47831 and import with Merge on 47832 if needed. File permissions and authority to restore do not transfer.
-
-1. Start with a disposable card. Close other editors, back up photos separately and use the same Mac reader throughout. Register all four memories in the α7 III. Select **PRIVATE** with view access only. Check all four slots.
-2. Open **Backups → Verify Mac folder**. Follow the M1 path check. When prompted, eject in Finder, wait for ejection to complete, then remove the card. Choose a dedicated local Mac backup folder with the card out. Wait for verification and reconnect the same card and PRIVATE folder. A changed folder spelling may require a parent check.
-3. Read the desired slot before editing. Save keeps the draft locally. Write opens review. Check the destinations, verified changes and manual omissions. Confirm the reader, select only the exact named files and check the final summary. **Cancel once before final approval** and verify the backup before relying on this build. Chrome may remember edit permissions.
-4. On the next review approve only the intended changes. Keep the card inserted through readback. On interruption, reconnect the same card and use Review recovery. Restore only from a verified paired snapshot. After success, eject safely and confirm recall in camera.
-
-The browser cannot exclude a last-instant external edit, power failure or identical-path media swap. Multi-slot writes can stop partway. See [test limits](WRITE-TESTS.md#round-f). To rehearse with generated files, stop the launcher and run `npm run test:personal` with Playwright and the qualified Chrome installed. The test uses a fresh browser context.
-
-## Single selection experiment
-
-The [directory trial](WRITE-TESTS.md#directory-trial) changes the first selection to **Connect SD card**. Choosing the entire card grants the site edit access throughout that selection, including photos. Selecting 7M3N limits that exposure. The application checks fixed memory names and existing files. Keep the one-time Mac backup check. Prepare one review for the selected slots and confirm once. Reconnect after a changed file, lost permission or uncertain removal. Disconnecting in the app does not revoke permission in Chrome.
+The [Round M hardware trial](WRITE-TESTS.md#round-m) used a separate two-hour session on port 47834. Personal use now runs on 47832. With Playwright and the qualified Mac Chrome version, stop the launcher before running `npm run test:personal` with generated files. `npm run test:directory` and `npm run test:setup` exercise the isolated test builds. Tests replace the pickers and need no physical card. Never install generated fixtures on a camera.
 
 ## Registered cards
 
-Available in the isolated directory trial only. The normal viewer and the file-by-file personal launcher cannot create identification files.
+Registration is optional in the personal manager. The standard manager and offline viewer cannot create identification files.
 
 1. Choose **Connect SD card** and select the whole card. For first use complete **Backups → Verify Mac folder**, including the one-time removal check. Reconnect after the app confirms separation. The app must find all four valid α7 III memories.
 2. Choose **Use once** to skip registration. The app cannot identify a card from a subfolder alone. Choose **Remember this card** to create a small root file after the app verifies a fresh backup. Name it, choose a color, choose the starting drafts and confirm. A valid existing marker offers **Link this card** without rewriting the file.
 3. Open the card menu or **Backups → My cards** to rename, recolor, inspect backup history, forget a record or edit drafts offline. Each card keeps its four assignments. Shooting profiles and Picture Profile packages remain shared. Switching preserves drafts and starts a new undo history. Offline selection disconnects the current target. Only connected cards can receive a reviewed write.
 4. Reopen a card to verify its ID and all four current memories. The last active card can reopen on reload if access persists and the files match. If settings differ, review the physical card. Keep your drafts, replace the changed slots after confirmation, or use a copy once with separate restore eligibility. An interrupted operation locks switching until recovery on its original target.
-5. **Forget locally** removes the record and drafts. It preserves the marker and archived backups. After formatting, register M1–M4 in the camera first, then register a new ID and choose to copy the old drafts. Review any proposed changes separately.
+5. **Forget locally** removes the record and drafts. It preserves the marker and archived backups. After formatting in the camera, set up missing memories in the app or camera, then register a new ID. You can copy the old drafts. Review any proposed changes separately.
 
-Workspace export and automatic Mac backup include card names, colors, assignments, last verified digests and snapshot references in format 9. This requires a compatible trial build to import. Merge retains existing local card drafts. Importing cannot grant permissions or restore authority. Selecting the root gives the site edit permission for the whole selection. Close other editors and maintain independent photo backups. See [registration constraints](WRITE-TESTS.md#registration).
+Workspace export and automatic Mac backup include card names, colors, assignments, last verified digests and snapshot references in format 9. Import these archives in a compatible personal build. Merge retains existing local card drafts. Importing cannot grant permissions or restore authority. Selecting the root gives the site edit permission for the whole selection. Close other editors and maintain independent photo backups. See [registration constraints](WRITE-TESTS.md#registration).
 
 ## Read a memory folder
+
+These instructions apply to the standard read-only manager on port 47831.
 
 1. Choose **Select card**. Select **PRIVATE** on your SD card for narrower access. Chrome can read the entire folder you choose. You can also select the card (for example, Untitled) or any folder along `PRIVATE/SONY/SETTING/7M3N`. If Chrome blocks selection of the whole volume, open PRIVATE instead. Allow viewing only. Chrome may show `PRIVATE` as `private`. When starting from the card, the reader tries the lowercase spelling only if Chrome reports the uppercase entry missing. The Sony folders and filenames below it must match exactly. The bar shows the path from your selection and **Read only**. With a subfolder, the browser cannot verify the names above it. Check the volume yourself. A copied tree can also match.
 2. The manager opens only `CAMPRO01.DAT` through `CAMPRO04.DAT` at that location, without listing other contents. It checks each slot’s name, size, structure and checksums. A failed slot is unavailable. Successful slots can still be read. Cancelling or choosing the wrong folder leaves the prior source in place.

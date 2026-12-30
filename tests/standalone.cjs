@@ -24,12 +24,14 @@ const candidateDir=build.directoryTrial();
 assert.equal(candidateDir.version,build.directoryTrial().version);
 assert.match(candidateDir.assets['app.js'],/a7iii-card/);
 const personal=build.personal();
-assert.doesNotMatch(personal.assets['app.js'],/async function directory\(root\)/);
+assert.match(personal.assets['app.js'],/async function directory\(root\)/);
 assert.deepEqual(personal,build.personal());
 assert.notEqual(personal.version,candidate.version);
 const fixed=JSON.parse(personal.assets['app.js'].match(/module.exports=(\{"origin":[^\n]+\})/)[1]);
 assert.equal(fixed.origin,'http://127.0.0.1:47832');
 assert.equal(fixed.personal,true);
+assert.equal(fixed.regular,true);
+assert.equal(fixed.onePicker,true);
 function trial(modify,settings=config){
   const ua={platform:'macOS',mobile:false,platformVersion:config.os,fullVersionList:[{brand:'Google Chrome',version:config.chrome}]};
   const w={isSecureContext:true,showOpenFilePicker(){},showDirectoryPicker(){}};w.top=w;
