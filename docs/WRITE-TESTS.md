@@ -2,13 +2,19 @@
 
 **Status on 29 December 2026** · The personal loopback build supports guarded writes and restores. Standard builds keep both disabled. A second local program can update a file after the last comparison and lose its changes when Chrome commits. This happened in two tests. An exact match after saving cannot rule out that conflict.
 
+## View access and edit access
+
+**30 December 2026 · Isolated tests.** The personal picker asks for view access even when connecting from a slot. Chrome automation uses generated files and substitutes permission answers. It checks denial during registration, missing-slot creation and a multi-slot write, access changes on focus, review cancellation, restore, relinking an existing ID and reconnecting without an edit grant. The test checks for a user action at each edit request. The original backup, path, ID, file and checksum checks run independently of the status indicator.
+
+**Native prompts pending.** Use the registered disposable card in a fresh Chrome session. Confirm a single card selection, view access on Read, a separate computer backup, and an existing ID link without a card edit request. Cancel a review. Decline the first confirmed edit and compare all card files. Check that reading still works. A separately authorized reversible write and restore can verify the real grant and readback. Stop on any unrelated change.
+
 ## Backup setup with the card inserted
 
 The personal directory workflow checks that the selected backup location is outside the whole selected card in both directions. It cannot establish physical drive identity. It keeps the original browser snapshot, rechecks the card around the backup write, and verifies archive contents and checksums before publishing the pairing. A new pairing never registers a card or creates memories. The older individual-file qualification harness still exercises the previous removal procedure.
 
 The Chrome fixtures exercise a narrow selection, the selected root, a parent, a nested empty directory, DCIM, picker cancellation, a card disappearing before capture, a denied backup grant and a retry. The successful path reuses the original card selection. Disconnecting and pairing again creates a separate archive. A separate optional readback refuses a still-mounted card. Existing registration, interrupted write and exact restore tests use the new path.
 
-**Native check pending.** Use a disposable card and a fresh Chrome workspace. Cancel once. Pick the complete card, reject a location on it, select a dedicated computer folder and compare all archived originals independently. Check that pairing preserved the card inventory and did not prompt for a second card selection. A physical write requires separate authorization. Stage 8 below used the previous pairing flow.
+**29 December 2026 · Disposable card passed.** In a clean Chrome session, canceling the backup picker kept M1 loaded. Choosing the card itself as the destination failed safely. A separate Mac folder accepted the archive while the card stayed inserted. An independent check matched all four originals and their checksums before and after ejection. All 39 tracked entries matched the mounted baseline at five checkpoints. That version still requested edit access on connection.
 
 ## Stage 8
 

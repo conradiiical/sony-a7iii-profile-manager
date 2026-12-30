@@ -14,3 +14,6 @@
 #cardName,#sdFrom{display:block;width:100%;margin-top:8px}
 @media(max-width:1250px){.sourceBar .location{max-width:110px}.cardMenu{max-width:155px}}
 @media(max-width:560px){.cardColors{grid-template-columns:repeat(6,1fr)}}
+.sourceBar .readOnly,.sourceBar .simStatus{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.sourceBar .readOnly::before,.sourceBar .simStatus::before{content:"";width:7px;height:7px;background:currentColor;border-radius:50%;flex:none}
+.sourceBar .simStatus{color:#adb4be}

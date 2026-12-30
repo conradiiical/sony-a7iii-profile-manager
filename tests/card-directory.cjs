@@ -1,6 +1,6 @@
 'use strict';
 const assert=require('node:assert/strict'),{tree}=require('./memory-tree.cjs');
-const {directory}=require('../app/card-directory'),M=require('../app/media');
+const {directory,requestEdit,EditDeclined}=require('../app/card-directory'),M=require('../app/media');
 function fixture(lower){
   const {dirs,files}=tree();
   if(lower)dirs[0].name='private';
@@ -20,6 +20,27 @@ function fixture(lower){
   return {dirs,files};
 }
 (async()=>{
+  {
+    const {dirs,files}=fixture(true),root=dirs[0];
+    let permission='prompt',requests=0;
+    for(const h of [...dirs,...files])h.queryPermission=({mode})=>mode==='read'?'granted':permission;
+    root.requestPermission=async o=>{assert.equal(o.mode,'readwrite');requests++;return 'denied'};
+    const scope=await directory(root);
+    assert.deepEqual(await scope.files(),files);
+    await assert.rejects(scope.files(true),/access changed/);
+    assert.equal(requests,0);
+    await assert.rejects(requestEdit(root),EditDeclined);
+    root.requestPermission=async()=>{throw new DOMException('Cancelled','AbortError')};
+    await assert.rejects(requestEdit(root),EditDeclined);
+    assert.deepEqual(await scope.files(),files);
+    permission='granted';
+    await requestEdit(root);
+    assert.equal(requests,1);
+    assert.deepEqual(await scope.files(true),files);
+    files[2].queryPermission=({mode})=>mode==='read'?'granted':'denied';
+    await assert.rejects(scope.files(true),/access changed/);
+    assert.deepEqual(await scope.files(),files);
+  }
   for(const lower of [false,true]){
     const {dirs,files}=fixture(lower);
     for(const root of dirs){

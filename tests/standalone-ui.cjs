@@ -25,7 +25,7 @@ function fixtures({names,path,before,personal}){
         if(window.pick==='nested')return card.getDirectoryHandle('Empty');
         return fs.getDirectoryHandle('Vault',{create:true});
       }
-      if(o.id!=='a7iii-card'||o.mode!=='readwrite')throw Error('Unexpected directory picker');
+      if(o.id!=='a7iii-card'||o.mode!=='read')throw Error('Unexpected directory picker');
       const volume=sessionStorage.volume||'Untitled';
       const root=await fs.getDirectoryHandle(volume,{create:true});
       if(!localStorage[volume]){
@@ -46,6 +46,20 @@ function fixtures({names,path,before,personal}){
     };
     if(!window.FileSystemDirectoryHandle)return;
     const proto=FileSystemDirectoryHandle.prototype,lookup=proto.getDirectoryHandle;
+    const query=proto.queryPermission,request=proto.requestPermission;
+    const isCard=h=>['Untitled','Card B'].includes(h.name);
+    window.requests=[];
+    proto.queryPermission=function(o){
+      if(isCard(this)&&o.mode==='readwrite')return Promise.resolve(localStorage['edit'+this.name]||'prompt');
+      return query.call(this,o);
+    };
+    proto.requestPermission=async function(o){
+      if(!isCard(this))return request.call(this,o);
+      if(!navigator.userActivation.isActive||o.mode!=='readwrite')throw Error('Unexpected edit request');
+      window.requests.push(this.name);
+      if(window.decline)return 'denied';
+      return localStorage['edit'+this.name]='granted';
+    };
     proto.getDirectoryHandle=async function(k,opt){
       if(this.name==='Untitled'&&window.unmounted)throw new DOMException('Gone','NotFoundError');
       return lookup.call(this,k,opt);
@@ -220,6 +234,9 @@ function fixtures({names,path,before,personal}){
     await ready();await ctx.setOffline(true);
     await p.reload();await ready();
     if(directory){
+      const status=s=>p.locator('.sourceBar').getByText(s,{exact:true}).waitFor();
+      const requests=()=>p.evaluate(()=>window.requests);
+      await status('No card connected');
       const all=async()=>{
         await act('cardReview:1');
         for(const n of [2,3,4])await check('destinations',n);
@@ -234,6 +251,7 @@ function fixtures({names,path,before,personal}){
       await p.locator("[data-a=folderPick]").waitFor();
       const initialPicks=await p.evaluate(()=>sessionStorage.picks);
       await act('page:home');await p.getByText('Choose backup folder',{exact:true}).waitFor();
+      await status('Connected · Read only');
       await capture('connected');
       for(const pick of ['root','parent','nested']){
         await p.evaluate(k=>window.pick=k,pick);
@@ -255,6 +273,8 @@ function fixtures({names,path,before,personal}){
       await p.getByText('Remember this card',{exact:true}).first().waitFor();
       assert.equal(await p.evaluate(()=>sessionStorage.picks),initialPicks);
       await act('page:backups');await capture('paired');
+      await status('Connected · Read only');
+      assert.deepEqual(await requests(),[]);
       assert.deepEqual(await files(),before);
       await p.getByText('Optional backup check').click();await act('folderCheck');
       await step('Check backup');await expect('still accessible');
@@ -301,10 +321,32 @@ function fixtures({names,path,before,personal}){
       };
       await act('sd:remember');await capture('register');await act('close');
       await assert.rejects(marker('Untitled'));
-      await register('Family');const first=await marker('Untitled');
+      assert.deepEqual(await requests(),[]);
+      await p.evaluate(()=>window.decline=true);
+      await act('sd:remember');await p.fill('#cardName','Family');
+      await step('Register card');await expectDeclined();
+      async function expectDeclined(){
+        await p.locator('dialog').waitFor({state:'hidden'});
+        await p.locator('#notice').filter({hasText:'still read'}).waitFor();
+        await status('Connected · Read only');
+      }
+      await assert.rejects(marker('Untitled'));assert.deepEqual(await files(),before);
+      assert.deepEqual(await requests(),['Untitled']);
+      await p.evaluate(()=>window.decline=false);
+      await register('Family');await status('Connected · Editing allowed');const first=await marker('Untitled');
       assert.ok(!first.includes('Family')&&first.includes('Card ID '));
       for(const n of M.slots)await p.selectOption('#cell'+n+'-gm1','2')
+      const pickCount=await p.evaluate(()=>sessionStorage.picks);
+      await p.evaluate(()=>{delete localStorage.editUntitled;window.requests=[];window.dispatchEvent(new Event('focus'))});
+      await status('Connected · Read only');
       await all();await act('close');assert.deepEqual(await files(),before);
+      assert.deepEqual(await requests(),[]);
+      await all();await p.evaluate(()=>window.decline=true);
+      await step('Write M1, M2, M3, M4');await expectDeclined();
+      assert.deepEqual(await files(),before);assert.deepEqual(await requests(),['Untitled']);
+      assert.equal(await p.evaluate(()=>sessionStorage.picks),pickCount);
+      await p.evaluate(()=>window.decline=false);
+      console.log('View-only connect and backup, cancellation, registration denial, grant, revocation and batch denial passed.');
       await fault('halt2');await all();await step('Write M1, M2, M3, M4');
       await p.waitForFunction(()=>sessionStorage.trace?.includes('close2'));
       assert.deepEqual(await files(),expected.slice(0,2).concat(before.slice(2)));
@@ -314,9 +356,15 @@ function fixtures({names,path,before,personal}){
       await act('dismissResult');await act('page:backups');
       await p.locator('[data-a^="cardRestore:"]').last().click();
       for(const n of M.slots)await check('destinations',n);
-      await step('Prepare review');await step('Restore M1, M2, M3, M4');
+      await p.evaluate(()=>{delete localStorage.editUntitled;window.requests=[]});
+      await step('Prepare review');await expect('Restore M1, M2, M3, M4');
+      assert.deepEqual(await requests(),[]);
+      await step('Restore M1, M2, M3, M4');
       await p.locator('.outcome').filter({hasText:'Local edits kept · M1, M2, M3, M4.'}).waitFor();
       assert.deepEqual(await files(),before);
+      assert.deepEqual(await requests(),['Untitled']);
+      await status('Connected · Editing allowed');
+      await capture('edit-granted');
       assert.deepEqual(await p.evaluate(async()=>{
         const root=await (await navigator.storage.getDirectory()).getDirectoryHandle('Untitled');
         let d=root;
@@ -325,7 +373,9 @@ function fixtures({names,path,before,personal}){
         return [sessionStorage.picks,await read(d,'CAMPRO05.DAT'),await read(await root.getDirectoryHandle('DCIM'),'photo.JPG')];
       }),['1','decoy','untouched']);
       assert.deepEqual(errors,[]);
+      await p.evaluate(()=>delete localStorage.editUntitled);
       await p.reload();await ready();await p.locator('.location').waitFor();
+      await status('Connected · Read only');assert.deepEqual(await requests(),[]);
       assert.equal(await p.evaluate(()=>sessionStorage.picks),'1');
       await act('page:home');
       await p.evaluate(()=>sessionStorage.volume='Card B');await connect();await register('Sports');
@@ -373,9 +423,11 @@ function fixtures({names,path,before,personal}){
       await p.locator('.cardMenu').filter({hasText:'Family'}).waitFor();
       await act('sd:manage');await p.locator('dialog [data-a^="sd:forget:"]').first().click();
       await step('Forget locally');await p.locator('.location').waitFor({state:'hidden'});
+      await p.evaluate(()=>{delete localStorage.editUntitled;window.requests=[]});
       await connect();await act('sd:remember');await p.fill('#cardName','Relinked');await step('Link card');
       await p.locator('.cardMenu').filter({hasText:'Relinked'}).waitFor();
       assert.equal(await marker('Untitled'),first);
+      await status('Connected · Read only');assert.deepEqual(await requests(),[]);
       await putMarker('Foreign marker');await act('pickSource');await expect('Unexpected PROFILE-MANAGER.TXT');
       assert.equal(await marker('Untitled'),'Foreign marker');
       assert.deepEqual(errors,[]);

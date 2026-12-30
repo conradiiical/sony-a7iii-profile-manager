@@ -24,7 +24,7 @@ function tools({w,session,esc,btn,dialog,close,time,change,paint,attach,afterCon
   function panel(){
     return '<section class="panel cardShelf"><div class="bar"><h2>My cards</h2><div class="tools">'+
       (remember?rememberBtn():'')+btn('pickSource','Connect SD card','',!!w.recovery)+'</div></div>'+
-      '<p>Chrome can edit the selected folder. Select the whole card for registration. Use 7M3N for limited access.</p>'+
+      '<p>Reading and backups only need view access. Choose the whole card for registration or 7M3N for just the memories.</p>'+
       (session?'<div class="bar cardLine"><span>'+esc(session.reader.location)+' · '+(named?'Connected':'Use once')+'</span>'+btn('dropSource','Disconnect card')+'</div>':'')+
       R.list(w).map(c=>'<div class="bar cardLine"><div>'+title(c)+
         '<small>α7 III · '+(R.list(w).some(x=>x!==c&&x.name===c.name)?esc(c.id.slice(0,8))+' · ':'')+(connected(c)?'Connected':current===c?'Editing offline':'Offline')+' · '+esc(time(c.seen))+'</small></div>'+
@@ -42,7 +42,7 @@ function tools({w,session,esc,btn,dialog,close,time,change,paint,attach,afterCon
     const options=R.list(w).map(x=>'<option value="'+x.id+'">Copy drafts from '+esc(x.name)+'</option>').join('');
     dialog(c?'Name & color':session.marker?'Link existing card':'Remember this card',
       (c?'':session.marker?'<p>This card already has an ID. Linking saves its name here and leaves the card unchanged.</p>':
-      '<p>We’ll add one small ID file to '+esc(session.reader.location.split('/')[0])+'. It contains a random ID and recovery instructions. Leave it on this card.</p><details><summary>Show details</summary>PROFILE-MANAGER.TXT in the top level of this card</details>')+
+      '<p>We’ll add one small ID file to '+esc(session.reader.location.split('/')[0])+'. It contains a random ID and recovery instructions. Leave it on this card. Chrome may ask to edit the selected card.</p><details><summary>Show details</summary>PROFILE-MANAGER.TXT in the top level of this card</details>')+
       '<label>Card name<input id="cardName" maxlength="48" placeholder="Family · 64 GB" value="'+esc(draft?.name||c?.name||'')+'"></label>'+
       '<fieldset class="cardColors"><legend>Color</legend>'+choices+'</fieldset>'+
       (c?'':'<label>Start with<select id="sdFrom"><option value="">Read M1–M4 from this card</option><option value="loose">Copy unassigned drafts</option>'+options+'</select></label><p>Switching cards preserves drafts and starts a new undo history. Formatting removes the ID and camera memories.</p>'),

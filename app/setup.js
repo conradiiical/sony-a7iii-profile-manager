@@ -109,7 +109,7 @@ async function prepare(w,store,folder,base,data,review,gate){
       check(lock,'Another write is in progress.');
       await gate();
       await proof();
-      await Media.unchanged(base);
+      await Media.unchanged(base,true);
       const op={schema,id:L.id(),identity:base.identity,backup,missing:base.missing.slice(),status:{},started:L.now()};
       const next=structuredClone(w);
       next.cardOperation={...op,hash:await digest(op)};

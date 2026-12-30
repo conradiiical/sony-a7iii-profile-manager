@@ -112,7 +112,7 @@ async function open(root,store,ready,build,match){
   const bindingId=initial?.id||L.id();
   let id=bindingId,marker=null,cardId=null;
   /* @directory */
-  const Marker=require('./marker');
+  const Marker=require('./marker'),Access=require('./card-directory');
   marker=scope.whole?await Marker.read(root):null;
   const pending=(await store.read()).cardOperation;
   const oncePrefix=bindingId+':once:'+await digest([scope.location,marker])+':';
@@ -178,6 +178,7 @@ async function open(root,store,ready,build,match){
     async checkpoint(step,n,expected,backup,plan){
       check(approved,blocked);
       const link=await available();
+      if(scope&&step!=='review')await scope.files(true);
       if(step==='confirmed')await verifyShell(ready,build);
       check(link.name===backup.name&&link.hash===backup.hash&&await link.file.isSameEntry(backup.file),guidance);
       const w=await store.read();
@@ -222,6 +223,17 @@ async function open(root,store,ready,build,match){
   session.onePicker=onePicker;
   /* @directory */
   Object.assign(session,{marker,cardId,whole:scope.whole,identity:id,verifyRoot,reopen:()=>open(root,store,ready,build)});
+  session.refreshAccess=async()=>{
+    check(await root.queryPermission(readOnly)==='granted','Reconnect the SD card to read it.');
+    session.canEdit=await root.queryPermission({mode:'readwrite'})==='granted';
+  };
+  await session.refreshAccess();
+  session.requestEdit=async()=>{
+    try{await Access.requestEdit(root)}
+    finally{await session.refreshAccess()}
+    check(session.canEdit,'Card edit permission changed. Review again.');
+    await verifyRoot();
+  };
   // Optional read-only check. It grants no restore rights and never changes
   // the pairing, even if the check is cancelled or removal is ambiguous.
   session.checkWithoutCard=async(w,folder)=>{
@@ -276,13 +288,14 @@ async function open(root,store,ready,build,match){
   session.register=async(w,folder)=>navigator.locks.request('a7iii-memory-write',{ifAvailable:true},async lock=>{
     check(lock&&scope.whole&&!w.cardOperation&&!w.recovery,'Finish recovery and select the entire card first.');
     await available();
+    if(!marker)await session.requestEdit();
     await verifyShell(ready,build);
     const files=await Card.inspect(session.reader);
     const backup=await Card.backUp(w,store,session.reader);
     const verify=async()=>{
       await environment();
       await verifiedState(w,store);
-      await scope.files();
+      await scope.files(!marker);
       const actual={};
       for(const n of slots)actual[n]=require('./media').pack(await raw(n));
       compareFiles(files,actual);

@@ -415,3 +415,11 @@ The first backup used to interrupt setup just as someone had picked the right ca
 Selecting the whole card gives Chrome enough information to reject a backup folder inside that selection. Starting with PRIVATE alone would miss a folder beside it. The new screen asks for the whole card once and keeps it connected while the app checks the saved copy. Someone who wants to prove the copy still opens with the card out can run that check separately.
 
 An early test caught a hang. Saving the first snapshot triggered an automatic backup while setup already held the lock for that folder. The first snapshot now goes straight to browser storage within the same operation. The app checks the external copy before making the pairing available. These results come from isolated Chrome files. The disposable card check is next.
+
+## 30 December 2026 · Why does Read M1 ask to edit my card?
+
+The disposable card stayed in the reader through backup setup. After ejection the Mac copy still contained all four original memories, byte for byte. But the first button I used was **Read M1**, and Chrome asked to edit the card.
+
+The picker had requested both permissions up front. That saved a prompt for someone who planned to write, at the cost of asking every photographer for edit access before they could see a single setting.
+
+The personal manager now keeps the selected folder and asks to edit it only when a confirmed action needs a change. Linking an existing card ID stays local. Creating a new ID changes the card. The header reports the permission Chrome actually grants, including an earlier grant it remembers. The isolated tests covered both answers to the prompt. The next check is the native Chrome prompt with a real card.

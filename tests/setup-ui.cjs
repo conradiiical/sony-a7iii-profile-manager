@@ -12,7 +12,7 @@ function fixture({names,files}){
       return fs.getDirectoryHandle('Vault',{create:true});
     }
     window.picks=(window.picks||0)+1;
-    if(o.id!=='a7iii-card'||o.mode!=='readwrite')throw Error('Unexpected path');
+    if(o.id!=='a7iii-card'||o.mode!=='read')throw Error('Unexpected path');
     return fs.getDirectoryHandle('Card');
   };
   window.seed=async(kind='empty')=>{
@@ -43,7 +43,7 @@ function fixture({names,files}){
         else out[path+k]=btoa(String.fromCharCode(...new Uint8Array(await (await h.getFile()).arrayBuffer())));
       }
     }
-    await visit(await window.showDirectoryPicker({id:'a7iii-card',mode:'readwrite'}),'');return out;
+    await visit(await (await navigator.storage.getDirectory()).getDirectoryHandle('Card'),'');return out;
   };
   window.reset=async()=>{
     await (await navigator.storage.getDirectory()).removeEntry('Card',{recursive:true});
@@ -52,11 +52,19 @@ function fixture({names,files}){
   if(!window.FileSystemDirectoryHandle)return;
   const dp=FileSystemDirectoryHandle.prototype,lookup=dp.getDirectoryHandle;
   const query=dp.queryPermission,grant=dp.requestPermission;
+  window.editRequests=0;
   dp.queryPermission=function(o){
+    if(this.name==='Card'&&o.mode==='readwrite')return Promise.resolve(window.editCard?'granted':'prompt');
     if(this.name==='Vault'&&window.pauseMac)return Promise.resolve('prompt');
     return query.call(this,o);
   };
   dp.requestPermission=function(o){
+    if(this.name==='Card'){
+      if(!navigator.userActivation.isActive||o.mode!=='readwrite')throw Error('Unexpected request');
+      window.editRequests++;
+      if(window.decline)return Promise.resolve('denied');
+      window.editCard=true;return Promise.resolve('granted');
+    }
     if(this.name==='Vault'&&window.pauseMac){
       if(window.denyMac)return Promise.resolve('denied');
       window.pauseMac=false;
@@ -93,7 +101,7 @@ function fixture({names,files}){
     if(!n)return open.call(this,options);
     if(!options.keepExistingData||options.mode!=='exclusive')throw Error('Unexpected stream');
     const stream=await open.call(this,options);
-    let leaf=await window.showDirectoryPicker({id:'a7iii-card',mode:'readwrite'});
+    let leaf=await (await navigator.storage.getDirectory()).getDirectoryHandle('Card');
     for(const name of ['private','SONY','SETTING','7M3N'])leaf=await leaf.getDirectoryHandle(name);
     const temp=this.name+'.crswap';
     const side=new Uint8Array(4096);
@@ -195,6 +203,13 @@ function fixture({names,files}){
     for(const index of indices.slice(1))await expect('Create · Draft · '+data.looks[index].name);
     await act('close');
     assert.deepEqual(await inventory(),initial);
+    assert.equal(await p.evaluate(()=>window.editRequests),0);
+    await p.evaluate(()=>window.decline=true);
+    await connect();await confirm();await expect('Sony α7 III detected');
+    assert.deepEqual(await inventory(),initial);
+    assert.equal(await p.evaluate(()=>window.editRequests),1);
+    await act('close');await p.evaluate(()=>window.decline=false);
+    console.log('Setup review used read access and declining create left the entire card unchanged.');
     console.log('Look preview, undo, connected folder verification, snapshot and cancellation passed.');
     await connect();await step('Review setup');await expect('Verified Mac snapshot');
     await p.evaluate(()=>window.seed('wrong'));

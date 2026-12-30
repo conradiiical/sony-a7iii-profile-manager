@@ -82,10 +82,20 @@ function tools({w,db,folder,source,step,needsBackup,dialog,close,btn,table,row,d
         step('Create '+missing+'?', '<p>'+esc(root.name)+'</p>'+rows+
           '<p>Verified Mac snapshot. It includes existing memories and the new settings.</p>'+detail('Show details','PRIVATE → SONY → SETTING → 7M3N · '+esc(pending.backup))+
           warn('Close other card tools. Keep the card inserted. If setup stops, some files may already exist. Never unplug during a write.')+
+          '<p>Chrome may ask to edit the selected card when you create the memories.</p>'+
           box('setupConfirm',1,'I checked the physical card, sources and skipped settings. Create only '+missing+'.')+
           '<p id="setupProgress" role="status"></p>',
           'Create memories',async()=>{
             check(checked('setupConfirm').length);
+            const access=require('./card-directory');
+            try{await access.requestEdit(root)}
+            catch(e){
+              if(!(e instanceof access.EditDeclined))throw e;
+              await Media.unchanged(base);
+              await choose(base,{source:plan.restore,banks:plan.all});
+              modal.querySelector('#error').textContent='No memories created. You can review setup again.';
+              return;
+            }
             await pending.commit(true,(n,status)=>{modal.querySelector('#setupProgress').textContent='M'+n+' · '+status});
             close();await reopen(root);
             if(reminder&&!modal.open)dialog('M1–M4 verified',warn(reminder)+'<p>Check recall on the camera before use.</p>');

@@ -2,10 +2,10 @@
 // Integrated candidate. Inspect only the known hierarchy. Never open DCIM.
 const M=require('./media'),Marker=require('./marker');
 const {check,slots,filename,path,pack,unpack,original,digest}=M;
-const access={mode:'readwrite'},existing={create:false};
+const read={mode:'read'},edit={mode:'readwrite'},existing={create:false};
 const conflict='The card changed. Stop and inspect it before starting a new review.';
 const unsupported='Select the whole card formatted by a Sony α7 III. The expected camera structure was not found.';
-async function names(dir){
+async function names(dir,access=read){
   check(dir.kind==='directory'&&await dir.queryPermission(access)==='granted','Allow folder access and reconnect.');
   const entries=new Map();
   for await(const name of dir.keys()){
@@ -33,11 +33,11 @@ async function absent(dir,key,folder=false){
   }catch(e){if(e.name==='NotFoundError')return;throw e}
   throw Error(conflict);
 }
-async function inspect(root,pending=null,staging=false){
+async function inspect(root,pending=null,staging=false,access=read){
   check(root?.name&&!/^(DCIM|MISC|MP_ROOT|AVCHD|BDMV|M4ROOT|AVF_INFO|[0-9]{3}[A-Z0-9_]{5})$/i.test(root.name),unsupported);
-  const top=await names(root),priv=await child(root,'PRIVATE',top),inside=await names(priv);
+  const top=await names(root,access),priv=await child(root,'PRIVATE',top),inside=await names(priv,access);
   const media=await child(priv,'M4ROOT',inside);
-  check((await names(media)).get('MEDIAPRO.XML')==='MEDIAPRO.XML',unsupported);
+  check((await names(media,access)).get('MEDIAPRO.XML')==='MEDIAPRO.XML',unsupported);
   const xml=await media.getFileHandle('MEDIAPRO.XML',existing),f=await xml.getFile();
   check(f.size>0&&f.size<16384,unsupported);
   const bytes=new Uint8Array(await f.arrayBuffer());
@@ -48,7 +48,7 @@ async function inspect(root,pending=null,staging=false){
   const chain=[priv,sony],files={},refs={},modified={};
   let dir=sony;
   for(const key of path.slice(2)){
-    const entries=await names(dir);
+    const entries=await names(dir,access);
     for(const name of entries.values()){
       if(dir===sony&&name==='SONYCARD.IND'||name===key)continue;
       check(name==='._'+key&&entries.has(key),'Unexpected item in the Sony settings path. Check the card first.');
@@ -61,7 +61,7 @@ async function inspect(root,pending=null,staging=false){
   const relative=chain.map(h=>h.name);
   check(JSON.stringify(await root.resolve(dir))===JSON.stringify(relative),conflict);
   if(chain.length===4){
-    const entries=await names(dir);
+    const entries=await names(dir,access);
     for(const key of entries.values()){
       if(slots.some(n=>key===filename(n)))continue;
       if(staging&&pending){
@@ -102,15 +102,15 @@ async function same(base,current,expected,depth){
     if(base.files[n])check(await base.refs[n].isSameEntry(current.refs[n])&&base.modified[n]===current.modified[n],conflict);
   }
 }
-async function unchanged(base){
-  await same(base,await inspect(base.root),base.files,base.chain.length);
+async function unchanged(base,writing=false){
+  await same(base,await inspect(base.root,null,false,writing?edit:read),base.files,base.chain.length);
 }
 async function createMissing(base,files,guard,progress){
   const {root}=base,chain=base.chain.slice(),expected={...base.files},created={};
   check(base.missing.length);
   async function verify(pending,staging=false){
     await guard();
-    const now=await inspect(root,pending,staging);
+    const now=await inspect(root,pending,staging,edit);
     await same(base,now,expected,chain.length);
     for(const [i,dir] of chain.entries())check(await dir.isSameEntry(now.chain[i]),conflict);
     for(const [n,h] of Object.entries(created))check(await h.isSameEntry(now.refs[n]),conflict);
@@ -124,7 +124,7 @@ async function createMissing(base,files,guard,progress){
     const parent=await verify(),key=path[chain.length];
     await absent(parent,key,true);
     const dir=await parent.getDirectoryHandle(key,{create:true});
-    check(dir.name===key&&(await names(dir)).size===0,conflict);
+    check(dir.name===key&&(await names(dir,edit)).size===0,conflict);
     chain.push(dir);
   }
   for(const n of base.missing){

@@ -53,8 +53,18 @@ function workflow(session,w,db,folder,{step,needsBackup,complete,dialog,report,b
       warn('Close other card editors and leave the card in the reader until the check finishes.'+
         (plan.changed.length>1?' If a write stops, earlier slots may already have changed.':''))+
       (session.onePicker?'':box('approved',1,'I checked the destination, separate backup, changes and manual steps.'))+
+      (session.onePicker&&!session.canEdit?'<p>Chrome may ask to edit the selected folder. Declining leaves your card unchanged.</p>':'')+
       summary,(plan.kind==='Restore'?'Restore ':'Write ')+files,async()=>{
         if(await paused())return;
+        /* @directory */if(session.onePicker){
+          await session.requestEdit();
+          // After Chrome returns, verify the reviewed originals, backup,
+          // permission and identities again before opening any stream.
+          for(const n of plan.changed){
+            check(await test.pick(n)==='granted','Card access changed. Review again.');
+            await test.grant(n,true);
+          }
+        }/* @endDirectory */
         const status=await test.commit(session.onePicker||checked('approved').length===1);
         let refreshed=false;
         disconnect();
@@ -85,13 +95,7 @@ function workflow(session,w,db,folder,{step,needsBackup,complete,dialog,report,b
             (retained?'Use M':'Allow M')+n+' only',async()=>{await test.grant(n,retained);chooseFile(i+1)});
         });
     }
-    if(session.onePicker){
-      for(const n of plan.changed){
-        check(await test.pick(n)==='granted','Reconnect and allow editing the selected folder.');
-        await test.grant(n,true);
-      }
-      return confirm();
-    }
+    if(session.onePicker)return confirm();
     chooseFile(0);
   }
   async function choose(n,restore,prior){
