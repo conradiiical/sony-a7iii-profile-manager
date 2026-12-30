@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **Read** loads one column and checks for unsaved changes before replacing it. Matching settings keep their local names, colors and package assignments. White balance checks appear inline.
+
 - Each personal **Write** button now targets only its own memory. A single prompt names the card and slot. Choose **Don’t show this message again** for one-click writes after a verified save. Matching slots need no prompt. Backups, readback and separate restore and recovery reviews stay in place.
 
 - Center the card selector and dropdown. Keep the connection indicator fixed on the right and card names in alphabetical order when switching. Show the disconnect button beside the active card in the dropdown.

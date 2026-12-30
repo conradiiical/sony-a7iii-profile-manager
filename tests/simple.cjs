@@ -361,6 +361,9 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),prev
     const changed=await db();assert.notEqual(changed.card[4],initial.card[4]);
     for(const n of [1,2,3])assert.equal(changed.card[n],initial.card[n]);
     assert.equal(changed.backups.length,2);
+    await act('readColumn:4');assert.equal(await p.locator('dialog[open]').count(),0);
+    assert.equal(await selected('assign4'),'Window');
+    await pick('cell4-ab1',2);
     await act('readColumn:4');await act('close');assert.equal(await selected('assign4'),'Window');
     await act('readColumn:4');await act('skipSave:4:Read');assert.match(await selected('assign4'),/Unnamed/);
     assert.equal(await p.inputValue('#cell4-ab1'),'3');
@@ -369,6 +372,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),prev
     await act('restore:'+changed.backups[1].id);await p.check('dialog input[name=targets][value="4"]');await ok();await confirmWrite();
     assert.deepEqual((await db()).card,initial.card);await act('page:home');
     assert.equal(await status('writeColumn',4),'Write');
+    await pick('cell4-ab1',2);
     await act('readColumn:4');await p.fill('#columnName','Before restore');await ok();
     assert.equal((await db()).revisions.at(-1).name,'Before restore');assert.equal(await selected('assign4'),'Window');
     for(const n of [1,2,3]){

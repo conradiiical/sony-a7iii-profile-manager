@@ -192,15 +192,16 @@ function tools({w,session,handoff,esc,btn,dialog,close,time,change,paint,attach,
       next.reader.cardId=id;attach(next);
       if(!remembered)try{await next.rememberLocation(folder)}
       catch{notice('Connect this card manually on the next visit.')}
-      return afterConnect?.(read?changed:[]);
+      return afterConnect?.();
     });
     if(!changed.length)return accept();
     if(remembered)return notice('Card settings changed. Connect the card to review the differences.');
     const message='<p>'+esc(c.name)+' · '+changed.map(n=>'M'+n).join(', ')+' differ from the last verified settings. A copied ID can also cause this. Check the physical card.</p>';
     dialog('Review card identity',message+
-      '<div class="tools"><button type="button" id="readChanged">Read changed slots</button><button type="button" id="asCopy">Use once as a copy</button></div>'+
-      '<p>Continue with the same card to keep its saved drafts. No files will be written.</p>','Same card · keep drafts',()=>accept());
-    modal.querySelector('#readChanged').onclick=()=>dialog('Replace changed drafts?',message+
+      '<div class="tools">'+(afterConnect?'':'<button type="button" id="readChanged">Read changed slots</button>')+'<button type="button" id="asCopy">Use once as a copy</button></div>'+
+      (afterConnect?'<p>Confirm the card to continue reading the selected slot. No files will be written.</p>':
+        '<p>Continue with the same card to keep its saved drafts. No files will be written.</p>'),afterConnect?'Same card · continue':'Same card · keep drafts',()=>accept());
+    if(!afterConnect)modal.querySelector('#readChanged').onclick=()=>dialog('Replace changed drafts?',message+
       '<p>This replaces the listed local drafts with camera settings.</p>','Read changes',()=>step(()=>accept(true)));
     modal.querySelector('#asCopy').onclick=()=>step(()=>handoff(async()=>{
       const temp=await next.asCopy();

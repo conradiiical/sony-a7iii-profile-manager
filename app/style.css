@@ -468,6 +468,8 @@ html{scroll-padding-top:76px}
 
 dialog:has(#copyName,#renameProfileName,#renamePackageName){width:455px}
 dialog:has(#columnName):not(:has([data-a^="skipSave"])){width:510px}
+dialog:has([data-a$=":Read"]){width:535px}
+dialog:has([data-a$=":Read"]) .dialogbody>details{margin-top:12px}
 .saveColors{padding:0;border:0;margin:16px 0 8px;min-width:0}
 .saveColors legend{padding:0;margin-bottom:9px;color:#dcdee5;font-size:.9rem}
 .saveColors>div{display:grid;grid-template-columns:repeat(12,1fr);gap:9px}

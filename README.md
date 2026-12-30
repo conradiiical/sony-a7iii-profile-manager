@@ -57,7 +57,7 @@ Basic includes **Metering mode** under Exposure, **RAW file type** and **Aspect 
 
 Rebuild with `npm run build` and reload the local app after updating. Use the updated build for automatic folder backups, the fixed column controls and version 8 exports containing gradients. If an update is waiting, close all manager tabs after **Saved in browser**, then reopen the local address. Focus modes include the full name and abbreviation. A camera read shows **Check on camera** for unmapped Face/Eye AF settings and exposure compensation. Manual entries stay local. Under **Focus & drive**, choose Wide, Zone, Center, Flexible Spot S/M/L or Expand Flexible Spot. Round 55 confirmed Small. All three sizes work in the preview. Shooting profiles ignore focus point position and proposed changes preserve destination coordinates. The [field map](docs/FIELDS.md) explains which bytes are preserved.
 
-Save checks the Sony checksums in a scratch file in memory, then verifies local storage by reading back the complete saved record. Reading can replace an unsaved draft. The app offers a chance to save it first. **Loaded** reflects the last read. The standalone viewer remains read-only.
+Save checks the Sony checksums in a scratch file in memory, then verifies local storage by reading back the complete saved record. Each **Read** button loads its own slot in one click. The app asks whether to save first only when reading would replace unsaved edits. **Loaded** reflects the last read. The standalone viewer remains read-only.
 
 ## Local manager development
 

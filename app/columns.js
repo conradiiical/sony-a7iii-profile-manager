@@ -96,6 +96,21 @@ function fresh(){
   const local={...L.blank(),format:0,pp:0};
   return {local,rid:null,over:{},exception:false,bundle:P.factory()};
 }
+// An unnamed card reading can be saved, but that alone is not an edit.
+// Compare the incoming settings before replacing any local overrides or labels.
+function readAction(w,d,actual){
+  if(!d)return 'load';
+  if(sameSettings(effective(w,d),actual))return 'keep';
+  if(!d.local)return modified(w,d)?'confirm':'load';
+  if(d.color||d.name||d.exception||Object.keys(d.over).length)return 'confirm';
+  if(d.bundle){
+    // New columns get a factory package with freshly generated IDs.
+    const factory=P.factory();
+    if(d.bundle.name!==factory.name||!L.same(d.bundle.names,factory.names)||
+      !sameBank(d.bundle,factory.values)||w.packages.some(p=>p.family===d.bundle.family))return 'confirm';
+  }
+  return 'load';
+}
 function read(w,s){
   // Match the full decoded vector, including Off, inactive banks and explicitly unknown values.
   const hits=profiles(w).filter(r=>r.includePP!==false&&sameSettings(r.settings,s));
@@ -138,4 +153,4 @@ function transfer(w,n){
   return null;
 }
 /* @end */
-module.exports={profileCopyName,setArchived,packageNames,copyName,duplicatePackage,sameSettings,/* @lab */transfer,/* @end */profiles,packages,tabs,activate,color,setColor,assigned,modified,fresh,read,save,selectPackage,sameBank};
+module.exports={profileCopyName,setArchived,packageNames,copyName,duplicatePackage,sameSettings,/* @lab */transfer,/* @end */profiles,packages,tabs,activate,color,setColor,assigned,modified,fresh,readAction,read,save,selectPackage,sameBank};

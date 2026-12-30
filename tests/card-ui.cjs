@@ -62,6 +62,13 @@ const preview=require('../tools/preview.cjs');
     await act('readColumn:4');assert.equal(await p.locator('.sheet .memory.empty').count(),4);
     await mode('root');await act('readColumn:1');
     await p.waitForFunction(()=>document.querySelector('[data-a="readColumn:1"]').innerText.trim()==='Loaded');
+    await p.selectOption('#cell1-ab1','3');
+    await act('readColumn:1');await check(/Save changes before reading M1/);
+    await p.getByRole('button',{name:'Cancel',exact:true}).click();
+    assert.equal(await p.inputValue('#cell1-ab1'),'3');
+    await act('readColumn:1');await act('skipSave:1:Read');
+    await p.waitForFunction(()=>document.querySelector('[data-a="readColumn:1"]').innerText.trim()==='Loaded');
+    assert.equal(await p.locator('.sheet .memory.empty').count(),3);
     await act('dropSource');await check(/No card selected/);
     for(const start of ['root','SONY','SETTING','7M3N']){
       await mode(start);await act('pickSource');await check(/Four memories verified/);
@@ -69,7 +76,8 @@ const preview=require('../tools/preview.cjs');
       assert.equal(await p.innerText('.location'),start==='root'?'Untitled':start);
       assert.equal(await p.getAttribute('.location','title'),start==='root'?path:path.slice(path.indexOf(start)));
       await act('readColumn:1');
-      if(await button('skipSave:1:Read').isVisible())await act('skipSave:1:Read');
+      await check(/Already matches the card/);
+      assert.equal(await p.locator('dialog[open]').count(),0);
       await p.waitForFunction(()=>document.querySelector('[data-a="readColumn:1"]')?.innerText.trim()==='Loaded');
       await act('dropSource');await check(/No card selected/);
     }

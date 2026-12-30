@@ -296,9 +296,12 @@ function matchFolder(error){
 }
 /* @endNative */
 function requestRead(n){
-  if(source){page='home';replay=false;draw();return transferColumn(n,false)}
+  if(source){
+    if(page!=='home'||replay){page='home';replay=false;draw()}
+    return readColumn(n);
+  }
   if(reading)return;
-  const request={n,version:w.version,group:w.cards?.active};
+  const request={n,version:w.version};
   reading=request;
   return pickSource(request).finally(()=>{reading=null});
 }
@@ -310,20 +313,13 @@ async function selectSource(request,/* @native */matched=request?.root?request:n
   result='';
   const target=request?.n;
   let consumed=false;
-  async function resume(loaded=[]){
+  async function resume(){
     if(!target||consumed)return;
     consumed=true;
     if(!source||source.errors[target]||w.cardOperation||w.recovery)return;
     if((await db.read()).version!==w.version)return toast('Your library changed in another tab. Reload before reading.');
     replay=false;page='home';draw();
-    if(loaded.includes(target))return toast('M'+target+' loaded with the changed memories.');
-    if((request.group??null)!==(w.cards?.active??null)){
-      const group=w.cards?.items.find(c=>c.id===w.cards.active)?.name||'Unassigned drafts';
-      return dialog('Read M'+target+' into '+esc(group)+'?',
-        '<p>You switched draft groups. Find your earlier drafts in Backups → Advanced card manager.</p>',
-        'Continue',()=>{close();return transferColumn(target,false)});
-    }
-    return transferColumn(target,false);
+    return readColumn(target);
   }
   check(!w.recovery,'Resolve the interrupted operation in the original workspace first.');
   /* @normal */if(!window.showDirectoryPicker)return dialog('Folder access unavailable','Open this local app in desktop Chrome and choose your SD card or its PRIVATE folder.');/* @defaultEnd */
@@ -343,7 +339,7 @@ async function selectSource(request,/* @native */matched=request?.root?request:n
     /* @elseNative */const session=await Batch.connect(destination),selected=session.reader;
     sessions.set(selected,session);/* @endNative *//* @endRound *//* @trial */const selected=await Pilot.select();/* @done *//* @normal */const selected=await Source.connect(dir);/* @defaultEnd */
     if(folder?.state.link)check(!await selected.overlaps(folder.state.link.dir),'Disconnect the overlapping backup folder before selecting this source.');
-    /* @directory */if(!Object.keys(selected.errors).length)return await cardTools(resume).connect(session,matched?.remembered);
+    /* @directory */if(!Object.keys(selected.errors).length)return await cardTools(target?resume:undefined).connect(session,matched?.remembered);
     if(matched?.remembered)return;
     if(w.cards?.active||w.cardOperation)throw Error('The four memories are incomplete. Check the card in your camera.');
     /* @endDirectory */source=selected;live=false;draw();
@@ -601,7 +597,7 @@ function columnActions(n,d,s,changed){
   const save=saved?btn('storeColumn:'+n,icon('check')+'Saved','saveColumn synced',true,'M'+n+' profile saved in library'):
     btn('storeColumn:'+n,'Save','saveColumn',!d||unsaved||!!C.saveConflicts(s).length,'Save M'+n+' profile');
   const read=btn('readColumn:'+n,loaded?icon('check')+'Loaded':icon('readCard')+'Read',loaded?'synced':'',
-    !!err||!!w.recovery,'Read M'+n+(loaded?' again':''));
+    !!err||!!w.recovery||!!w.cardOperation,'Read M'+n+(loaded?' again':''));
 /* @lab */
   const write=t?.current?btn('writeColumn:'+n,icon('check')+'Current','synced',true,'M'+n+' matches the simulated file'):
     t?.differences?btn('checkColumn:'+n,'Review ('+t.differences.length+')','partial',false,'M'+n+' written with differences'):
@@ -1471,7 +1467,7 @@ function help(){
     panel('Choose a look','<p>Each Picture Profiles tab has its own color and ten looks. Use + for factory values or Create a copy for an independent tab. Copy parameters under a PP, then paste into one or more columns on any tab. A check mark confirms each paste. Copy another look at any time or choose Clear copy. Archive hides a tab from the editor and new assignments. Open Archived to restore it, including draft edits. Drafts stay with each tab. Choose Save, then pick it in Memory Manager and choose an active look, or Off. Package changes preserve the active number, exposure and white balance. Existing profiles keep their saved looks until you select a package again.</p>')+
     /* @native */(destination.onePicker?panel('Connect SD card','<p>Open My cards and choose + Connect SD card. Once connected, hover over the card name for its folder path. Click the name to switch cards. Backups → Advanced card manager has offline profiles, names, colors and backup history.</p><p>Choose the top level of your card for registration'+
       /* @integrated */' and to set up missing memories on a camera-formatted card'+/* @endIntegrated */
-      '. Connecting asks for view access. If Chrome already allows edits, the header shows Editing allowed. When you change the card, Chrome may ask for edit access to your entire selection. Select 7M3N to limit access to existing memories. Disconnecting doesn’t revoke Chrome permissions. For first-time backup setup, choose the whole card, then a folder on your Mac. Leave the card inserted. Read loads a slot. Write replaces only that column’s slot, including the active Picture Profile. You can skip future write prompts by checking Don’t show this message again. To bring them back, go to Settings and select Show setup tips again. Remember this card adds an ID file after confirmation. Verify recall after safe ejection.</p>'):/* @endNative */panel('Select a source','<p>Choose Select card. Open PRIVATE for narrower access, or select the card itself, SONY, SETTING or 7M3N. Chrome can read the whole folder you select. The manager follows only the remaining memory path and opens CAMPRO01–04.DAT. It never searches photo folders. Use Read in a column to load it into this local workspace. The folder stays connected across pages until you disconnect or reload. Review compares a draft with its original and lists manual steps. Backups can capture all four originals without editing the card. /* @native */For writing, select PRIVATE, then choose Verify Mac folder under Backups. Reconnect PRIVATE and select the named files when asked. Check the results in camera after safe ejection./* @elseNative */Physical writes are disabled./* @endNative */</p>')/* @native */)/* @endNative */+
+      '. Connecting asks for view access. If Chrome already allows edits, the header shows Editing allowed. When you change the card, Chrome may ask for edit access to your entire selection. Select 7M3N to limit access to existing memories. Disconnecting doesn’t revoke Chrome permissions. For first-time backup setup, choose the whole card, then a folder on your Mac. Leave the card inserted. Read loads just that slot. If reading would replace unsaved edits, you can save them first, discard them or cancel. Write replaces only that column’s slot, including the active Picture Profile. You can skip future write prompts by checking Don’t show this message again. To bring them back, go to Settings and select Show setup tips again. Remember this card adds an ID file after confirmation. Verify recall after safe ejection.</p>'):/* @endNative */panel('Select a source','<p>Choose Select card. Open PRIVATE for narrower access, or select the card itself, SONY, SETTING or 7M3N. Chrome can read the whole folder you select. The manager follows only the remaining memory path and opens CAMPRO01–04.DAT. It never searches photo folders. Use Read in a column to load it into this local workspace. The folder stays connected across pages until you disconnect or reload. Review compares a draft with its original and lists manual steps. Backups can capture all four originals without editing the card. /* @native */For writing, select PRIVATE, then choose Verify Mac folder under Backups. Reconnect PRIVATE and select the named files when asked. Check the results in camera after safe ejection./* @elseNative */Physical writes are disabled./* @endNative */</p>')/* @native */)/* @endNative */+
 /* @lab */
     panel('Rehearse with a simulated card','<p>Read loads one simulated memory. A single exact match across all modeled settings restores a saved name. Otherwise, save the loaded settings under a new name. Missing values are left alone.</p>'+
       '<p>Loaded means the column was read from that simulated memory. Current means every modeled setting matches. Review lists differences after a partial write. Editing a setting brings the actions back.</p><p>Write reviews one column against the simulation. Only verified changes are included. Check manual steps and the active bank before confirming. Backups retains the four original simulated files. No physical card, camera or photo is accessed.</p>')+
@@ -2138,14 +2134,15 @@ async function verifyStored(record,collection){
   const stored=(await db.read())[collection].find(item=>item.id===record.id);
   check(stored&&await M.digest(stored)===await M.digest(record),'Local checksum failed. Reopen the workspace and verify this save.');
 }
-function profileFields(n,placeholder){
+function profileFields(n,placeholder,compact=false){
   const current=Palette.describe(A.color(w,w.drafts[n],n)),used=usedColors(n);
   const choices=Palette.choices.some(c=>c.id===current.id)?Palette.choices:[...Palette.choices,current];
-  return label('Profile name',input('columnName','','placeholder="'+placeholder+'" autofocus'))+
-    '<fieldset class="saveColors"><legend>Profile color</legend><div>'+each(choices,({id,name})=>{
+  const colors='<fieldset class="saveColors"><legend>Profile color</legend><div>'+each(choices,({id,name})=>{
       const hint=esc(name+(used.has(id)?' · In use':''));
       return `<input type="radio" name="profileColor" data-swatch="${id}" value="${id}" title="${hint}" aria-label="${hint}" ${id===current.id?'checked':''}>`;
     })+'</div></fieldset>';
+  return label('Profile name',input('columnName','','placeholder="'+placeholder+'" autofocus'))+
+    (compact?detail('Change profile color',colors):colors);
 }
 async function saveColumn(n,name,asCopy=false){
   let saved;
@@ -2197,7 +2194,8 @@ function storeColumn(n){
   if(L.latest(w,r.profile)!==r)return dialog('Update '+esc(r.name)+'?','Another column or session saved newer settings. Use this column as the latest save? Other assignments stay unchanged.','Save profile',()=>commit());
   return commit();
 }
-async function readColumn(n){
+async function readColumn(n,replace=false){
+  check(!w.recovery&&!w.cardOperation,'Resolve the interrupted operation first.');
   let bytes;
   let reader=source;
   /* @lab */ reader??=T.virtual(w,db); /* @end */
@@ -2210,37 +2208,38 @@ async function readColumn(n){
     return dialog('M'+n+' unavailable',warn(e.message)+'<p>The column is unchanged. Check the card and reconnect it.</p>');
   }
   const actual=C.decoded(bytes,n).s;
-
-  const next=A.read(w,actual);
+  const action=A.readAction(w,w.drafts[n],actual);
+  if(!replace&&action==='confirm')return confirmTransfer(n,false);
+  const keep=action==='keep',next=keep?w.drafts[n]:A.read(w,actual);
   slot=n;
-  await change('Read memory · M'+n,x=>{
-    x.working=null;x.drafts[n]=next;
+  if(!keep||!source)await change('Read memory · M'+n,x=>{
+    if(!keep){x.working=null;x.drafts[n]=next}
     if(source){if(x.transfers)delete x.transfers[n]}
     /* @lab */ else (x.transfers??={})[n]={kind:'read',file:x.card[n],actual}; /* @end */
   });
-  if(source===reader&&source){source.loaded[n]=actual;draw()}
-  const unverified=Object.values(C.fields).some(f=>f.wb&&!Number.isInteger(actual[f.key])&&!C.testedShift(f.offset,actual[f.key]));
-  if(source&&unverified)return dialog('Check white balance in M'+n,
-    '<p>We loaded this memory. Please confirm these white balance shifts on your camera before using it.</p>'+
-    each(Object.values(C.fields).filter(f=>f.wb&&!Number.isInteger(actual[f.key])&&!C.testedShift(f.offset,actual[f.key])),
-      f=>'<p>'+esc(f.label)+' · '+esc(fmt(f.key,actual[f.key]))+'</p>'));
-  toast('M'+n+' · '+(next.local?'Loaded. Save to give it a name.':'Matched '+rev(next).name));
+  if(source===reader&&source){
+    source.loaded[n]=actual;
+    const unverified=Object.values(C.fields).filter(f=>f.wb&&actual[f.key]!=null&&!Number.isInteger(actual[f.key])&&!C.testedShift(f.offset,actual[f.key]));
+    result=unverified.length?'<section class="quickGuide outcome" role="status"><div>Check white balance in M'+n+' on your camera.'+
+      detail('Show shifts',each(unverified,f=>'<p>'+esc(f.label)+' · '+esc(fmt(f.key,actual[f.key]))+'</p>'))+
+      '</div>'+btn('dismissResult','Dismiss')+'</section>':'';
+    draw();
+  }
+  toast('M'+n+' · '+(keep?'Already matches the card.':next.local?'Loaded. Save to give it a name.':'Matched '+rev(next).name));
 }
-function transferColumn(n,write){
-  check(!w.recovery,'Resolve the interrupted operation in the original workspace first.');
-  check(!write||!source,'Physical card writing is disabled.');
-  let proceed=()=>readColumn(n);
-  /* @lab */ if(write)proceed=()=>writeColumn(n); /* @end */
+function confirmTransfer(n,write){
   const d=w.drafts[n],r=rev(d);
-  if(!A.modified(w,d))return proceed();
+  // Re-read the slot after the decision so a removed or changed card cannot replace a draft.
+  let proceed=()=>readColumn(n,true);
+  /* @lab */ if(write)proceed=()=>writeColumn(n); /* @end */
   const op=write?'Write':'Read',old=!d.local&&L.latest(w,r.profile)!==r;
   const errors=C.saveConflicts(state(d));
   dialog('Save changes before '+(write?'writing':'reading')+' M'+n+'?',
-    (d.local?profileFields(n,'Required only to save'):
-      '<p>Save updates <strong>'+esc(r.name)+'</strong> in your local library.</p>')+
-    (old?warn('This will replace a newer save with the settings in this column.'):'')+
     (/* @lab */write?'<p>Writing without saving keeps the draft. You’ll review the simulated write next. Cancelling that review won’t undo a local save.</p>':/* @end */
-      '<p>Reading replaces this column with '+(/* @lab */!source?'simulated M':/* @end */'the selected folder’s M')+n+'. Read without saving to discard the current edits.</p>')+
+      '<p>Reading M'+n+' replaces your unsaved edits in this column. The card won’t change.</p>')+
+    (d.local?profileFields(n,'Required only to save',!write):
+      '<p>Saving updates <strong>'+esc(r.name)+'</strong> in your library.</p>')+
+    (old?warn('Saving will replace a newer version with the settings in this column.'):'')+
     warn(errors.join(' · ')),'Save and '+op.toLowerCase(),async()=>{
       const name=d.local?value('columnName'):r.name;
       await saveColumn(n,name);
@@ -2360,13 +2359,15 @@ async function handleClick(action){
     case 'renameProfile':return renameShootingProfile(n);
     case 'copyProfile':return copyShootingProfile(n);
     case 'readColumn':
-      /* @lab */ return transferColumn(n,false); /* @end */
+      /* @lab */ return readColumn(n); /* @end */
       return requestRead(n);
     case 'skipSave':
       /* @lab */ if(more==='Write')return writeColumn(n); /* @end */
-      return readColumn(n);
+      return readColumn(n,true);
     /* @lab */
-    case 'writeColumn':return transferColumn(n,true);
+    case 'writeColumn':
+      check(!w.recovery&&!source,'Disconnect the folder and finish recovery first.');
+      return A.modified(w,w.drafts[n])?confirmTransfer(n,true):writeColumn(n);
     case 'checkColumn':return transferDetails(n);
 /* @end */
     case 'cardReview':return chooseReview(n);
