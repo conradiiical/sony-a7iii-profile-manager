@@ -12,7 +12,8 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),prev
     step=a;
     const target=p.locator('[data-a="'+a+'"]').first();
     if(!await target.isVisible()&&await target.evaluate(el=>!!el.closest('.profileActions')))
-      await p.locator('#profileMenu'+a.split(':')[1]).click();
+      await p.locator(await target.evaluate(el=>!!el.closest('#packageActions'))?
+        '[popovertarget="packageActions"]':'#profileMenu'+a.split(':')[1]).click();
     await target.click();await wait();
   };
   const pick=async(id,v)=>{step=id;await p.selectOption('#'+id,String(v));await wait()};
@@ -263,7 +264,15 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),prev
     const tabs=p.getByRole('tab');
     assert.deepEqual(await tabs.allTextContents(),['Everyday Film','Indoor Film']);
     assert.equal(await p.locator('main .cardActions,main #packageVersion').count(),0);
-    const packageSave=p.locator('[data-a="savePackage"]');
+    const packageSave=p.locator('.tabStrip [data-a="savePackage"]');
+    const activePackage=()=>p.innerText('.packageTab [aria-selected=true] span');
+    const renameTab=async name=>{
+      await act('renamePackage');await p.fill('#renamePackageName',name);await ok();
+      assert.equal(await activePackage(),name);
+    };
+    assert.equal(await p.locator('.packageTab .colorButton').count(),2);
+    assert.equal(await p.locator('.packageTab .profileTrigger').count(),2);
+    assert.equal(await p.locator('.packbar').count(),0);
     const assertPackageSaved=async saved=>{
       assert.equal(await packageSave.isDisabled(),saved);
       assert.equal((await packageSave.innerText()).trim(),saved?'Saved':'Save');
@@ -272,13 +281,13 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),prev
     const title10=await p.inputValue('#ppname10');
     await p.fill('#ppname10','Test rename');await assertPackageSaved(false);
     await p.fill('#ppname10',title10);await assertPackageSaved(true);
-    await act('newPackage');await assertPackageSaved(false);await fill('packName','Weekend');await fill('ppname2','Warm light');
+    await act('newPackage');await assertPackageSaved(false);await renameTab('Weekend');await fill('ppname2','Warm light');
     await tint('package','gradient-ocean');
     await act('palette:package');assert.equal(await p.locator('#swatches .used').count(),2);
     await p.keyboard.press('Escape');
     assert.equal(await tabs.count(),3);
     const gradient=async selector=>p.locator(selector+' i').evaluate(el=>getComputedStyle(el).backgroundImage);
-    assert.match(await gradient('[role=tab][aria-selected=true]'),/linear-gradient.*42, 215, 189.*35, 81, 197/);
+    assert.match(await gradient('#packageColor'),/linear-gradient.*42, 215, 189.*35, 81, 197/);
     await tabs.first().click();await wait();await fill('ppname1','Unfinished');
     await p.reload();await p.waitForSelector('#assign1');await act('page:packages');
     assert.equal(await p.inputValue('#ppname1'),'Unfinished');
@@ -391,12 +400,12 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),prev
     await p.fill('#copyName','Indoor Film');await ok();assert.match(await p.innerText('#error'),/already/);
     await p.fill('#copyName','Everyday Film (2)');await ok();
     assert.equal(await tabs.count(),4);assert.match(await p.innerText('#notice'),/saved/i);
-    assert.equal(await p.inputValue('#packName'),'Everyday Film (2)');
+    assert.equal(await activePackage(),'Everyday Film (2)');
     assert.equal(await p.inputValue('#ppname1'),'Unfinished');
     assert.equal(await p.inputValue('#package-p1_10'),'-8');
     await act('copyPackage');assert.equal(await p.inputValue('#copyName'),'Everyday Film (3)');
     await p.fill('#copyName','Autumn');await p.press('#copyName','Enter');await wait();
-    assert.equal(await p.inputValue('#packName'),'Autumn');
+    assert.equal(await activePackage(),'Autumn');
     await p.fill('#ppname1','Sample');await act('copyPP:1');
     assert.equal(await p.locator('[data-a^="pastePP:"]').count(),9);
     assert.equal(await p.locator('[data-a^="copyPP:"]').count(),10);
@@ -446,7 +455,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),prev
     assert.deepEqual(await values(2),copied);
     const afterCopy=await db();assert.deepEqual(afterCopy.card,beforeCopy.card);
     assert.deepEqual(afterCopy.drafts,beforeCopy.drafts);
-    await act('newPackage');await fill('packName','Unpublished <test>');
+    await act('newPackage');await renameTab('Unpublished <test>');
     const freshFamily=(await db()).workbench.family;
     for(let i=6;i>0;i--){
       assert.equal(await tabs.count(),i);
@@ -457,7 +466,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),prev
     assert.equal(await tabs.count(),0);
     await act('archivedPackages');assert.equal(await p.locator('.archiveItem').count(),6);
     await snap('archives');await act('restorePackage:'+freshFamily);
-    assert.equal(await p.inputValue('#packName'),'Unpublished <test>');
+    assert.equal(await activePackage(),'Unpublished <test>');
     await act('newPackage');assert.equal(await tabs.count(),2);
     assert.deepEqual((await db()).drafts,afterCopy.drafts);
     console.log('Copy replacement, paste feedback, package archive and restore, last tab, reload and assigned memories passed');

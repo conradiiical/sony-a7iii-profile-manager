@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Put a color picker and package menu on each Picture Profiles tab. Keep Save visible beside the scrolling tabs.
+
 - Start Picture Profiles with package tabs and a compact toolbar. Keep PP labels and resets in the grid.
 
 - Remove the recurring card selection tip from Memory Manager.

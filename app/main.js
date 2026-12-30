@@ -345,7 +345,7 @@ function draw(focus){
   status();
   paintSwatches(app);
   const currentTab=$('.packageTabs [aria-selected="true"]');
-  if(currentTab)currentTab.scrollIntoView({block:'nearest',inline:'nearest'});
+  if(currentTab)currentTab.parentElement.scrollIntoView({block:'nearest',inline:'nearest'});
   if(search)for(const el of app.querySelectorAll('[data-search]'))el.hidden=!el.dataset.search.includes(search.toLowerCase());
   app.querySelectorAll('details').forEach((d,i)=>{if(details.has(i+'|'+d.firstElementChild.textContent))d.open=true});
   const viewport=$('.matrix,.sheet');
@@ -392,10 +392,11 @@ function paintSwatches(root){
     if(end)el.classList.add('blended');
   }
 }
-function colorButton(target,value){
-  const id=target==='package'?'packageColor':'color'+target;
-  const label=(target==='package'?'Package color':'M'+target+' profile color')+' · '+Palette.describe(value).name;
-  return `<button type="button" id="${id}" class="colorButton" data-a="palette:${target}" data-swatch="${value}" aria-label="${label}" title="${label}" aria-haspopup="dialog" aria-expanded="false"><i></i></button>`;
+function colorButton(target,value,packageName='',inactiveFamily=''){
+  const id=inactiveFamily?'color-'+inactiveFamily:target==='package'?'packageColor':'color'+target;
+  const action=inactiveFamily?'packageTint:'+inactiveFamily:'palette:'+target;
+  const label=(target==='package'?packageName+' color':'M'+target+' profile color')+' · '+Palette.describe(value).name;
+  return `<button type="button" id="${id}" class="colorButton" data-a="${action}" data-swatch="${value}" aria-label="${label}" title="${label}" aria-haspopup="dialog" aria-expanded="false"><i></i></button>`;
 }
 function usedColors(target){
   if(target==='package')return new Set(A.tabs(w).filter(t=>t.family!==bench().family).map(t=>t.color.toLowerCase()));
@@ -877,20 +878,36 @@ function tabBar(p,errors){
   const count=all.length-list.length;
   const tabs=each(list,({family,color,p:item,dirty})=>{
     const on=family===p.family,name=esc(item.name.trim()||'Untitled package');
-    return `<button type="button" role="tab" id="tab-${family}" data-a="packageTab:${family}" aria-controls="lookPanel"
-      aria-selected="${on}" tabindex="${on?0:-1}" data-swatch="${color}" title="${name}"><i aria-hidden="true"></i><span>${name}</span>${dirty?'<small>Draft</small>':''}</button>`;
+    const menu=on?`<div id="packageActions" class="profileActions" popover="auto" role="group" aria-label="${name} actions">
+      <div>${name}</div>${btn('renamePackage','Edit name')+btn('copyPackage','Create a copy','',!!errors.length)+btn('archivePackage','Archive')}
+    </div>`:'';
+    return `<div class="packageTab" data-swatch="${color}">
+      ${colorButton('package',color,name,on?'':family)}
+      <button type="button" role="tab" id="tab-${family}" data-a="packageTab:${family}" aria-controls="lookPanel"
+        aria-selected="${on}" tabindex="${on?0:-1}" title="${name}"><span>${name}</span>${dirty?'<small>Draft</small>':''}</button>
+      <button type="button" class="profileTrigger" data-a="packageMenu:${family}" ${on?'popovertarget="packageActions"':''}
+        title="${name} actions" aria-label="${name} actions">${icon('menu')}</button>${menu}
+    </div>`;
   });
   const archived=count?btn('archivedPackages','Archived ('+count+')','quiet'):'';
   if(!list.length)return panel('No open packages','<div class="tools">'+btn('newPackage','+ New package','primary')+archived+'</div>');
-  const copied=ppClip?'Copied from '+esc(ppClip.name.trim()||'Untitled package')+' · PP'+ppClip.from:'';
   return '<div class="tabStrip"><div class="packageTabs" role="tablist" aria-label="Picture Profile packages">'+tabs+'</div>'+
-    btn('newPackage','+','addTab',false,'New package')+archived+'</div>'+
-    '<section class="lookPanel" id="lookPanel" role="tabpanel" aria-labelledby="tab-'+p.family+'">'+
-    '<div class="bar packbar"><div class="tools">'+colorButton('package',active.color)+
-    input('packName',p.name,'aria-label="Package name" placeholder="Package name"')+'</div>'+
-    (copied?'<small class="clipSource" role="status" title="'+copied+'">'+copied+'</small>':'')+
-    '<div class="tools">'+
-    btn('archivePackage','Archive','quiet')+btn('copyPackage','Create a copy','',!!errors.length)+packageSaveButton(active.dirty,!!errors.length||!p.name.trim())+'</div></div>';
+    btn('newPackage','+','addTab',false,'New package')+archived+
+    packageSaveButton(active.dirty,!!errors.length||!p.name.trim())+'</div>'+
+    '<section class="lookPanel" id="lookPanel" role="tabpanel" aria-labelledby="tab-'+p.family+'">';
+}
+function renamePackage(){
+  const p=bench();
+  dialog('Edit package name',label('Package name',input('renamePackageName',p.name,'autofocus')),'Apply',async()=>{
+    const name=value('renamePackageName').trim();
+    check(name,'Enter a package name.');
+    if(name===p.name)return close();
+    const taken=x=>x.family!==p.family&&x.name.trim().toLowerCase()===name.toLowerCase();
+    check(!A.packages(w).some(taken)&&!A.tabs(w,true).some(t=>taken(t.p)),'That package name is already in use. Check Archived for hidden packages.');
+    await editPackage('Rename package',draft=>draft.name=name);
+    $('#tab-'+p.family)?.focus({preventScroll:true});
+  });
+  $('#renamePackageName').select();
 }
 async function archivePackage(){
   const p=bench();
@@ -925,8 +942,7 @@ async function openTab(family){
     for(let i=2;used.has(next.name.toLowerCase());i++)next.name='New package '+i;
   }
   if(!item||bench().family!==family)await change(item?'Switch package':'New package',x=>A.activate(x,next));
-  if(item)$('#tab-'+family)?.focus({preventScroll:true});
-  else $('#packName')?.select();
+  $('#tab-'+next.family)?.focus({preventScroll:true});
 }
 function copyPackage(){
   const p=bench();
@@ -943,7 +959,8 @@ function copyPackage(){
 }
 function ppActions(p){
   const source=ppClip?.family===p.family?ppClip.from:null;
-  return '<tr class="ppActions"><th scope="row">'+(ppClip?btn('clearPP','Clear copy','quiet'):'Parameters')+'</th>'+
+  const copied=ppClip?'Copied from '+esc(ppClip.name.trim()||'Untitled package')+' · PP'+ppClip.from:'';
+  return '<tr class="ppActions"><th scope="row">'+(ppClip?'<small class="clipSource" role="status" title="'+copied+'">'+copied+'</small>'+btn('clearPP','Clear copy','quiet'):'Parameters')+'</th>'+
     each(C.banks,b=>{
       const isSource=b===source;
       const name=ppClip?.pasted.get(p.family+':'+b);
@@ -2208,6 +2225,11 @@ async function handleClick(action){
     /* @directory *//* @integrated */case 'look':return setupTools().looks(n,more);/* @endIntegrated */case 'sd':return cardTools().handle(arg,more);/* @endDirectory */case 'pickSource':return pickSource();
     case 'dropSource':result='';source=null;live=false;break;
     case 'packageTab':return openTab(arg);
+    case 'packageTint':await openTab(arg);return openPalette('package');
+    case 'packageMenu':
+      await openTab(arg);
+      return $('#packageActions').togglePopover({source:$('#packageActions').previousElementSibling});
+    case 'renamePackage':return renamePackage();
     case 'archiveProfile':return archiveShootingProfile(n);
     case 'archivedProfiles':return archivedShootingProfiles();
     case 'restoreProfile':return restoreShootingProfile(arg);
@@ -2397,13 +2419,13 @@ async function handleClick(action){
   draw();
 }
 // A blur saves and redraws the grid. Keep a pointer's target alive until its click is queued.
-const editingName=()=>!extended&&page==='packages'&&document.activeElement?.matches('#packName,[data-bank-name]');
+const editingName=()=>!extended&&page==='packages'&&document.activeElement?.matches('[data-bank-name]');
 app.addEventListener('mousedown',e=>{
   if(e.button===0&&editingName()&&e.target.closest('button[data-a]'))e.preventDefault();
 });
 document.addEventListener('click',e=>{
   const button=e.target.closest('button[data-a]');
-  if(button?.classList.contains('colorButton'))e.preventDefault();
+  if(button?.classList.contains('colorButton')||button?.dataset.a.startsWith('packageMenu:'))e.preventDefault();
   const actions=button?.closest('.profileActions');
   if(actions){
     actions.hidePopover();
@@ -2427,8 +2449,7 @@ app.addEventListener('input',e=>{
   if(editingName()){
     // A name is committed on blur. Compare the current text without moving focus.
     const draft=copy(bench());
-    if(e.target.id==='packName')draft.name=e.target.value;
-    else draft.names[+e.target.dataset.bankName-1]=e.target.value;
+    draft.names[+e.target.dataset.bankName-1]=e.target.value;
     const dirty=!A.packages(w).some(saved=>same(saved,draft));
     $('[data-a="savePackage"]').outerHTML=packageSaveButton(dirty,!draft.name.trim()||!!$('.lookPanel .warn'));
   }
@@ -2512,7 +2533,7 @@ document.addEventListener('keydown',e=>{
     const next=e.key==='Home'?0:e.key==='End'?items.length-1:(i+(e.key==='ArrowUp'?-1:1)+items.length)%items.length;
     return items[next].focus();
   }
-  if(e.key==='Enter'&&modal.open&&['copyName','renameProfileName'].includes(e.target.id)){
+  if(e.key==='Enter'&&modal.open&&['copyName','renameProfileName','renamePackageName'].includes(e.target.id)){
     e.preventDefault();return enqueue(()=>handleClick('confirm'));
   }
   if(e.target.matches('.packageTabs [role=tab]')&&['ArrowLeft','ArrowRight','Home','End'].includes(e.key)){

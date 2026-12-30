@@ -298,8 +298,8 @@ html{scroll-padding-top:76px}
 .coltop .slotId{margin-right:auto;min-width:0}
 .coltop .slotId span{overflow:hidden;text-overflow:ellipsis}
 .coltop .colorButton{width:24px;height:24px;min-height:24px}
-.coltop .profileTrigger{width:27px;min-height:27px;padding:3px;border:1px solid transparent;background:transparent;color:#d8dee8}
-.coltop .profileTrigger:hover,.coltop:has(:popover-open) .profileTrigger{background:#ffffff15;border-color:#ffffff40;color:white}
+:is(.coltop,.packageTab) .profileTrigger{width:27px;min-height:27px;padding:3px;border:1px solid transparent;background:transparent;color:#d8dee8}
+:is(.coltop,.packageTab) .profileTrigger:hover,:is(.coltop,.packageTab):has(:popover-open) .profileTrigger{background:#ffffff15;border-color:#ffffff40;color:white}
 .coltop>.newProfile{padding:2px 5px;min-height:27px;font-size:.8rem;white-space:nowrap}
 .profileActions{
  position:fixed;inset:auto;margin:0;width:198px;max-height:calc(100dvh - var(--menu-top) - 8px);top:var(--menu-top);padding:5px;border:1px solid #505661;
@@ -329,7 +329,7 @@ html{scroll-padding-top:76px}
 .swatchGrid{display:grid;grid-template-columns:repeat(6,1fr);gap:10px}
 .swatchGrid button{min-height:0;aspect-ratio:1;position:relative;padding:0;border:1px solid #ffffff30;border-radius:8px}
 #swatches .swatchGrid button{background:var(--tint)}
-#swatches .swatchGrid button.blended,.colorButton.blended i,.packageTabs .blended i,.colorSelect i.blended,.archiveItem i.blended{
+#swatches .swatchGrid button.blended,.colorButton.blended i,.colorSelect i.blended,.archiveItem i.blended{
  background:linear-gradient(135deg,var(--tint) 14%,var(--end) 86%)}
 .swatchGrid button:is(:hover,[aria-pressed=true]){box-shadow:0 0 0 2px #202229,0 0 0 3px #fff}
 .swatchGrid .icon{width:20px;height:20px;padding:2px;color:white;stroke-width:3;background:#101115c9;border-radius:50%}
@@ -368,11 +368,6 @@ html{scroll-padding-top:76px}
 }
 .simple .sheet .field select{min-height:30px}
 .simple main:has(>.tabStrip){padding-top:12px}
-.lookPanel .packbar{margin:8px 0;gap:8px}
-.lookPanel .packbar .tools{gap:8px}
-.lookPanel .packbar .tools:last-child{margin-left:auto}
-.lookPanel .packbar input{width:clamp(180px,18vw,300px)}
-.lookPanel .packbar :is(input,button:not(.colorButton)){min-height:32px;padding:4px 10px}
 .lookPanel .packageGrid{margin:0}
 .lookPanel .packageGrid thead th{padding-block:4px}
 .lookPanel .packageGrid thead .quiet{min-height:24px;padding:1px 6px}
@@ -390,22 +385,27 @@ html{scroll-padding-top:76px}
  .simple main:has(>.sheet),.simple main:has(>.lookPanel){display:flex;flex-direction:column;height:calc(100dvh - 66px)}
  .simple .sheet,.simple .packageGrid{min-height:320px;flex:1;max-height:none}
  .simple .lookPanel{min-height:0;display:flex;flex:1;flex-direction:column}
- .simple main>.heading,.simple .packbar,.simple .tabStrip{flex-shrink:0}
+ .simple main>.heading,.simple .tabStrip{flex-shrink:0}
 }
 
-.tabStrip,.packageTabs,.packageTabs button{display:flex;align-items:center;gap:6px}
-.tabStrip{border-bottom:1px solid #42454f;min-width:0}
-.tabStrip>.quiet{margin-left:auto;flex:none;font-size:.86rem}
-.packageTabs{min-width:0;overflow-x:auto;scrollbar-width:thin}
-.packageTabs button{flex:none;gap:8px;min-height:36px;padding:6px 13px;max-width:260px;color:#c2c4ce;border:0;border-radius:7px 7px 0 0;background:#1c1e24}
-.packageTabs button[aria-selected=true]{background:linear-gradient(90deg,var(--tint),var(--end)) top/100% 3px no-repeat,
- linear-gradient(90deg,color-mix(in srgb,var(--tint) 14%,#1c1e24),color-mix(in srgb,var(--end) 14%,#1c1e24));color:white}
+.tabStrip,.packageTabs,.packageTab{display:flex;align-items:center;gap:6px;min-width:0}
+.tabStrip{margin-bottom:8px}
+.tabStrip>.quiet{flex:none;font-size:.86rem}
+.tabStrip>.addTab{margin-right:auto}
+.packageTabs{overflow-x:auto;scrollbar-width:thin}
+.packageTab{flex:none;max-width:265px;padding:4px 5px 4px 9px;gap:2px;border-radius:8px;color:#c2c4ce;background:#202229;border:1px solid #383c45}
+.packageTab:has([aria-selected=true]){background:linear-gradient(90deg,var(--tint),var(--end)) top/100% 3px no-repeat,
+ linear-gradient(90deg,color-mix(in srgb,var(--tint) 18%,#1c1e24),color-mix(in srgb,var(--end) 18%,#1c1e24));color:white;border-color:transparent}
+.packageTab [role=tab]{min-width:0;min-height:32px;gap:6px;padding:4px 7px;border:none;background:none;font-weight:600}
+.packageTab [role=tab]:hover{color:white;background:#ffffff0b}
+.packageTab .colorButton{width:24px;height:24px;min-height:24px}
+.packageTab .profileTrigger{flex:none}
 .packageTabs span,.colorSelect span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.packageTabs i,.colorSelect i,.archiveItem i{display:inline-block;width:11px;height:11px;flex:none;border-radius:50%;background:var(--tint);box-shadow:inset 0 0 0 1px #ffffff55}
+.colorSelect i,.archiveItem i{display:inline-block;width:11px;height:11px;flex:none;border-radius:50%;background:var(--tint);box-shadow:inset 0 0 0 1px #ffffff55}
 .packageTabs small{font-size:.73rem;color:#ffc075}
 .packageTabs button:focus-visible{outline-offset:-3px}
 .addTab{min-height:29px;width:30px;flex:none;padding:0;font-size:1.4rem}
-.lookPanel .primary{min-width:95px}
+
 @supports (appearance:base-select){
  .colorSelect,.colorSelect::picker(select){appearance:base-select}
  .colorSelect::picker(select){color:#f0f1f4;background:#212329;border:1px solid #555963;border-radius:8px;padding:4px;box-shadow:0 8px 24px #0007;max-height:45vh;max-width:min(380px,95vw)}
@@ -419,8 +419,8 @@ html{scroll-padding-top:76px}
  .colorSelect::picker-icon{font-size:.75em;color:#c1c5ce}
 }
 
-.packbar [data-a="savePackage"]{min-width:96px}
-.cardActions .synced,.packbar .synced{color:#97dfbd;background:#1b322c;border-color:#326152;opacity:1}
+.tabStrip [data-a="savePackage"]{min-width:96px;flex:none}
+.cardActions .synced,.tabStrip .synced{color:#97dfbd;background:#1b322c;border-color:#326152;opacity:1}
 .cardActions .synced:disabled{cursor:default}
 .cardActions .partial{color:#ffbd83;background:#36291e;border-color:#8a603e}
 .retained{color:#ffbd83;text-align:center;margin-top:4px}
@@ -462,7 +462,7 @@ html{scroll-padding-top:76px}
 .sheet .manualOnly{white-space:nowrap;flex:none;font-size:.73rem;color:var(--muted);margin-right:6px}
 .simple .sheet .styleHint{padding:1px 7px 4px;font-size:.78rem;min-height:22px}
 
-dialog:has(#copyName,#renameProfileName){width:455px}
+dialog:has(#copyName,#renameProfileName,#renamePackageName){width:455px}
 dialog:has(#columnName):not(:has([data-a^="skipSave"])){width:510px}
 .saveColors{padding:0;border:0;margin:16px 0 8px;min-width:0}
 .saveColors legend{padding:0;margin-bottom:9px;color:#dcdee5;font-size:.9rem}
@@ -488,7 +488,7 @@ dialog:has(.archiveItem),dialog:has(.archiveConfirm){max-width:min(94vw,500px)}
 .ppActions .pasted{background:#1c3934}
 .ppActions .copied,.ppActions .pasted{color:#9bd8c0;border-color:#477369}
 .ppActions .quiet{color:var(--white)}
-.packbar .clipSource{flex:1 1 0;min-width:0;color:#ffbb79;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:38ch}
+.ppActions .clipSource{color:#ffbb79;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:155px;text-align:left}
 
 /* Per-section view controls sit above the settings they affect. */
 .simple .sheet .band th>div{gap:12px;flex-wrap:wrap}
