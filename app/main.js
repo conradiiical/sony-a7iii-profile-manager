@@ -602,12 +602,19 @@ function columnHead(n){
 function columnActions(n,d,s,changed){
   const err=source?.errors[n];let t=null;
   /* @lab */ if(!source)t=A.transfer(w,n); /* @end */
-  const loaded=source?d&&source.loaded[n]&&A.sameSettings(source.loaded[n],s):t?.loaded;
+  const readBlocked=!!err||!!w.recovery||!!w.cardOperation;
+  const invalid=!d||!!C.saveConflicts(s).length;
+  let loaded=source?d&&source.loaded[n]&&A.sameSettings(source.loaded[n],s):t?.loaded;
+  /* @directory */
+  const match=source&&!readBlocked&&!invalid&&require('./card-ui').slotMatch(source,n,s);
+  loaded||=match;
+  /* @endDirectory */
   const saved=d&&!changed&&!unsaved;
   const save=saved?btn('storeColumn:'+n,icon('check')+'Saved','saveColumn synced',true,'M'+n+' profile saved in library'):
-    btn('storeColumn:'+n,'Save','saveColumn',!d||unsaved||!!C.saveConflicts(s).length,'Save M'+n+' profile');
+    btn('storeColumn:'+n,'Save','saveColumn',invalid||unsaved,'Save M'+n+' profile');
   const read=btn('readColumn:'+n,loaded?icon('check')+'Loaded':icon('readCard')+'Read',loaded?'synced':'',
-    !!err||!!w.recovery||!!w.cardOperation,'Read M'+n+(loaded?' again':''));
+    readBlocked/* @directory */||!!loaded/* @endDirectory */,
+    /* @directory */loaded?'M'+n+' loaded · Matches the last verified card settings':/* @endDirectory */'Read M'+n+(loaded?' again':''));
 /* @lab */
   const write=t?.current?btn('writeColumn:'+n,icon('check')+'Current','synced',true,'M'+n+' matches the simulated file'):
     t?.differences?btn('checkColumn:'+n,'Review ('+t.differences.length+')','partial',false,'M'+n+' written with differences'):
@@ -617,14 +624,13 @@ function columnActions(n,d,s,changed){
     (t?.differences?'<small class="retained">Written with differences</small>':'');
 /* @end */
   /* @native */if(sessions.get(source)?.paired){
-    const blocked=!d||!canReview()||!!C.saveConflicts(s).length;
-    /* @directory */const match=!blocked&&require('./card-ui').slotMatch(source,n,s);/* @endDirectory */
-    const write=/* @directory */match?btn('cardReview:'+n,icon('check')+'Written','synced',true,'M'+n+' writable settings match the last verified card file'):
+    const blocked=invalid||!canReview();
+    const write=/* @directory */!blocked&&match?btn('cardReview:'+n,icon('check')+'Written','synced',true,'M'+n+' writable settings match the last verified card file'):
       /* @endDirectory */btn('cardReview:'+n,icon('writeCard')+'Write','',blocked,
         sessions.get(source).onePicker?'Write M'+n+' only':'Review changes for M'+n+' before writing');
     return '<div class="cardActions">'+save+read+write+'</div>'+warn(err);
   }
-  /* @endNative */const review=btn('cardReview:'+n,'Review','',!d||!canReview()||!!C.saveConflicts(s).length,
+  /* @endNative */const review=btn('cardReview:'+n,'Review','',invalid||!canReview(),
     'Review M'+n+' · '+(canReview()?'No physical writes':'Connect four valid memories first'));
   return '<div class="cardActions">'+save+read+review+'</div>'+warn(err);
 }
