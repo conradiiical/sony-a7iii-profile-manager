@@ -2,8 +2,17 @@
 // Project workspace records into lightweight rows. Never retain media handles or snapshot payloads here.
 const L=require('./library'),A=require('./columns'),C=require('./settings'),P=require('./packages'),W=require('./workflow');
 const {slots}=require('./media');
-const titles={set:'Memory packages',profile:'Shooting profiles',card:'Memory cards',pp:'Picture Profile packages',
-  style:'Creative Style looks',starter:'Starters',work:'Working drafts',legacy:'Retained work',slot:'Slots',bank:'Individual looks'};
+const Recipes=require('./recipes');
+const titles={set:'Memory sets',slot:'Slots',work:'Working drafts',profile:'My setups',starter:'Templates',
+  pp:'Picture Profile sets',style:'Creative Style recipes',factory:'Factory defaults',bank:'Individual Picture Profiles',
+  card:'SD cards',legacy:'Earlier work'};
+const categories=[
+  ['set','Memory sets',['set','work','slot']],
+  ['profile','Shooting setups',['profile','starter']],
+  ['looks','Looks',['pp','style','factory','bank']],
+  ['card','Cards & backups',['card']],
+  ['legacy','Earlier work',['legacy']]
+];
 const normalize=x=>String(x||'').normalize('NFD').replace(/\p{M}/gu,'').toLowerCase().trim().replace(/\s+/g,' ');
 const fmt=(k,v)=>v==null?'Unknown':C.format(k,v);
 const label=s=>s?[fmt('mode',s.mode).split(' · ')[0],fmt('format',s.format)].join(' / '):'';
@@ -16,6 +25,7 @@ function recipeKey(s){
 }
 const sort=new Intl.Collator(undefined,{numeric:true,sensitivity:'base'});
 function build(w,looks=[]){
+  const recipes=Recipes.available(w,looks);
   const nodes=new Map(),roots=[],links=new Map(),revisions=new Map(w.revisions.map(r=>[r.id,r]));
   const byBank=new Map(),byRecipe=[],profileColors=new Map(),ppVersions=new Map(),latest=new Map();
   function add(id,type,name,data={}){
@@ -47,7 +57,7 @@ function build(w,looks=[]){
   for(const tab of A.tabs(w,true)){
     const list=w.packages.filter(p=>p.family===tab.family).sort((a,b)=>b.number-a.number);
     const group='pp/'+tab.family;
-    const root=add(group,'pp',tab.p.name||'Unnamed package',{p:tab.p,color:tab.color,archived:tab.archived,draft:tab.dirty,sub:'PP1–PP10'});
+    const root=add(group,'pp',tab.p.name||'Unnamed set',{p:tab.p,color:tab.color,archived:tab.archived,draft:tab.dirty,sub:'PP1–PP10'});
     ppBanks(root,tab.p);
     for(const p of list){
       let row=root;
@@ -84,7 +94,7 @@ function build(w,looks=[]){
       }
     }
     if(s.pp===0&&s.effect===0)for(const r of byRecipe){
-      if(Object.entries(r.recipe.settings).every(([k,v])=>s[k]===v))link(x,r.id,'Same settings');
+      if(Recipes.matches(s,r.recipe))link(x,r.id,'Same settings');
     }
   }
   for(const r of w.revisions)if(!latest.has(r.profile)||latest.get(r.profile).number<r.number)latest.set(r.profile,r);
@@ -102,7 +112,7 @@ function build(w,looks=[]){
   function positions(parent,ds,working=false){
     for(const n of slots){
       const d=ds[n],r=revisions.get(d?.rid);
-      const x=add(parent.id+'/m'+n,'slot',d?.name||r?.name||(d?'Unnamed profile':'Unassigned'),{
+      const x=add(parent.id+'/m'+n,'slot',d?.name||r?.name||(d?'Unnamed setup':'Unassigned'),{
         parent:parent.id,d,n,older:parent.older,archived:parent.archived,draft:working&&!!d,
         color:d&&(r?profileColors.get(r.profile):d.local?A.color(w,d,n):null)});
       parent.children.push(x.id);
@@ -145,7 +155,7 @@ function build(w,looks=[]){
   for(const [i,[name]] of L.starters.entries())add('starter/'+i,'starter',name,{index:i,s:L.starter(i).settings,sub:'Shooting scenario'});
   for(const [i,name] of L.flash.entries())add('flash/'+i,'starter',name,{sub:'Flash · Planned'});
   const factory=P.factory();
-  ppBanks(add('factory','starter','Factory Picture Profiles',{p:factory,sub:'PP1–PP10'}),factory);
+  ppBanks(add('factory','factory','Factory defaults',{p:factory,sub:'PP1–PP10'}),factory);
   if(w.studio)add('studio','legacy',w.studio.name||'Profile draft',{draft:true,s:w.studio.settings,sub:'Earlier editor'});
   for(const t of w.trials)add('trial/'+t.id,'legacy',t.name,{sub:t.variants.length+' comparisons',trial:t});
   for(const x of nodes.values()){
@@ -155,19 +165,21 @@ function build(w,looks=[]){
       if(baseline?.s)x.baseline=baseline.id;
     }
     const s=x.s;
+    if(s)x.look=Recipes.describe(w,s,x.p,recipes);
     x.star=x.type==='profile'?w.prefs.stars.includes(x.r.profile):!!w.catalog?.stars.includes(x.starKey);
-    x.text=normalize([x.name,x.sub,x.type==='slot'?'M'+x.n:'',nodes.get(x.parent)?.name,x.r?.notes,x.r?.tags,
+    x.text=normalize([x.name,x.sub,x.look?.name,x.look?.kind,x.type==='slot'?'M'+x.n:'',nodes.get(x.parent)?.name,x.r?.notes,x.r?.tags,
       x.r?.source,x.p?.name,s?.pp?'PP'+s.pp+' '+x.p?.names[s.pp-1]:'',
       ...(s?['mode','format','wb','style','focus','iso','meter'].filter(k=>C.fields[k]).map(k=>C.fields[k].label+' '+fmt(k,s[k])):[])].join(' '));
   }
   return {nodes,roots,links};
 }
 function nodesForDraft(index,x){return index.nodes.get(x.parent)?.type==='card'}
-function query(index,{q='',type='',tab='all',sortBy='favorites',recent=[],include=false}={}){
+function query(index,{q='',type='',tab='all',sortBy='favorites',category='',recent=[],include=false}={}){
   const terms=normalize(q).split(' ').filter(Boolean);
   const any=terms.length||tab==='drafts'||type==='slot'||type==='bank'||tab==='recent'||tab==='favorites';
   const rows=any?[...index.nodes.values()]:index.roots;
-  const direct=rows.filter(x=>(!type||type===x.type)&&(!x.older||terms.length||tab==='recent'||tab==='favorites'&&x.type==='bank')&&
+  const types=categories.find(([id])=>category===id)?.[2];
+  const direct=rows.filter(x=>(!types||types.includes(x.type))&&(!type||type===x.type)&&(!x.older||terms.length||tab==='recent'||tab==='favorites'&&x.type==='bank')&&
     (tab==='archived'?x.archived:include||!x.archived)&&
     (tab!=='favorites'||x.star)&&(tab!=='recent'||recent.includes(x.id))&&(tab!=='drafts'||x.draft&&(!x.parent||x.type===type||x.type==='slot'&&nodesForDraft(index,x)))&&
     terms.every(t=>/^(pp|m)\d+$/.test(t)?x.text.split(/\W+/).includes(t):x.text.includes(t)));
@@ -175,4 +187,4 @@ function query(index,{q='',type='',tab='all',sortBy='favorites',recent=[],includ
     sortBy==='favorites'?Number(b.star)-Number(a.star):0)||sort.compare(a.name,b.name)*(sortBy==='reverse'?-1:1)||sort.compare(a.id,b.id));
   return direct;
 }
-module.exports={build,query,titles,label};
+module.exports={build,query,titles,categories,label};

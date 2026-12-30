@@ -28,7 +28,7 @@ const table=(head,body,cls='')=>`<div class="scroll ${cls}"><table><thead><tr>${
 const row=(arr,cls='')=>`<tr class="${cls}">${each(arr,x=>'<td>'+x+'</td>')}</tr>`;
 const detail=(title,html,open=false)=>`<details ${open?'open':''}><summary>${title}</summary>${html}</details>`;
 const panel=(title,html)=>`<section class="panel"><h2>${title}</h2>${html}</section>`;
-const includeBox=(on=true)=>box('includePP',1,'Include PP package and active Picture Profile',on);
+const includeBox=(on=true)=>box('includePP',1,'Include PP set and active Picture Profile',on);
 const positionPairs=slots.map(n=>[n,'M'+n]),blankPair=['','Choose…'];
 const nav=extended?{home:['file','Memory Manager'],library:['stack','Shooting Profiles'],sets:['grid','Memory Sets'],packages:['sliders','Picture Profiles'],trials:['compare','Compare Variations'],backups:['disk','Backups'],settings:['gear','Settings'],help:['help','Help']}:
   {home:['file','Memory Manager'],packages:['sliders','Picture Profiles'],catalog:['stack','Library'],backups:['disk','Backups'],settings:['gear','Settings'],help:['help','Help']};
@@ -40,7 +40,7 @@ const missing=k=>C.fields[k]?.offset===null?'Check on camera': ['noise','long','
 const fmt=(k,v)=>v==null?missing(k):k==='pp'?(v?'PP'+v:'Off'):C.format(k,v);
 const keyName=k=>C.fields[k].bank?'PP'+C.fields[k].bank+' · '+C.parameters[C.fields[k].i][0]:C.fields[k].label;
 const revLabel=r=>r.name+' · v'+r.number+(w.revisions.some(o=>o.id!==r.id&&o.name===r.name&&o.number===r.number)?' · '+r.id.slice(0,6):'');
-const describe=d=>d?.local?'Unnamed profile':d?(d.name?d.name+' · ':'')+revLabel(rev(d)):'Unassigned';
+const describe=d=>d?.local?'Unnamed setup':d?(d.name?d.name+' · ':'')+revLabel(rev(d)):'Unassigned';
 const short=(s,p)=>[fmt('mode',s.mode).split(' · ')[0],fmt('format',s.format),ppTitle(s.pp,p,s,true)].join('  /  ');
 const currentProfiles=()=>A.profiles(w);
 const revPairs=()=>w.revisions.slice().reverse().map(r=>[r.id,revLabel(r)]);
@@ -103,8 +103,8 @@ function guides(){
   if(extended||demo||unsaved||w.recovery||w.cardOperation)return '';
   const strip=(body,actions)=>'<section class="quickGuide"><div>'+body+'</div><div class="tools">'+actions+'</div></section>';
   const intro=page==='home'&&(replay||(!source&&!tips.welcome&&G.empty(w)))?
-    strip('<strong>Make your first profile</strong><small>Try a look in M1. You can edit all four slots without a card.</small>',
-      btn('beginProfile','New profile','primary')+btn('beginRead','Read from card')+btn('import','Restore a backup')+btn('dismissGuide','Dismiss','quiet')):'';
+    strip('<strong>Make your first setup</strong><small>Try a look in M1. You can edit all four slots without a card.</small>',
+      btn('beginProfile','New setup','primary')+btn('beginRead','Read from card')+btn('import','Restore a backup')+btn('dismissGuide','Dismiss','quiet')):'';
   const protect=offer&&!intro?strip('<strong>'+esc(offer)+' saved in this browser</strong><small>Clearing site data can remove your work. Keep a backup on your Mac.</small>',
     btn('downloadBackup','Download a backup','primary')+btn('later','Later')):'';
   return intro+protect;
@@ -134,7 +134,7 @@ function status(){
   if(el.dataset.ready!==String(ready))el.dataset.ready=String(ready);
   const saving=showSaving(savingDraft,unsaved),backing=showBackup(backup?.saving,backup?.error);
   const saved=!unsaved&&!saving&&!G.empty(w);
-  const draft=unsaved?'Not saved':saving?'Saving…':saved?'Saved in browser':'No profiles yet';
+  const draft=unsaved?'Not saved':saving?'Saving…':saved?'Saved in browser':'No setups yet';
   const copyLabel=G.backup({...backup,saving:backing});
   const copyStatus=!extended&&folder?btn('backupStatus',icon('disk')+'<span>'+esc(copyLabel)+'</span>','folderState'+(backup.error?' paused':backing?' working':''),false,
     copyLabel+' · '+(backup.error||(backup.link?'Backup checked '+time(backup.link.date)+' in '+backup.link.dir.name:'Back up your work'))):'';
@@ -371,8 +371,9 @@ async function selectSource(request,/* @native */matched=request?.root?request:n
       '<p>Choose the SD card or a folder along PRIVATE → SONY → SETTING → 7M3N. If Chrome blocks the card itself, open PRIVATE instead. Your previous source is unchanged.</p>');
   }
 }
+const suppliedLooks=()=>{ /* @integrated */return require('./local-data').looks;/* @endIntegrated */return []};
 const catalog=require('./catalog-ui').create({esc,icon,btn,select,fmt,detail,draw,workspace:()=>w,
-  looks:()=>{ /* @integrated */return require('./local-data').looks;/* @endIntegrated */return []},
+  looks:suppliedLooks,
   connected:id=>{ /* @directory */return sessions.get(source)?.reader.cardId===id;/* @endDirectory */return false},
   action:catalogAction});
 const Recipes=require('./recipes');
@@ -395,7 +396,7 @@ async function catalogAction(cmd,item,recent){
   };
   const chooseSlot=(title,go,extra='',occupied=false)=>{
     const list=slots.filter(n=>!occupied||w.drafts[n]);
-    check(list.length,'Create a shooting profile in Memory Manager first.');
+    check(list.length,'Create a shooting setup in Memory Manager first.');
     ask(title,label('Destination',select('libTarget',list.map(n=>[n,'M'+n+' · '+describe(w.drafts[n])]),item?.n||slot))+
       extra,occupied?'Preview changes':'Continue',()=>go(+value('libTarget')));
   };
@@ -403,8 +404,8 @@ async function catalogAction(cmd,item,recent){
     (before?esc(fmt(k,before[k]))+' → ':'')+esc(fmt(k,s[k]))+(C.fields[k].wb&&!B.eligible(k,s[k])?' · Check on camera':'')+'</p>').join('');
   if(cmd==='export'||item?.type==='legacy'){
     const single=cmd==='export';
-    return dialog(single?'Export shooting profile?':'Export workspace?',single?esc(item.name)+' · v'+item.r.number+' includes this saved profile and its settings.':
-      'The file includes your local profiles, drafts, packages and backups.','Export',()=>handleClick(single?'exportOne:'+item.r.id:'export'));
+    return dialog(single?'Export shooting setup?':'Export workspace?',single?esc(item.name)+' · v'+item.r.number+' includes this saved profile and its settings.':
+      'The file includes your local setups, drafts, sets and backups.','Export',()=>handleClick(single?'exportOne:'+item.r.id:'export'));
   }
   if(cmd==='snapshot'){
     const snapshot=w.backups.find(b=>b.id===item.snapshot);
@@ -422,7 +423,7 @@ async function catalogAction(cmd,item,recent){
   }
   ready();
   if(cmd==='new'||cmd==='open'&&['slot','profile'].includes(item.type)){
-    return chooseSlot(cmd==='new'?'Start a profile':'Assign '+esc(item.name),n=>{
+    return chooseSlot(cmd==='new'?'Start a setup':'Assign '+esc(item.name),n=>{
       const d=cmd==='new'?A.fresh():item.d&&(!item.r||!item.edited||checked('edits').length)?copy(item.d):L.pin(item.r);
       const errors=C.saveConflicts(effective(w,d));
       check(!errors.length,errors.join(' · '));
@@ -445,7 +446,7 @@ async function catalogAction(cmd,item,recent){
     const choices=Palette.choices.some(c=>c.id===current.id)?Palette.choices:[...Palette.choices,current];
     ask('Change color','<fieldset class="saveColors"><legend>'+esc(name)+'</legend><div>'+each(choices,c=>
       '<input type="radio" name="libTint" data-swatch="'+c.id+'" value="'+c.id+'" aria-label="'+esc(c.name)+'" title="'+esc(c.name)+'" '+(c.id===current.id?'checked':'')+'>')+'</div></fieldset>',
-      'Apply',()=>change(type==='pp'?'Package color':null,x=>{
+      'Apply',()=>change(type==='pp'?'Set color':null,x=>{
         const [color]=checked('libTint');
         check(Palette.valid(color),'Select a color.');
         if(type==='pp')A.updateTab(x,p.family,{color});
@@ -482,9 +483,9 @@ async function catalogAction(cmd,item,recent){
   });
   if(t){
     if(cmd==='open')return chooseMemories(t.id,()=>returnTo('home'));
-    return named('Copy memory package',W.uniqueName(w.sets,name),async next=>{
+    return named('Copy memory set',W.uniqueName(w.sets,name),async next=>{
       let saved;
-      await change('Copy memory package',x=>{
+      await change('Copy memory set',x=>{
         const prior=x.working;
         for(const n of slots)if(t.drafts[n]&&!t.draft)C.verifySave(effective(x,t.drafts[n]),n);
         saved=W.saveSet(x,next,t.drafts,null,!!t.draft);x.working=prior;
@@ -503,7 +504,7 @@ async function catalogAction(cmd,item,recent){
   if(cmd==='capture'||recipe){
     const settings=recipe?.settings||Recipes.capture(item.s);
     Recipes.validate(settings);
-    return named('Save Creative Style look',W.uniqueName(w.catalog?.recipes||[],name),async next=>{
+    return named('Save Creative Style recipe',W.uniqueName(w.catalog?.recipes||[],name),async next=>{
       const saved={id:L.id(),name:next,settings:copy(settings),date:L.now(),number:1,archived:false};
       await change(null,x=>{
         const list=(x.catalog??={stars:[],recipes:[]}).recipes;
@@ -528,7 +529,7 @@ async function catalogAction(cmd,item,recent){
     });
   }
   const meta=item.index!=null?L.starter(item.index):r;
-  return named('Save shooting profile',W.uniqueName(w.revisions,name),async next=>{
+  return named('Save shooting setup',W.uniqueName(w.revisions,name),async next=>{
     let saved;
     await change(null,x=>{
       L.checkProfileName(x,next);C.verifySave(item.s);
@@ -643,7 +644,7 @@ function paintSwatches(root){
 function colorButton(target,value,packageName='',inactiveFamily=''){
   const id=inactiveFamily?'color-'+inactiveFamily:target==='package'?'packageColor':'color'+target;
   const action=inactiveFamily?'packageTint:'+inactiveFamily:'palette:'+target;
-  const label=(target==='package'?packageName+' color':'M'+target+' profile color')+' · '+Palette.describe(value).name;
+  const label=(target==='package'?packageName+' color':'M'+target+' setup color')+' · '+Palette.describe(value).name;
   return `<button type="button" id="${id}" class="colorButton" data-a="${action}" data-swatch="${value}" aria-label="${label}" title="${label}" aria-haspopup="dialog" aria-expanded="false"><i></i></button>`;
 }
 function usedColors(target){
@@ -663,7 +664,7 @@ function openPalette(target){
   const current=Palette.describe(trigger.dataset.swatch),used=usedColors(target);
   const menu=document.createElement('div');
   menu.id='swatches';menu.popover='auto';menu.setAttribute('role','dialog');
-  menu.setAttribute('aria-label',target==='package'?'Package color':'M'+target+' profile color');
+  menu.setAttribute('aria-label',target==='package'?'Set color':'M'+target+' setup color');
   const group=(name,items)=>'<h3>'+name+'</h3><div class="swatchGrid">'+each(items,({name,id})=>{
     const selected=current.id===id,taken=used.has(id);
     const hint=name+(selected?' · Selected':'')+(taken?' · In use':'');
@@ -706,7 +707,7 @@ function chooseColor(target,value){
   const trigger=$(target==='package'?'#packageColor':'#color'+target);
   $('#swatches').hidePopover();trigger.focus({preventScroll:true});
   if(trigger.dataset.swatch.toLowerCase()===value)return;
-  if(target==='package')return change('Package color',x=>A.activate(x,bench(),value));
+  if(target==='package')return change('Set color',x=>A.activate(x,bench(),value));
   return change(null,x=>A.setColor(x,+target,value));
 }
 function colorSelect(id,choices,current,attrs){
@@ -724,13 +725,13 @@ function packageSelect(ctx,p){
     const label=p?(p.name+(hidden.has(p.family)?' · Archived':saved&&!match?' · Edited':!saved&&list.some(x=>x.family===p.family)?' · Earlier save':'')):'Current looks';
     return colorSelect('package'+ctx,[...(!match?[['',label,colors.get(p?.family)]]:[]),...list.map(x=>[x.id,x.name,colors.get(x.family)]),
       ...(!p||p.name!=='Factory settings'||!A.sameBank(p,C.defaults)?[['factory','Factory settings']]:[])],
-      match?p.id:'','data-package="'+ctx+'" aria-label="M'+ctx+' PP package"');
+      match?p.id:'','data-package="'+ctx+'" aria-label="M'+ctx+' PP set"');
   }
   const current=w.packages.find(x=>x.id===p?.id);
   const s=ctx==='studio'?w.studio.settings:state(w.drafts[ctx]);
   const modified=current&&(!same(current.names,p.names)||P.bankKeys.some(k=>s[k]!==current.values[k]));
   return select('package'+ctx,[['',packageTitle(p)+(modified?' · Edited':'')],...packagePairs().filter(([id])=>id!==p?.id||modified),
-    ['edit','Edit this package…']],'','data-package="'+ctx+'" aria-label="Picture Profile package '+ctx+'"');
+    ['edit','Edit this package…']],'','data-package="'+ctx+'" aria-label="Picture Profile set '+ctx+'"');
 }
 async function archiveShootingProfile(n){
   const r=rev(w.drafts[n]),latest=L.latest(w,r.profile);
@@ -743,27 +744,100 @@ async function restoreShootingProfile(profile){
 }
 function archivedShootingProfiles(){
   const profiles=A.profiles(w,true);
-  archiveList('Archived shooting profiles',profiles.map(r=>({
+  archiveList('Archived shooting setups',profiles.map(r=>({
     name:r.name,color:A.color(w,{rid:r.id}),action:'restoreProfile:'+r.profile,
     note:'v'+r.number+(profiles.some(x=>x.name===r.name&&x.profile!==r.profile)?' · '+r.profile.slice(0,5):'')
   })));
+}
+function lookControl(n,d,s){
+  const look=s?Recipes.describe(w,s,packageOf(d),Recipes.available(w,suppliedLooks())):null;
+  const name=look?.name||'Choose a setup first',sub=look?.set||look?.kind||'Look';
+  const hint=esc('M'+n+' look · '+name+' · '+sub);
+  return `<button type="button" class="lookChoice" data-a="look:${n}" aria-controls="looks${n}" aria-expanded="false"
+    title="${hint}" aria-label="${hint}" ${!d||w.cardOperation||w.recovery?'disabled':''}>
+    <span>${esc(name)}<small>${esc(sub)}</small></span>▾</button>`+
+    '<div class="lookMenu" id="looks'+n+'" popover="auto" role="group" aria-label="M'+n+' looks"></div>';
+}
+// Changing the tab or browsing another PP set is provisional until a bank is chosen.
+function showLooks(n,tab,choice='current'){
+  const menu=$('#looks'+n),d=w.drafts[n],s=state(d),trigger=menu.previousElementSibling;
+  if(!tab&&menu.matches(':popover-open'))return menu.hidePopover();
+  tab??=s.pp?'pp':'style';
+  const toggle=(key,text)=>'<button type="button" data-a="lookTab:'+n+':'+key+'" aria-pressed="'+(tab===key)+'">'+text+'</button>';
+  const option=(action,text,on,info='')=>btn(action,'<span aria-hidden="true">'+(on?'✓':'')+'</span><span>'+esc(text)+'</span><small>'+esc(info)+'</small>','lookOption'+(on?' on':''));
+  let body='';
+  if(tab==='style'){
+    const supplied=suppliedLooks(),all=Recipes.available(w,supplied);
+    body=option('lookOff:'+n,'Use current Creative Style',s.pp===0&&s.effect===0&&!all.some(r=>Recipes.matches(s,r)),fmt('style',s.style))+
+      each(all,r=>option(supplied.includes(r)?'look:'+n+':'+supplied.indexOf(r):'customLook:'+n+':'+r.id,
+        r.name,Recipes.matches(s,r),supplied.includes(r)?'Included':'My recipe'));
+    if(!all.length)body+='<p>Save a Creative Style recipe from a setup in the Library.</p>';
+  }else{
+    const current=packageOf(d),visible=new Set(A.tabs(w).map(t=>t.family));
+    const sets=A.packages(w).filter(p=>visible.has(p.family)&&!same(p,current));
+    const options=[['current',(current?.name||'Slot looks')+' · Current'],...sets.map(p=>[p.id,p.name])];
+    if(!current||current.name!=='Factory settings'||!A.sameBank(current,C.defaults))options.push(['factory','Factory defaults']);
+    const p=choice==='current'?current:choice==='factory'?P.factory():sets.find(v=>v.id===choice);
+    body=label('Picture Profile set',select('lookSet'+n,options,choice,'data-look-set="'+n+'"'))+
+      option('lookOff:'+n,'Picture Profile off',s.pp===0&&!s.effect,'Keep slot banks')+
+      each(C.banks,b=>option('chooseBank:'+n+':'+b,'PP'+b+' · '+(p?.names||namesFor(d))[b-1],choice==='current'&&s.pp===b));
+  }
+  menu.innerHTML='<div class="lookTabs">'+toggle('style','Creative Style')+toggle('pp','Picture Profile')+'</div>'+
+    '<div class="lookList">'+body+'</div>'+btn('browseLooks','Browse Looks ↗','link');
+  if(!menu.matches(':popover-open'))menu.showPopover({source:trigger});
+  placeProfileMenu(menu);
+  menu.querySelector(choice==='current'?'[aria-pressed=true]':'select').focus({preventScroll:true});
+  const active=menu.querySelector('.lookOption.on');
+  if(active)active.parentElement.scrollTop=Math.max(0,active.offsetTop-active.parentElement.clientHeight+active.offsetHeight);
+}
+async function pickLook(action,n,key){
+  const d=w.drafts[n],menu=$('#looks'+n);
+  check(d&&menu&&!w.cardOperation&&!w.recovery,'Finish recovery and choose a setup first.');
+  if(action==='lookTab')return showLooks(n,key);
+  if(action==='look'&&key===undefined)return showLooks(n);
+  const choice=value('lookSet'+n);
+  menu.hidePopover();menu.previousElementSibling.focus({preventScroll:true});
+  /* @integrated */if(action==='look')return setupTools().looks(n,key);/* @endIntegrated */
+  if(action==='customLook'){
+    const r=w.catalog?.recipes.find(v=>v.id===key&&!v.archived);
+    check(r,'Choose an available recipe.');
+    const plan=Recipes.preview(w,d,r.settings);
+    if(!plan.changes.length)return toast('M'+n+' already matches.');
+    await change('M'+n+' · '+r.name,x=>{x.drafts[n]=plan.draft});
+    return toast('M'+n+' · '+r.name+' applied to draft. Undo available.');
+  }
+  const b=action==='lookOff'?0:+key;
+  check(action==='lookOff'||C.banks.includes(b),'Choose PP1–PP10.');
+  const next=copy(d),s=state(d);
+  if(b&&choice!=='current'){
+    const p=choice==='factory'?P.factory():A.packages(w).find(v=>v.id===choice);
+    check(p,'Choose a saved Picture Profile set.');
+    P.apply(next,p);
+  }
+  L.edit(w,next,{pp:b,...(s.effect?{effect:0}:{})});
+  const after=state(next);
+  if(b&&after.dr===2)throw Error('Switch Auto HDR off before choosing a Picture Profile.');
+  if(same(next,d))return;
+  const commit=()=>change('M'+n+' · Active look',x=>{x.drafts[n]=next});
+  if(d.exception&&!next.exception)return dialog('Return to '+fmt('format',after.format),diff(s,after),'Apply both',commit);
+  return commit();
 }
 function columnHead(n){
   const d=w.drafts[n],r=rev(d),s=state(d),older=r?.profile&&L.latest(w,r.profile)!==r;
   const profiles=A.profiles(w),archived=r?.profile&&w.prefs.archived.includes(r.profile);
   const options=profiles.map(x=>[x.id,profiles.some(v=>v.profile!==x.profile&&v.name===x.name)?x.name+' · '+x.profile.slice(0,5):x.name,A.color(w,{rid:x.id},n)]);
-  if(!r?.id)options.unshift(['',d?'Unnamed profile':'Select profile…',d&&A.color(w,d,n)]);
+  if(!r?.id)options.unshift(['',d?'Unnamed setup':'Select setup…',d&&A.color(w,d,n)]);
   else if(archived)options.unshift(['',r.name,A.color(w,d,n),'Archived']);
   else if(older)options.unshift([r.id,r.name+' · Earlier save',A.color(w,d,n)]);
   const archive=r?.profile?(archived?
     btn('restoreColumnProfile:'+n,'Restore','link',false,'Restore '+r.name+' from M'+n):
-    btn('archiveProfile:'+n,'Archive','link',false,'Archive M'+n+' shooting profile')):'';
-  const rename=r?.profile?btn('renameProfile:'+n,'Rename','link',false,'Rename M'+n+' shooting profile'):'';
-  const duplicate=r?.profile?btn('copyProfile:'+n,'Create a copy','link',!!C.saveConflicts(s).length,'Create a copy of M'+n+' shooting profile'):'';
-  const create=btn('newColumn:'+n,d&&!r?.profile?'+ New':'+ New profile','newProfile',false,'New profile in M'+n);
+    btn('archiveProfile:'+n,'Archive','link',false,'Archive M'+n+' shooting setup')):'';
+  const rename=r?.profile?btn('renameProfile:'+n,'Rename','link',false,'Rename M'+n+' shooting setup'):'';
+  const duplicate=r?.profile?btn('copyProfile:'+n,'Create a copy','link',!!C.saveConflicts(s).length,'Create a copy of M'+n+' shooting setup'):'';
+  const create=btn('newColumn:'+n,d&&!r?.profile?'+ New':'+ New setup','newProfile',false,'New setup in M'+n);
   const actions=r?.profile?`<button type="button" id="profileMenu${n}" class="profileTrigger" popovertarget="profileActions${n}"
-      aria-label="M${n} profile actions" title="M${n} profile actions">${icon('menu')}</button>
-    <div id="profileActions${n}" class="profileActions" popover="auto" role="group" aria-label="M${n} profile actions">
+      aria-label="M${n} setup actions" title="M${n} setup actions">${icon('menu')}</button>
+    <div id="profileActions${n}" class="profileActions" popover="auto" role="group" aria-label="M${n} setup actions">
       <div>M${n} · ${esc(r.name)}</div>${create}${rename}${duplicate}${archive}
     </div>`:create;
   const changed=A.modified(w,d);
@@ -772,8 +846,8 @@ function columnHead(n){
     <div class="coltop"><div class="slotId"><b>M${n}</b><span title="${esc(summary)}">${esc(summary)}</span></div>
     ${changed?'<small>'+(d.local?'Draft':'Edited')+'</small>':''}
     ${d?colorButton(n,A.color(w,d,n)):''}${actions}</div>
-    ${colorSelect('assign'+n,options,archived?'':r?.id||'','data-assign="'+n+'" aria-label="M'+n+' shooting profile" '+(r?.profile?'title="'+esc(r.name)+(archived?' · Archived':'')+'" ':'')+(!profiles.length?'disabled':''))}
-    ${columnActions(n,d,s,changed)/* @integrated */+(d&&require('./local-data').looks.length?btn('look:'+n,'Creative Style looks','link',!!w.cardOperation):'')/* @endIntegrated */}</th>`;
+    ${colorSelect('assign'+n,options,archived?'':r?.id||'','data-assign="'+n+'" aria-label="M'+n+' shooting setup" '+(r?.profile?'title="'+esc(r.name)+(archived?' · Archived':'')+'" ':'')+(!profiles.length?'disabled':''))}
+    ${lookControl(n,d,s)}${columnActions(n,d,s,changed)}</th>`;
 }
 function transferState(n,d,s){
   const err=source?.errors[n];let t=null;
@@ -792,8 +866,8 @@ function transferState(n,d,s){
 function columnActions(n,d,s,changed){
   const {err,t,readBlocked,invalid,loaded,written}=transferState(n,d,s);
   const saved=d&&!changed&&!unsaved;
-  const save=saved?btn('storeColumn:'+n,icon('check')+'Saved','saveColumn synced',true,'M'+n+' profile saved in library'):
-    btn('storeColumn:'+n,'Save','saveColumn',invalid||unsaved,'Save M'+n+' profile');
+  const save=saved?btn('storeColumn:'+n,icon('check')+'Saved','saveColumn synced',true,'M'+n+' setup saved in library'):
+    btn('storeColumn:'+n,'Save','saveColumn',invalid||unsaved,'Save M'+n+' setup');
   const read=btn('readColumn:'+n,loaded?icon('check')+'Loaded':icon('readCard')+'Read',loaded?'synced':'',
     readBlocked/* @directory */||!!loaded/* @endDirectory */,
     /* @directory */loaded?'M'+n+' loaded · Matches the last verified card settings':/* @endDirectory */'Read M'+n+(loaded?' again':''));
@@ -825,9 +899,9 @@ function memoryHead(n){
   return `<th scope="col" class="memory m${n} ${slot===n?'selected':''}">
     <button class="cap" data-a="slot:${n}" aria-pressed="${slot===n}"><span><b class="chip">M${n}</b>${s?esc(fmt('mode',s.mode).split(' · ')[0])+' / '+fmt('format',s.format):'Empty'}</span>
     <strong>${esc(d?.name||r?.name||'Unassigned')}</strong>
-    <small>${s?esc(ppTitle(s.pp,p,s)):'Choose a shooting profile'}</small></button>
+    <small>${s?esc(ppTitle(s.pp,p,s)):'Choose a shooting setup'}</small></button>
     ${s?btn('menu:'+n,'•••','quiet pin',false,'M'+n+' actions'):''}
-    ${update?btn('upgrade:'+n,'Update available','link'):''}${newer?btn('upgradePP:'+n,'New package version','link'):''}
+    ${update?btn('upgrade:'+n,'Update available','link'):''}${newer?btn('upgradePP:'+n,'New set version','link'):''}
     ${stats?btn('compare:'+n,(live?'':'History · ')+esc(stats),'scan'):''}</th>`;
 }
 /* @lab */
@@ -1007,15 +1081,15 @@ function memoryControls(states,filled,view){
   /* @directory */writable=!!(sessions.get(source)?.paired&&sessions.get(source).onePicker&&canReview());/* @endDirectory */
   const archived=w.sets.filter(t=>t.archived).length;
   const menu=active||archived?`<button type="button" class="profileTrigger" id="memoryMenu" popovertarget="memoryActions"
-      aria-label="Memory package actions" title="Memory package actions" ${locked?'disabled':''}>${icon('menu')}</button>
-    <div id="memoryActions" class="profileActions" popover="auto" role="group" aria-label="Memory package actions">
-      <div>${active?esc(active.name):'Memory packages'}</div>
+      aria-label="Memory set actions" title="Memory set actions" ${locked?'disabled':''}>${icon('menu')}</button>
+    <div id="memoryActions" class="profileActions" popover="auto" role="group" aria-label="Memory set actions">
+      <div>${active?esc(active.name):'Memory sets'}</div>
       ${active?btn('renameMemories','Rename','link')+btn('copyMemories','Create a copy','link',!filled.length||invalid)+
         btn('archiveMemories','Archive','link'):''}
       ${archived?btn('archivedMemories','Archived ('+archived+')','link'):''}
     </div>`:'<span>M1–M4</span>';
   const sets=w.sets.filter(t=>!t.archived).sort((a,b)=>a.name.localeCompare(b.name,undefined,{numeric:true,sensitivity:'base'}));
-  const choices=[['','Memory package'],['new','＋ New package…'],
+  const choices=[['','Memory set'],['new','＋ New set…'],
     ...sets.map(t=>[t.id,t.name+(Object.keys(t.drafts).length<4?' · '+Object.keys(t.drafts).length+'/4':'')+(t.draft?' · Draft':''),
       slots.map(n=>t.drafts[n]?A.color(w,t.drafts[n],n):null)])];
   const button=(action,text,done,match,disabled,hint,style='')=>
@@ -1025,9 +1099,9 @@ function memoryControls(states,filled,view){
   return '<div class="setStripe" aria-hidden="true">'+each(slots,n=>'<i data-swatch="'+A.color(w,w.drafts[n],n)+'"></i>')+'</div>'+
     '<div class="setHeading"><h1>Memory Manager</h1>'+menu+'</div>'+
     '<div class="setPicker">'+icon('stack')+colorSelect('memorySet',choices,active?.id||'',
-      'aria-label="Memory package" title="'+esc(active?setName(active):'Choose a memory package')+'" '+(locked?'disabled':''))+'</div>'+
+      'aria-label="Memory set" title="'+esc(active?setName(active):'Choose a memory set')+'" '+(locked?'disabled':''))+'</div>'+
     '<div class="cardActions setActions">'+
-    button('storeMemories','Save','Saved',saved,!filled.length||invalid,saved?'Memory package saved':'Save assigned slots as a memory package','saveColumn')+
+    button('storeMemories','Save','Saved',saved,!filled.length||invalid,saved?'Memory set saved':'Save assigned slots as a memory set','saveColumn')+
     button('readAll',icon('readCard')+'Read all','Loaded',loaded,controls.some(c=>c.readBlocked),loaded?'All four memories match the card':'Read all four memories from the card')+
     button('writeAll',icon('writeCard')+'Write all','Written',written,!writable||!complete||invalid,written?'All writable settings match the card':why)+'</div>'+
     '<div class="switch" role="group" aria-label="All sections">'+
@@ -1037,7 +1111,7 @@ function memoryControls(states,filled,view){
 }
 function home(){
   const ds=w.drafts,states=slots.map(n=>state(ds[n])),filled=slots.filter(n=>ds[n]);
-  const labels={assign:'Shooting profile',package:'PP package',pp:'Active look',ab:'Amber / Blue',gm:'Green / Magenta'};
+  const labels={assign:'Shooting setup',package:'PP set',pp:'Active Picture Profile',ab:'Amber / Blue',gm:'Green / Magenta'};
   const active=states[slot-1];
   const canPair=extended&&(active&&!C.conflicts(active).length||w.revisions.some(r=>!C.conflicts(P.base(r,{})).length));
   function different(k){
@@ -1057,11 +1131,11 @@ function home(){
     const copyable=extended&&(f||k==='ab'||k==='gm')&&filled.length>1;
     return `<tr class="${mark&&varies?'distinct':''}"><th scope="row"><div><span>${f?.bank?'<span class="ppIndex">PP'+f.bank+'</span> ':''}${esc(title)}</span>${level?.header||''}${copyable?btn('copyRow:'+k,'⇉','lineCopy',false,'Copy '+title):''}</div></th>${each(slots,n=>{
       const s=states[n-1],d=ds[n],r=rev(d);
-      if(k==='assign')return '<td>'+(s?select('assign'+n,[[r.id,revLabel(r)],...currentProfiles().filter(x=>x.id!==r.id).map(x=>[x.id,revLabel(x)]),['choose','All revisions…']],r.id,'data-assign="'+n+'" aria-label="M'+n+' shooting profile"'):emptySlot(n))+'</td>';
+      if(k==='assign')return '<td>'+(s?select('assign'+n,[[r.id,revLabel(r)],...currentProfiles().filter(x=>x.id!==r.id).map(x=>[x.id,revLabel(x)]),['choose','All revisions…']],r.id,'data-assign="'+n+'" aria-label="M'+n+' shooting setup"'):emptySlot(n))+'</td>';
       if(!s)return '<td class="vacant">—</td>';
       if(basicOnly&&!basicAvailable(k,s))return unavailable;
       if(k==='package')return '<td>'+packageSelect(n,packageOf(d))+
-        (!extended&&packageOf(d)&&!s.pp&&!s.effect?'<small>Choose an active look to use this package.</small>':'')+'</td>';
+        (!extended&&packageOf(d)&&!s.pp&&!s.effect?'<small>Choose PP1–PP10 to use this set.</small>':'')+'</td>';
       const key=rowKey(k,s),reason=C.fields[key]&&editorLock(key,s,'cell'+n);
       const mp=k==='size'&&s.crop?C.mp({...s,crop:0,manualCrop:0})+' MP full · '+C.mp({...s,crop:0,manualCrop:1})+' MP APS-C':'';
       const preset=f?.wb||(k==='kelvin'?14:k==='priority'?1:null);
@@ -1075,7 +1149,8 @@ function home(){
   const rows=each(sections,([name,basic],i)=>{
     const fixed=!extended&&i===4;
     const open=!fixed&&(expanded.has(i)||!!query);
-    const band=extended?'':sectionBand(i,open);
+    const divider=i===0?'Shooting settings':i===3?'Look settings':'';
+    const band=extended?'':(divider?'<tr class="sheetGroup"><th colspan="5">'+divider+'</th></tr>':'')+sectionBand(i,open);
     if(!extended&&i===5)return band+styleRows(open,states,ds);
     const basicOnly=!extended&&!open;
     const wbExpanded=i===3&&open;
@@ -1121,8 +1196,10 @@ function home(){
     const view=(action,label,on)=>`<button type="button" data-a="${action}" aria-pressed="${on}" class="${on?'on':''}">${label}</button>`;
     const corner=memoryControls(states,filled,view);
     const examples=/* @lab */demo?'<div class="quickGuide">Exploring examples '+btn('workspace','Switch to my workspace','link')+'</div>':/* @end */'';
+    const video='<tr class="sheetGroup plannedVideo"><th colspan="5"><details><summary>Video settings <small>Planned</small></summary>'+
+      '<p>Movie mode · File format · Frame rate · Record setting · Slow & Quick</p><p>Video editing is planned for a future update.</p></details></th></tr>';
     return examples+warnings+'<div class="sheet"><table><thead><tr><th class="corner">'+corner+'</th>'+each(slots,memoryHead)+
-      '</tr></thead><tbody>'+rows+'</tbody></table></div>';
+      '</tr></thead><tbody>'+rows+video+'</tbody></table></div>';
   }
   /* @lab */
   return heading('Memory Manager',workingLine()+(w.scan?' · '+(live?'Simulated card · ':'Historical scan · ')+time(w.scan.date):''),
@@ -1144,7 +1221,7 @@ function home(){
 function slotTools(){
   const d=draft(),r=rev(d),s=state(d),p=packageOf(d);
   const fav=w.prefs.favorites[r.profile]||[];
-  dialog('M'+slot+' · '+esc(r.name),'<div class="tools">'+btn('saveDraft','Save profile')+btn('selectRev','Assign revision')+btn('copyGroups','Copy settings')+btn('advanced','Compare banks')+btn('clear','Unassign')+'</div>'+
+  dialog('M'+slot+' · '+esc(r.name),'<div class="tools">'+btn('saveDraft','Save setup')+btn('selectRev','Assign revision')+btn('copyGroups','Copy settings')+btn('advanced','Compare banks')+btn('clear','Unassign')+'</div>'+
     '<h3>'+esc(packageTitle(p))+'</h3><div class="tools">'+btn('fromSlot','Edit this package')+btn('restoreBanks','Reset to package')+btn('look:0','PP Off','',!!s.effect)+'</div>'+
     each([...C.banks].sort((a,b)=>Number(fav.includes(b))-Number(fav.includes(a))),b=>'<div class="look">'+btn('fav:'+b,icon('star',fav.includes(b)),'quiet '+(fav.includes(b)?'accent':''),false,'Favorite PP'+b)+
       btn('look:'+b,esc(ppTitle(b,p,s,true))+(s.pp===b?' · Active':''),'lookbtn',!!s.effect)+btn('rename:'+slot+':'+b,'Rename','link')+'</div>')+
@@ -1183,7 +1260,7 @@ function tabBar(p,errors,all){
   const list=all.filter(t=>!t.archived);
   const count=all.length-list.length;
   const tabs=each(list,({family,color,p:item,dirty})=>{
-    const on=family===p.family,name=esc(item.name.trim()||'Untitled package');
+    const on=family===p.family,name=esc(item.name.trim()||'Untitled set');
     const menu=on?`<div id="packageActions" class="profileActions" popover="auto" role="group" aria-label="${name} actions">
       <div>${name}</div>${btn('renamePackage','Edit name')+btn('copyPackage','Create a copy','',!!errors.length)+btn('archivePackage','Archive')}
     </div>`:'';
@@ -1196,27 +1273,27 @@ function tabBar(p,errors,all){
     </div>`;
   });
   const archived=count?btn('archivedPackages','Archived ('+count+')','quiet'):'';
-  if(!list.length)return panel('No open packages','<div class="tools">'+btn('newPackage','+ New package','primary')+archived+'</div>');
-  return '<div class="tabStrip"><div class="packageTabs" role="tablist" aria-label="Picture Profile packages">'+tabs+'</div>'+
-    btn('newPackage','+','addTab',false,'New package')+archived+'</div>'+
+  if(!list.length)return panel('No open sets','<div class="tools">'+btn('newPackage','+ New set','primary')+archived+'</div>');
+  return '<div class="tabStrip"><div class="packageTabs" role="tablist" aria-label="Picture Profile sets">'+tabs+'</div>'+
+    btn('newPackage','+','addTab',false,'New set')+archived+'</div>'+
     '<section class="lookPanel" id="lookPanel" role="tabpanel" aria-labelledby="tab-'+p.family+'">';
 }
 function renamePackage(){
   const p=bench();
-  dialog('Edit package name',label('Package name',input('renamePackageName',p.name,'autofocus')),'Apply',async()=>{
+  dialog('Edit set name',label('Set name',input('renamePackageName',p.name,'autofocus')),'Apply',async()=>{
     const name=value('renamePackageName').trim();
-    check(name,'Enter a package name.');
+    check(name,'Enter a set name.');
     if(name===p.name)return close();
     const taken=x=>x.family!==p.family&&x.name.trim().toLowerCase()===name.toLowerCase();
-    check(!A.packages(w).some(taken)&&!A.tabs(w,true).some(t=>taken(t.p)),'That package name is already in use. Check Archived for hidden packages.');
-    await editPackage('Rename package',draft=>draft.name=name);
+    check(!A.packages(w).some(taken)&&!A.tabs(w,true).some(t=>taken(t.p)),'That set name is already in use. Check Archived for hidden sets.');
+    await editPackage('Rename set',draft=>draft.name=name);
     $('#tab-'+p.family)?.focus({preventScroll:true});
   });
   $('#renamePackageName').select();
 }
 async function archivePackage(){
   const p=bench();
-  await change('Archive package',x=>A.setArchived(x,p.family,true));
+  await change('Archive set',x=>A.setArchived(x,p.family,true));
   toast((p.name.trim()||'Package')+' archived. Your drafts are safe. Undo available.');
 }
 function archiveList(title,entries){
@@ -1227,14 +1304,14 @@ function archiveList(title,entries){
   paintSwatches(modal);
 }
 function archivedPackages(){
-  archiveList('Archived packages',A.tabs(w,true).filter(t=>t.archived).map(({p,dirty,color,family})=>({
-    name:p.name.trim()||'Untitled package',color,action:'restorePackage:'+family,note:dirty?'Draft':''
+  archiveList('Archived sets',A.tabs(w,true).filter(t=>t.archived).map(({p,dirty,color,family})=>({
+    name:p.name.trim()||'Untitled set',color,action:'restorePackage:'+family,note:dirty?'Draft':''
   })));
 }
 async function restorePackage(family){
-  await change('Restore package',x=>A.setArchived(x,family,false));
+  await change('Restore set',x=>A.setArchived(x,family,false));
   $('#tab-'+family)?.focus({preventScroll:true});
-  toast('Package restored');
+  toast('Set restored');
 }
 async function openTab(family){
   const tabs=A.tabs(w),item=tabs.find(t=>t.family===family);
@@ -1243,15 +1320,15 @@ async function openTab(family){
   if(!next){
     next=factoryDraft();
     const used=A.packageNames(w);
-    next.name='New package';
-    for(let i=2;used.has(next.name.toLowerCase());i++)next.name='New package '+i;
+    next.name='New set';
+    for(let i=2;used.has(next.name.toLowerCase());i++)next.name='New set '+i;
   }
-  if(!item||bench().family!==family)await change(item?'Switch package':'New package',x=>A.activate(x,next));
+  if(!item||bench().family!==family)await change(item?'Switch set':'New set',x=>A.activate(x,next));
   $('#tab-'+next.family)?.focus({preventScroll:true});
 }
 function copyPackage(){
   const p=bench();
-  dialog('Create a copy',label('Package name',input('copyName',A.copyName(w,p),'autofocus'))+
+  dialog('Create a copy',label('Set name',input('copyName',A.copyName(w,p),'autofocus'))+
     '<p>Copy all ten looks, their names, the tab color and your current edits into a new tab.</p>','Save',async()=>{
       const name=value('copyName');
       let saved;
@@ -1264,7 +1341,7 @@ function copyPackage(){
 }
 function ppActions(p){
   const source=ppClip?.family===p.family?ppClip.from:null;
-  const copied=ppClip?'Copied from '+esc(ppClip.name.trim()||'Untitled package')+' · PP'+ppClip.from:'';
+  const copied=ppClip?'Copied from '+esc(ppClip.name.trim()||'Untitled set')+' · PP'+ppClip.from:'';
   return '<tr class="ppActions"><th scope="row">'+(ppClip?'<small class="clipSource" role="status" title="'+copied+'">'+copied+'</small>'+btn('clearPP','Clear copy','quiet'):'Parameters')+'</th>'+
     each(C.banks,b=>{
       const isSource=b===source;
@@ -1292,11 +1369,11 @@ function packages(){
     header[0]='<h1>Picture Profiles</h1>'+packageSaveButton(active.dirty,!!errors.length||!p.name.trim());
     return tabBar(p,errors,tabs)+warn(errors.join(' · '))+table(header,body+ppActions(p),'matrix packageGrid')+'</section>';
   }
-  return heading('Picture Profiles','Build ten named looks together. White balance and exposure stay with the shooting profile.',
+  return heading('Picture Profiles','Build ten named looks together. White balance and exposure stay with the shooting setup.',
     (packageOrigin?btn('returnPackage','Return to '+originLabel())+btn('localPackage','Apply only to '+originLabel(),'',!!errors.length):'')+
-    btn('newPackage','New package')+btn('duplicatePackage','Duplicate as copy')+btn('savePackage',exists?'Save new version':'Save package','primary',!!errors.length))+
+    btn('newPackage','New set')+btn('duplicatePackage','Duplicate as copy')+btn('savePackage',exists?'Save new version':'Save set','primary',!!errors.length))+
     '<div class="bar packbar"><div class="tools">'+label('Version ',select('packageVersion',choices,w.workbench&&!same(w.workbench,w.packages.find(x=>x.id===p.id))?'':exists?p.id:'factory'))+
-    label('Package name ',input('packName',p.name))+'</div><div class="tools">'+btn('comparePackage','Compare versions')+btn('copyBank','Copy parameters')+'</div></div>'+
+    label('Set name ',input('packName',p.name))+'</div><div class="tools">'+btn('comparePackage','Compare versions')+btn('copyBank','Copy parameters')+'</div></div>'+
     warn(errors.join(' · '))+'<div class="tools banknav">'+each(C.banks,b=>btn('jump:'+b,'PP'+b,'quiet'))+'<small>↶ resets one bank to its Sony values</small></div>'+
     table(header,body,'matrix packageGrid');
 }
@@ -1319,7 +1396,7 @@ function switchPackage(p,origin=null){
   const go=async()=>{packageOrigin=origin;page='packages';await change('Open package',x=>x.workbench=copy(p))};
   if(same(w.workbench,p))return go();
   if(w.workbench&&!w.packages.some(v=>same(v,w.workbench))){
-    draw();return dialog('Replace the editing draft?','The current package has unsaved edits. Saved versions and memory assignments stay unchanged.','Continue',go);
+    draw();return dialog('Replace the editing draft?','The current set has unsaved edits. Saved versions and memory assignments stay unchanged.','Continue',go);
   }
   return go();
 }
@@ -1332,7 +1409,7 @@ function applyPackage(ctx,id,local=null){
   const prior=studio?w.studio.bundle:packageOf(w.drafts[n]);
   dialog('Apply '+esc(packageTitle(p))+' to '+(studio?'profile':'M'+n)+'?',
     '<p>Replace all ten banks and their names. Keep '+esc(ppTitle(s.pp,p,after,true))+' selected. Exposure and white balance stay unchanged.</p>'+
-    warn(errors.join(' · '))+table(['Bank','Current name','Package name'],each(C.banks,b=>row(['PP'+b,esc(ppTitle(b,prior,s,true)),esc(ppTitle(b,p,after,true))])))+
+    warn(errors.join(' · '))+table(['Bank','Current name','Set name'],each(C.banks,b=>row(['PP'+b,esc(ppTitle(b,prior,s,true)),esc(ppTitle(b,p,after,true))])))+
     detail('Parameter changes',diff(s,after)),'Apply package',()=>{
       if(!studio)slot=n;
       return change('Apply package '+ctx,x=>{
@@ -1376,7 +1453,7 @@ function packageAction(a,n,more){
     case 'jump':$('#ppname'+n).scrollIntoView({block:'nearest',inline:'center'});return;
     case 'comparePackage':return comparePackage();
     case 'copyBank':return copyBank();
-    case 'newPackage':return extended?switchPackage({...factoryDraft(),name:'New package'}):openTab();
+    case 'newPackage':return extended?switchPackage({...factoryDraft(),name:'New set'}):openTab();
     case 'duplicatePackage':return switchPackage(P.build(p.name+' copy',p.names,p.values),packageOrigin);
     case 'fromSlot':return openSlotPackage(slot);
     case 'savePackage':{
@@ -1385,14 +1462,14 @@ function packageAction(a,n,more){
         return verifyStored(p,'packages').then(()=>toast('Already saved'));
       }
       if(!extended)check(!A.packages(w).some(x=>x.family!==p.family&&x.name.toLowerCase()===p.name.trim().toLowerCase())&&
-        !A.tabs(w,true).some(t=>t.archived&&t.p.name.trim().toLowerCase()===p.name.trim().toLowerCase()),'Choose a different package name. Check Archived for hidden packages.');
+        !A.tabs(w,true).some(t=>t.archived&&t.p.name.trim().toLowerCase()===p.name.trim().toLowerCase()),'Choose a different set name. Check Archived for hidden sets.');
       const commit=async()=>{
         await change(null,x=>{x.workbench=copy(P.save(x,p))});
         await verifyStored(w.workbench,'packages');
-        ppClip=null;await firstSave(bench().name);draw();toast('Package saved');
+        ppClip=null;await firstSave(bench().name);draw();toast('Set saved');
       };
       if(!extended&&A.packages(w).some(x=>x.family===p.family&&x.number>p.number))
-        return dialog('Update the saved package?','This draft comes from an earlier save. Existing memory columns will keep their current looks.','Save package',commit);
+        return dialog('Update the saved set?','This draft comes from an earlier save. Existing memory columns will keep their current looks.','Save set',commit);
       return commit();
     }
     case 'factory':return dialog('Reset PP'+n+'?', '<p>Restore all 25 parameters from the A7 III reset reference and keep its name.</p>'+diff({...C.defaults,...p.values},{...C.defaults,...p.values,...Object.fromEntries(C.bankKeys(n).map(k=>[k,C.defaults[k]]))}),
@@ -1496,7 +1573,7 @@ function library(){
   const list=filter==='Starters'?[...L.starters.map((_,i)=>({...L.starter(i),index:i})),...L.flash.map(name=>({name,flash:true}))]:
     w.revisions.filter(r=>filter==='Versions'||L.latest(w,r.profile)===r&&archived.includes(r.profile)===(filter==='Archived'))
       .sort((a,b)=>Number(w.prefs.stars.includes(b.profile))-Number(w.prefs.stars.includes(a.profile)));
-  return heading('Shooting Profiles','Save a complete shooting setup and its ten looks.',btn('new','+ New profile','primary')+(w.studio?btn('resume','Resume edit'):'')+btn('import','Import archive'))+
+  return heading('Shooting Profiles','Save a complete shooting setup and its ten looks.',btn('new','+ New setup','primary')+(w.studio?btn('resume','Resume edit'):'')+btn('import','Import archive'))+
     `<div class="bar"><div class="tabs">${each(modes,k=>btn('filter:'+k,k,filter===k?'on':''))}</div>${input('search',search,'type="search" placeholder="Search names, notes or tags" aria-label="Search profiles"')}</div>
     <div class="collection">${each(list,r=>{
       const saved=!!r.id,star=w.prefs.stars.includes(r.profile);
@@ -1506,7 +1583,7 @@ function library(){
       `<p>${esc(r.includePP===false?'Shooting only · Keep destination PP':short(r.settings,r.bundle))}</p><small>${saved?'v'+r.number+' · ':''}${esc(r.tags)} · ${fmt('wb',r.settings.wb)} WB</small><p>${esc(r.notes)}</p>
       <div class="tools">${saved?btn('edit:'+r.id,'Edit')+btn('assignRev:'+r.id,'Assign')+btn('view:'+r.id,'Details')+btn('duplicate:'+r.id,'Duplicate'):
       btn('starter:'+r.index,'View starter')+btn('take:'+r.index,'Copy to library')}</div>`}</section>`;
-    })}</div>${!list.length?'<p>No profiles here yet. Browse Starters or create a new profile.</p>':''}
+    })}</div>${!list.length?'<p>No profiles here yet. Browse Starters or create a new setup.</p>':''}
     ${filter==='Starters'?panel('Research references',research()+btn('lamp','Copy Lamplight study')):''}`;
 }
 function starterEvidence(i){
@@ -1529,9 +1606,9 @@ function research(){
 function studio(){
   const t=w.studio;
   if(!t)return library();
-  return heading('Profile editor',esc(short(t.settings,t.bundle)),btn('page:library','Back to library')+btn('saveStudio',t.target?'Save and assign to M'+t.target:t.profile?'Save revision':'Save profile','primary',!!C.conflicts(t.settings).length))+
+  return heading('Profile editor',esc(short(t.settings,t.bundle)),btn('page:library','Back to library')+btn('saveStudio',t.target?'Save and assign to M'+t.target:t.profile?'Save revision':'Save setup','primary',!!C.conflicts(t.settings).length))+
     panel('Profile details','<div class="fields">'+each(['name','tags','notes','source'],k=>label(k[0].toUpperCase()+k.slice(1),input('meta-'+k,t[k],'data-meta="'+k+'"')) )+'</div>')+
-    '<div class="bar packbar">'+label('PP package ',packageSelect('studio',t.bundle))+includeBox(t.includePP!==false)+'</div><section class="panel">'+editor(t.settings,null,'studio')+'</section>';
+    '<div class="bar packbar">'+label('PP set ',packageSelect('studio',t.bundle))+includeBox(t.includePP!==false)+'</div><section class="panel">'+editor(t.settings,null,'studio')+'</section>';
 }
 function sets(){
   return heading('Memory Sets','Load all or part of a set into local drafts.',btn('saveSet','Save current set','primary',!Object.keys(w.drafts).length))+
@@ -1571,7 +1648,7 @@ function grid(){
 const trial=()=>w.trials.find(t=>t.id===trialID)||w.trials[0];
 function trials(){
   const t=trial(),head=heading('Compare Variations','Keep a reference and edit up to three independent copies.',btn('newTrial','+ New comparison','primary',!w.revisions.length));
-  if(!t)return head+panel('Start with a saved revision','<p>Choose a profile and create a trial for each look. Only settings are compared.</p>'+btn('page:library','Browse profiles'));
+  if(!t)return head+panel('Start with a saved revision','<p>Choose a setup and create a trial for each look. Only settings are compared.</p>'+btn('page:library','Browse profiles'));
   if(!t.variants[trialColumn])trialColumn=0;
   const r=find(w,t.rid),v=t.variants[trialColumn],reference=P.base(r,{}),ks=C.keys.filter(k=>allFields||t.variants.some(a=>a.settings[k]!==reference[k]));
   const shooting=ks.some(k=>C.groups.slice(0,4).includes(C.fields[k].group)&&t.variants.some(a=>a.settings[k]!==r.settings[k]));
@@ -1688,8 +1765,8 @@ async function snapshotBeforeRemoval(session){
     });
 }
 function settings(){
-  return heading('Settings','Workspace preferences stay on this computer.')+(extended?panel('Default Picture Profile names',
-    '<p>Fallback labels for unpackaged profiles. Named packages and local copies retain their own labels.</p><div class="fields">'+each(C.banks,b=>label('PP'+b,input('name'+b,w.prefs.names[b-1],'data-name="'+b+'"')))+'</div>'):panel('Profile colors','<p>Select the circle beside a memory number or a package name in Picture Profiles. Package and shooting colors are independent. A saved profile keeps the same color everywhere you load it. Only the local workspace and its exports contain that color.</p>'))+
+  return heading('Settings','Workspace preferences stay on this computer.')+(extended?panel('Default Picture Setup names',
+    '<p>Fallback labels for unpackaged profiles. Named packages and local copies retain their own labels.</p><div class="fields">'+each(C.banks,b=>label('PP'+b,input('name'+b,w.prefs.names[b-1],'data-name="'+b+'"')))+'</div>'):panel('Setup colors','<p>Select the circle beside a memory number or a set name in Picture Profiles. PP set and shooting setup colors are independent. A saved setup keeps the same color everywhere you load it. Only the local workspace and its exports contain that color.</p>'))+
     panel('Backups and setup',btn('page:backups','Manage backups')+btn('resetTips','Show setup tips again'))+panel('Workspace',/* @lab */btn('workspace',demo?'Open personal workspace':'Open demo workspace')+/* @end */btn('export','Export workspace')+btn('import','Import archive')+
       '<p>Keep your backup on your computer, away from camera media. To move your library, export it here and restore it in the other browser.</p>');
 }
@@ -1699,13 +1776,13 @@ function registration(reason){
 function help(){
   if(!extended)return heading('Help','Profile Manager · Build '+buildID)+
     panel('Getting started','<p>Your work stays in this Chrome profile at this address. Clearing site data can remove it. To move to another computer, download a backup here and restore it there. Reconnect folders on the new computer.</p><div class="tools">'+btn('resetTips','Show setup tips again')+btn('page:backups','Set up backups')+btn('beginRead','Read from card')+btn('import','Restore a backup')+'</div>')+
-    panel('Create a profile','<p>Choose a saved shooting profile or click New profile in an empty column. For a named profile, open the three-line menu next to the color to start a new profile, rename, copy, archive or restore. Column actions stay at the top as you scroll. New profiles start in aperture priority with JPEG and the factory looks switched off. Click the color circle on a profile or package to choose one of 12 colors or 12 gradients. A check marks your selection. Dots mark colors already in use. Colors are saved locally and travel with your workspace export.</p>'+
+    panel('Create a setup','<p>Choose a saved shooting setup or click New setup in an empty column. For a named setup, open the three-line menu next to the color to start a new setup, rename, copy, archive or restore. Column actions stay at the top as you scroll. New setups start in aperture priority with JPEG and the factory looks switched off. Click the color circle on a setup or set to choose one of 12 colors or 12 gradients. A check marks your selection. Dots mark colors already in use. Colors are saved locally and travel with your workspace export.</p>'+
       '<p>Basic shows only settings you can change in each memory. Blank cells keep the columns aligned. Choose Advanced in a section to see stored values. A blue + marks a setting that only appears in Advanced. A + in one memory applies to that column. Choose Edit inactive settings to adjust stored alternatives. All basic and All advanced switch all sections together.</p>'+
-      '<p>The app keeps your working changes locally as you edit. Save updates the local library. Rename changes the name across all versions and slots without saving edits. Create a copy saves a named profile and its current edits under a new name in the same column. Archive hides a saved shooting profile from new assignments. Existing columns keep their settings. Choose Archived in Memory Manager to restore it. Saving checks the Sony file structure in memory and verifies the saved record against local storage. The final slot is checked again at write time. These checks do not test camera recall. Other columns keep their own settings until you select the saved profile again. Undo can recover a replaced draft.</p>')+
-    panel('Memory packages','<p>Save in the top left keeps the assigned columns together. New package starts four fresh profiles. The menu beside Memory Manager lets you rename, copy, archive or restore packages. Choosing a package only changes your local drafts.</p>'+
+      '<p>The app keeps your working changes locally as you edit. Save updates the local library. Rename changes the name across all versions and slots without saving edits. Create a copy saves a named setup and its current edits under a new name in the same column. Archive hides a saved shooting setup from new assignments. Existing columns keep their settings. Choose Archived in Memory Manager to restore it. Saving checks the Sony file structure in memory and verifies the saved record against local storage. The final slot is checked again at write time. These checks do not test camera recall. Other columns keep their own settings until you select the saved setup again. Undo can recover a replaced draft.</p>')+
+    panel('Memory sets','<p>Save in the top left keeps the assigned columns together. New set starts four fresh setups. The menu beside Memory Manager lets you rename, copy, archive or restore sets. Choosing a set only changes your local drafts.</p>'+
       '<p>Read all checks all four memories before loading them. Basic and Advanced apply to every section.</p>'+
-      /* @directory */'<p>Write all needs four assigned profiles. Check the card name and changed slots before confirming. Matching slots stay untouched.</p>'+/* @endDirectory */'')+
-    panel('Choose a look','<p>Each Picture Profiles tab has its own color and ten looks. Use + for factory values or Create a copy for an independent tab. Copy parameters under a PP, then paste into one or more columns on any tab. A check mark confirms each paste. Copy another look at any time or choose Clear copy. Archive hides a tab from the editor and new assignments. Open Archived to restore it, including draft edits. Drafts stay with each tab. Choose Save, then pick it in Memory Manager and choose an active look, or Off. Package changes preserve the active number, exposure and white balance. Existing profiles keep their saved looks until you select a package again.</p>')+
+      /* @directory */'<p>Write all needs four assigned setups. Check the card name and changed slots before confirming. Matching slots stay untouched.</p>'+/* @endDirectory */'')+
+    panel('Choose a look','<p>Choose the look below the setup name. Creative Style recipes include white balance and dynamic range settings. In Picture Profile, choose a set and then a numbered look. Only the selected slot changes. Video settings are planned for a future update.</p><p>Each Picture Profiles tab has its own color and ten looks. Use + for factory values or Create a copy for an independent tab. Copy parameters under a PP, then paste into one or more columns on any tab. A check mark confirms each paste. Copy another look at any time or choose Clear copy. Archive hides a tab from the editor and new assignments. Open Archived to restore it, including draft edits. Drafts stay with each tab. Choose Save, then pick it in Memory Manager and choose an active look, or Off. Changing a PP set in the table preserves the active number, exposure and white balance. Existing setups keep their saved looks until you select a set again.</p>')+
     /* @native */(destination.onePicker?panel('Connect SD card','<p>Open My cards and choose + Connect SD card. Once connected, hover over the card name for its folder path. Click the name to switch cards. Backups → Advanced card manager has offline profiles, names, colors and backup history.</p><p>Choose the top level of your card for registration'+
       /* @integrated */' and to set up missing memories on a camera-formatted card'+/* @endIntegrated */
       '. Connecting asks for view access. If Chrome already allows edits, the header shows Editing allowed. When you change the card, Chrome may ask for edit access to your entire selection. Select 7M3N to limit access to existing memories. Disconnecting doesn’t revoke Chrome permissions. For first-time backup setup, choose the whole card, then a folder on your Mac. Leave the card inserted. Read loads just that slot. If reading would replace unsaved edits, you can save them first, discard them or cancel. Write replaces only that column’s slot, including the active Picture Profile. You can skip future write prompts by checking Don’t show this message again. To bring them back, go to Settings and select Show setup tips again. Remember this card adds an ID file after confirmation. Verify recall after safe ejection.</p>'):/* @endNative */panel('Select a source','<p>Choose Select card. Open PRIVATE for narrower access, or select the card itself, SONY, SETTING or 7M3N. Chrome can read the whole folder you select. The manager follows only the remaining memory path and opens CAMPRO01–04.DAT. It never searches photo folders. Use Read in a column to load it into this local workspace. The folder stays connected across pages until you disconnect or reload. Review compares a draft with its original and lists manual steps. Backups can capture all four originals without editing the card. /* @native */For writing, select PRIVATE, then choose Verify Mac folder under Backups. Reconnect PRIVATE and select the named files when asked. Check the results in camera after safe ejection./* @elseNative */Physical writes are disabled./* @endNative */</p>')/* @native */)/* @endNative */+
@@ -1717,7 +1794,7 @@ function help(){
 /* @lab */
   return heading('Help','The simulated reader only changes training data in this browser.')+
     panel('Your first set · Build '+buildID,'<p>Demo has examples. Local starts empty. Each saves separately on this computer. In Local, choose Start from scenario under M1, select Indoor Family, JPEG and a look. Save and assign to M1. Use A/S pair for M2, then save both as a set. Omitted slots stay untouched on load.</p>'+btn('workspace',demo?'Build my first set':'Explore examples')+btn('page:home','Memory Manager')+btn('export','Export workspace'))+
-    panel('Quick start','<ol><li>Edit M1–M4 in the same row. Expand one section or choose Advanced for all controls. Orange values are local edits.</li><li>In Picture Profiles, name the ten banks and save a package. Pick that package and the active look separately in any column. Use the slot menu to save a modified copy.</li><li>Save or assign a shooting profile with its looks included by default. Uncheck the package option to keep the destination looks on assignment.</li><li>Save a set or make a new library version. Assignments stay pinned until you update them.</li><li>Connect demo, scan the imitation files and compare the differences. Review a simulated installation and its manual steps.</li><li>Use Backups to rehearse recovery. Export a workspace to keep a portable copy.</li></ol>')+
+    panel('Quick start','<ol><li>Edit M1–M4 in the same row. Expand one section or choose Advanced for all controls. Orange values are local edits.</li><li>In Picture Profiles, name the ten banks and save a package. Pick that package and the active look separately in any column. Use the slot menu to save a modified copy.</li><li>Save or assign a shooting setup with its looks included by default. Uncheck the package option to keep the destination looks on assignment.</li><li>Save a set or make a new library version. Assignments stay pinned until you update them.</li><li>Connect demo, scan the imitation files and compare the differences. Review a simulated installation and its manual steps.</li><li>Use Backups to rehearse recovery. Export a workspace to keep a portable copy.</li></ol>')+
     panel('Future camera checks','<p>Physical access is disabled. Future qualification is restricted to desktop Chrome on macOS using a card reader. Never select a camera, USB cable, media folder or photo. Only PRIVATE would be selected for reading.</p>'+registration('Missing file')+
       '<p>Before recall, note the RAW format, compression and white balance. With the mode dial on 1 or 2 select the intended M slot. Inspect shooting mode, exposure, file format, WB, PP and any omitted values. Check shutter manually and confirm lens compatibility. Switch memories, restart and check again. Return to P/A/S/M and confirm the RAW setup.</p>')+
     panel('Offline use','<p>Start the local preview server for first use, updates or cache loss. Open from the same loopback address in Chrome. Wait for Offline ready. If Chrome offers Install, a standalone window can use the same workspace. Clearing site data removes profiles and local backups. Export a workspace before changing browser or address.</p>')+panel('Starting points',research());/* @end */
@@ -1765,7 +1842,7 @@ function assign(rid,ns=[slot]){
       const overrides=Object.keys(old?.over||{}).filter(k=>old.over[k]!==r.settings[k]&&(!P.isPP(k)||include&&picks.bundle!=='new'));
       return '<h3>M'+n+' · '+esc(describe(old))+' → '+esc(describe(a.result))+'</h3><p>'+esc(packageTitle(packageOf(a.result)))+' · '+esc(ppTitle(state(a.result).pp,packageOf(a.result),state(a.result),true))+'</p>'+
         (update&&include&&old.bundle?label('Local package ',select('pick'+n+'bundle',[['keep','Keep slot package'],['new','Load saved package']],picks.bundle||'keep','data-pick="'+n+':bundle"')):'')+
-        (overrides.length?table(['Override','Assigned','Slot','New profile','Keep'],each(overrides,k=>{
+        (overrides.length?table(['Override','Assigned','Slot','New setup','Keep'],each(overrides,k=>{
           const conflict=update&&base.settings[k]!==r.settings[k];
           const inactive=C.locked(k,{...state(a.result),[k]:old.over[k]});
           const unavailable=!!inactive&&!C.locked(k,state(old))&&k!=='effect'&&!C.fields[k].bank;
@@ -1848,13 +1925,13 @@ function setSummary(d){
 // The compact editor shares named sets, version history and Undo with the full worksheet.
 function renameMemories(){
   const active=W.current(w);
-  dialog('Rename memory package',label('Package name',input('memoryName',active.name,'autofocus')),'Rename',async()=>{
+  dialog('Rename memory set',label('Set name',input('memoryName',active.name,'autofocus')),'Rename',async()=>{
     const name=value('memoryName').trim();
-    check(name,'Enter a package name.');
+    check(name,'Enter a set name.');
     if(name===active.name)return close();
     check(!w.sets.some(t=>t.id!==active.id&&t.name.toLowerCase()===name.toLowerCase()),
-      'That name is taken. Check archived packages too.');
-    await change('Rename memory package',x=>{
+      'That name is taken. Check archived sets too.');
+    await change('Rename memory set',x=>{
       const i=x.sets.findIndex(t=>t.id===active.id);
       x.sets[i]={...x.sets[i],name};
     });
@@ -1864,8 +1941,8 @@ function renameMemories(){
 }
 async function archiveMemories(id,hide){
   const set=w.sets.find(t=>t.id===id);
-  check(set&&!w.cardOperation&&!w.recovery,'Choose an available memory package.');
-  await change(hide?'Archive memory package':'Restore memory package',x=>{
+  check(set&&!w.cardOperation&&!w.recovery,'Choose an available memory set.');
+  await change(hide?'Archive memory set':'Restore memory set',x=>{
     const i=x.sets.findIndex(t=>t.id===id);
     const next={...x.sets[i]};
     if(hide)next.archived=true;
@@ -1873,10 +1950,10 @@ async function archiveMemories(id,hide){
     x.sets[i]=next;
     if(hide&&x.working?.id===id)x.working=null;
   });
-  toast(set.name+(hide?' archived. M1–M4 stay as they are.':' restored to the package list.'));
+  toast(set.name+(hide?' archived. M1–M4 stay as they are.':' restored to the set list.'));
 }
 function archivedMemories(){
-  archiveList('Archived memory packages',w.sets.filter(t=>t.archived).sort((a,b)=>a.name.localeCompare(b.name)).map(t=>({
+  archiveList('Archived memory sets',w.sets.filter(t=>t.archived).sort((a,b)=>a.name.localeCompare(b.name)).map(t=>({
     name:t.name,action:'restoreMemories:'+t.id,note:Object.keys(t.drafts).map(n=>'M'+n).join(', '),
     color:A.color(w,Object.values(t.drafts)[0],Number(Object.keys(t.drafts)[0]))
   })));
@@ -1887,7 +1964,7 @@ function saveMemories(action='save'){
   const ns=slots.filter(n=>fresh||w.drafts[n]);
   check(ns.length&&!w.cardOperation&&!w.recovery,'Assign a memory first.');
   const save=async name=>{
-    await change(fresh?'New memory package':current?'Update memory package':'Save memory package',x=>{
+    await change(fresh?'New memory set':current?'Update memory set':'Save memory set',x=>{
       if(fresh){
         x.drafts=Object.fromEntries(slots.map(n=>[n,A.fresh()]));
         x.transfers={};
@@ -1904,11 +1981,11 @@ function saveMemories(action='save'){
   const lost=fresh?unsavedSlots(slots):[];
   const copying=action==='copy';
   const suggested=copying?W.uniqueName(w.sets,W.current(w).name):'';
-  dialog(fresh?'New memory package':copying?'Create a copy':'Save memory package',label('Package name',input('memoryName',suggested,'autofocus placeholder="Family weekend"'))+
-    (fresh?'<p>Start M1–M4 with four fresh profiles. Your saved packages and card stay unchanged.</p>':
+  dialog(fresh?'New memory set':copying?'Create a copy':'Save memory set',label('Set name',input('memoryName',suggested,'autofocus placeholder="Family weekend"'))+
+    (fresh?'<p>Start M1–M4 with four fresh setups. Your saved sets and card stay unchanged.</p>':
       '<p>Save '+ns.map(n=>'M'+n).join(', ')+' together in your library. Your card stays unchanged.</p>')+
     (lost.length?warn('This replaces unsaved edits in '+lost.map(n=>'M'+n).join(', ')+'. Cancel to save them first.'):''),
-    fresh?'Create package':'Save package',()=>save(value('memoryName').trim()));
+    fresh?'Create set':'Save set',()=>save(value('memoryName').trim()));
 }
 function unsavedSlots(ns,edited=n=>A.modified(w,w.drafts[n])){
   const dirty=W.dirty(w),active=W.current(w);
@@ -1918,16 +1995,16 @@ function protectDrafts(ns,title,action,go,edited){
   const lost=unsavedSlots(ns,edited);
   if(!lost.length)return go();
   dialog(title,'<p>This will replace unsaved edits in '+lost.map(n=>'M'+n).join(', ')+
-    '. Cancel to save them first. Saved profiles and packages stay in your library.</p>',action,go);
+    '. Cancel to save them first. Saved setups and sets stay in your library.</p>',action,go);
 }
 function chooseMemories(id,onOpen){
   draw(); // Keep the active selection if the user cancels.
   if(id==='new')return saveMemories('new');
   const next=w.sets.find(t=>t.id===id);
-  check(next&&!next.archived&&!w.recovery&&!w.cardOperation,'Choose an available memory package.');
+  check(next&&!next.archived&&!w.recovery&&!w.cardOperation,'Choose an available memory set.');
   const changed=slots.filter(n=>next.drafts[n]&&!same(next.drafts[n],w.drafts[n]));
-  return protectDrafts(changed,'Load '+esc(next.name)+'?','Load package',async()=>{
-    await change('Load memory package',x=>{
+  return protectDrafts(changed,'Load '+esc(next.name)+'?','Load set',async()=>{
+    await change('Load memory set',x=>{
       Object.assign(x.drafts,copy(next.drafts));
       W.track(x,next);
     });
@@ -2456,7 +2533,7 @@ function replaceColumn(n,title,getDraft){
   };
   if(A.modified(w,w.drafts[n])&&!same(W.current(w)?.drafts[n],w.drafts[n])){
     draw();
-    return dialog('Replace the M'+n+' draft?','This column has unsaved profile changes. Other columns and saved profiles stay unchanged.',title,go);
+    return dialog('Replace the M'+n+' draft?','This column has unsaved setup changes. Other columns and saved setups stay unchanged.',title,go);
   }
   return go();
 }
@@ -2469,12 +2546,12 @@ async function verifyStored(record,collection){
 function profileFields(n,placeholder,compact=false){
   const current=Palette.describe(A.color(w,w.drafts[n],n)),used=usedColors(n);
   const choices=Palette.choices.some(c=>c.id===current.id)?Palette.choices:[...Palette.choices,current];
-  const colors='<fieldset class="saveColors"><legend>Profile color</legend><div>'+each(choices,({id,name})=>{
+  const colors='<fieldset class="saveColors"><legend>Setup color</legend><div>'+each(choices,({id,name})=>{
       const hint=esc(name+(used.has(id)?' · In use':''));
       return `<input type="radio" name="profileColor" data-swatch="${id}" value="${id}" title="${hint}" aria-label="${hint}" ${id===current.id?'checked':''}>`;
     })+'</div></fieldset>';
-  return label('Profile name',input('columnName','','placeholder="'+placeholder+'" autofocus'))+
-    (compact?detail('Change profile color',colors):colors);
+  return label('Setup name',input('columnName','','placeholder="'+placeholder+'" autofocus'))+
+    (compact?detail('Change setup color',colors):colors);
 }
 async function saveColumn(n,name,asCopy=false){
   let saved;
@@ -2490,20 +2567,20 @@ async function saveColumn(n,name,asCopy=false){
 function renameShootingProfile(n){
   const {profile}=rev(w.drafts[n]);
   const assigned=slots.filter(i=>rev(w.drafts[i])?.profile===profile).map(i=>'M'+i).join(', ');
-  dialog('Rename shooting profile',label('Profile name',input('renameProfileName',L.latest(w,profile).name,'autofocus'))+
+  dialog('Rename shooting setup',label('Setup name',input('renameProfileName',L.latest(w,profile).name,'autofocus'))+
     '<p>This name applies to all saved versions and to '+assigned+'. Settings and unsaved edits stay as they are.</p>',
     'Rename',async()=>{
       const name=value('renameProfileName').trim();
       await change(null,x=>L.renameProfile(x,profile,name));
       await verifyStored(L.latest(w,profile),'revisions');
       $('#assign'+n)?.focus({preventScroll:true});
-      toast('Profile name saved · '+name);
+      toast('Setup name saved · '+name);
     });
   $('#renameProfileName').select();
 }
 function copyShootingProfile(n){
-  dialog('Create a copy',label('Profile name',input('copyName',A.profileCopyName(w,n),'autofocus'))+
-    '<p>Save the settings currently in M'+n+', including edits, color, Picture Profile package and active look. Only M'+n+' will switch to the new profile. The original stays unchanged.</p>',
+  dialog('Create a copy',label('Setup name',input('copyName',A.profileCopyName(w,n),'autofocus'))+
+    '<p>Save the settings currently in M'+n+', including edits, color, Picture Profile set and active look. Only M'+n+' will switch to the new setup. The original stays unchanged.</p>',
     'Save',async()=>{
       const saved=await saveColumn(n,value('copyName'),true);
       $('#assign'+n)?.focus({preventScroll:true});
@@ -2519,10 +2596,10 @@ function storeColumn(n){
     toast('Saved '+rev(w.drafts[n]).name+' · M'+n+(w.prefs.archived.includes(r.profile)?' · Still archived':''));
   };
   if(d.local){
-    dialog('Save M'+n+' profile',profileFields(n,'e.g. Indoor family'),'Save profile',()=>commit(value('columnName')));
+    dialog('Save M'+n+' setup',profileFields(n,'e.g. Indoor family'),'Save setup',()=>commit(value('columnName')));
     return paintSwatches(modal);
   }
-  if(L.latest(w,r.profile)!==r)return dialog('Update '+esc(r.name)+'?','Another column or session saved newer settings. Use this column as the latest save? Other assignments stay unchanged.','Save profile',()=>commit());
+  if(L.latest(w,r.profile)!==r)return dialog('Update '+esc(r.name)+'?','Another column or session saved newer settings. Use this column as the latest save? Other assignments stay unchanged.','Save setup',()=>commit());
   return commit();
 }
 async function readMemories(){
@@ -2631,6 +2708,10 @@ async function writeColumn(n){
 /* @end */
 async function handleClick(action){
   const [a,arg,more]=action.split(':'),n=+arg,d=draft(),r=rev(d),item=find(w,arg);
+  if(!extended&&!unsaved&&!modal.open&&page==='home'){
+    if(a==='browseLooks'){catalog.browseLooks();return handleClick('page:catalog')}
+    if(['look','lookTab','customLook','lookOff','chooseBank'].includes(a))return pickLook(a,n,more);
+  }
   if(a==='close'){close();if(page==='backups')draw();return}
   if(a==='confirm')return accept?.();
   if(a==='retry')return persist();
@@ -2664,7 +2745,7 @@ async function handleClick(action){
           if(session){session.paired=false;delete session.reader.pairId}/* @endDirectory */
           close();draw();
         });
-    /* @directory *//* @integrated */case 'look':return setupTools().looks(n,more);/* @endIntegrated */case 'mountCard':return pickSource();case 'sd':return cardTools().handle(arg,more);/* @endDirectory */case 'pickSource':return pickSource();
+    /* @directory */case 'mountCard':return pickSource();case 'sd':return cardTools().handle(arg,more);/* @endDirectory */case 'pickSource':return pickSource();
     case 'dropSource':source=null;live=false;break;
     case 'packageTab':return openTab(arg);
     case 'packageTint':await openTab(arg);return openPalette('package');
@@ -2710,8 +2791,8 @@ async function handleClick(action){
       /* @directory */(!source?'<p>Choose the whole card to register it later, or 7M3N to read just the memory folder. Reading only needs view access.</p>':'')+/* @endDirectory */
       '<div class="tools">'+
       each(slots,i=>btn('readColumn:'+i,'Read M'+i))+'</div>');
-    case 'beginProfile':return replaceColumn(slots.find(i=>!w.drafts[i])||slot,'New profile',A.fresh);
-    case 'newColumn':return replaceColumn(n,'New profile',A.fresh);
+    case 'beginProfile':return replaceColumn(slots.find(i=>!w.drafts[i])||slot,'New setup',A.fresh);
+    case 'newColumn':return replaceColumn(n,'New setup',A.fresh);
     case 'renameMemories':return renameMemories();
     case 'copyMemories':return saveMemories('copy');
     case 'archiveMemories':return archiveMemories(W.current(w).id,true);
@@ -2827,7 +2908,7 @@ async function handleClick(action){
     case 'allFields':allFields=!allFields;break;
     case 'stageTrials':return stageTrials();
     case 'prefer':{
-      const v=trial().variants[trialColumn];return dialog('Save preferred variation',label('Profile name',input('preferred',v.name)),'Save copy',()=>{
+      const v=trial().variants[trialColumn];return dialog('Save preferred variation',label('Setup name',input('preferred',v.name)),'Save copy',()=>{
         const name=value('preferred');return change(null,x=>L.save(x,{name,bundle:find(w,trial().rid).bundle,source:'Variation · '+trial().name},v.settings));
       });
     }
@@ -2867,7 +2948,7 @@ async function handleClick(action){
       const bundle=JSON.parse(await file.text());
       if(a==='importFor'){
         const data=await S.openArchive(bundle);
-        check(bundle.payload.kind==='profile'&&data.revisions.length===1,'Choose a single shooting profile export.');
+        check(bundle.payload.kind==='profile'&&data.revisions.length===1,'Choose a single shooting setup export.');
         slot=n;return begin(data.revisions[0],false,n);
       }
       await previewImport(bundle);
@@ -2937,24 +3018,25 @@ app.addEventListener('change',e=>{
       if(on)editInactive.add(+v);else editInactive.delete(+v);
       draw();return;
     }
+    if(data.lookSet)return showLooks(+data.lookSet,'pp',v);
     if(id==='memorySet')return chooseMemories(v);
     if(data.creative)return chooseStyle(+data.creative,v);
     if(name==='highlight'){mark=on;draw();return}
     if(name==='onlyDiff'){differences=on;draw();return}
-    if(name==='includePP')return change('Include PP package',x=>x.studio.includePP=on);
-    if(!extended&&data.assign)return replaceColumn(+data.assign,'Load profile',()=>{
+    if(name==='includePP')return change('Include PP set',x=>x.studio.includePP=on);
+    if(!extended&&data.assign)return replaceColumn(+data.assign,'Load setup',()=>{
       const r=find(w,v),n=+data.assign;
       return r.includePP===false?L.assignment(w,w.drafts[n],r,{},false).result:L.pin(r);
     });
     if(!extended&&data.package){
       const p=v==='factory'?P.factory():w.packages.find(x=>x.id===v);
-      if(p)return change('Choose package M'+data.package,x=>A.selectPackage(x,+data.package,p));
+      if(p)return change('Choose PP set M'+data.package,x=>A.selectPackage(x,+data.package,p));
       return;
     }
     if(data.assign){slot=+data.assign;draw();return v==='choose'?chooseRev(undefined,true):assign(v)}
     if(data.package)return applyPackage(data.package,v);
     if(id==='packageVersion')return v&&switchPackage(v==='factory'?factoryDraft():w.packages.find(x=>x.id===v),packageOrigin);
-    if(id==='packName')return editPackage('Rename package',p=>p.name=v);
+    if(id==='packName')return editPackage('Rename set',p=>p.name=v);
     if(data.bankName)return editPackage('Name PP'+data.bankName,p=>p.names[+data.bankName-1]=v);
     if(data.ctx==='package')return editPackage('Edit '+data.field,p=>{
       check(C.valid(data.field,+v)&&!C.locked(data.field,{...C.defaults,...p.values}),'Parameter unavailable');
@@ -2980,7 +3062,8 @@ function placeProfileMenu(menu){
   const trigger=menu.previousElementSibling.getBoundingClientRect();
   if(menu.id!=='cardChoices'){
     const width=parseFloat(getComputedStyle(menu).width)||198;
-    menu.style.right=Math.max(8,Math.min(innerWidth-trigger.right,innerWidth-width-8))+'px';
+    const right=trigger.right+(menu.classList.contains('lookMenu')?(width-trigger.width)/2:0);
+    menu.style.right=Math.max(8,Math.min(innerWidth-right,innerWidth-width-8))+'px';
   }
   menu.style.setProperty('--menu-top',trigger.bottom+6+'px');
 }
@@ -2990,19 +3073,26 @@ app.addEventListener('beforetoggle',e=>{
   /* @directory */if(e.target.id==='cardChoices')e.target.textContent='Checking cards…';/* @endDirectory */
 },true);
 function followProfileMenu(){
-  const menu=$('.profileActions:popover-open');
+  const menu=$('.profileActions:popover-open,.lookMenu:popover-open');
   if(menu)placeProfileMenu(menu);
 }
 window.addEventListener('resize',followProfileMenu);
 document.addEventListener('scroll',followProfileMenu,true);
 app.addEventListener('toggle',e=>{
+  if(e.target.matches('.lookMenu')){
+    e.target.previousElementSibling?.setAttribute('aria-expanded',String(e.newState==='open'));return;
+  }
+  if(e.newState==='open'&&e.target.matches('.plannedVideo details')){
+    e.target.scrollIntoView({block:'nearest'});return;
+  }
   if(e.newState!=='open'||!e.target.matches('.profileActions:popover-open'))return;
   /* @directory */if(e.target.id==='cardChoices')return enqueue(()=>cardTools().quick(e.target));/* @endDirectory */
   e.target.querySelector('button:enabled')?.focus({preventScroll:true});
 },true);
 document.addEventListener('keydown',e=>{
   if(page==='catalog'&&e.key==='Escape'&&!modal.open&&!$('.profileActions:popover-open')&&$('.libPane'))return catalog.handle('close');
-  const actions=e.target.closest('.profileActions');
+  const actions=e.target.closest('.profileActions,.lookMenu');
+  if(actions&&e.target.matches('select'))return;
   if(actions&&['ArrowDown','ArrowUp','Home','End'].includes(e.key)){
     e.preventDefault();
     const items=[...actions.querySelectorAll('button:enabled')],i=items.indexOf(e.target);

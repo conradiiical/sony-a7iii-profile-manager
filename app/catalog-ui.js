@@ -1,11 +1,11 @@
 'use strict';
 const K=require('./catalog'),C=require('./settings'),L=require('./library');
-const symbols={set:'stack',profile:'camera',card:'sd',pp:'sliders',style:'grid',starter:'star',work:'file',slot:'file',bank:'sliders',legacy:'disk'};
-const groups=Object.keys(K.titles);
+const symbols={set:'stack',profile:'camera',card:'sd',pp:'sliders',looks:'sliders',factory:'sliders',style:'grid',starter:'star',work:'file',slot:'file',bank:'sliders',legacy:'disk'};
+
 const filters={all:'All items',favorites:'Favorites',recent:'Recent',drafts:'Drafts',archived:'Archived'};
 function create({esc:e,icon,btn,select,fmt,detail,draw,workspace,looks,connected,action}){
   let source,index,selected='',trail=[],offset=0,limit=60;
-  const ui={q:'',tab:'all',type:'',sortBy:'favorites',view:'list',include:false,recent:[]};
+  const ui={category:'',q:'',tab:'all',type:'',sortBy:'favorites',view:'list',include:false,recent:[]};
   const expanded=new Set(['set']),key='library-view-1-'+location.port;
   try{
     const data=JSON.parse(localStorage.getItem(key));
@@ -37,8 +37,8 @@ function create({esc:e,icon,btn,select,fmt,detail,draw,workspace,looks,connected
     if(x.type==='profile'||x.type==='set'||x.type==='pp'||x.recipe||x.id==='factory')actions.push(['copy','Create a copy']);
     if(!x.older&&(x.type==='profile'||x.type==='pp'))actions.push(['color','Change color']);
     if(x.type==='profile')actions.push(['export','Export profile']);
-    if(x.s&&x.s.pp===0&&x.s.effect===0&&['slot','profile'].includes(x.type))actions.push(['capture','Save as Creative Style look']);
-    if(x.type==='slot'&&x.d)actions.push(['saveProfile','Save as shooting profile']);
+    if(x.s&&x.s.pp===0&&x.s.effect===0&&['slot','profile'].includes(x.type))actions.push(['capture','Save as Creative Style recipe']);
+    if(x.type==='slot'&&x.d)actions.push(['saveProfile','Save as shooting setup']);
     if(!x.archived&&!x.older&&['profile','set','pp','style'].includes(x.type)&&!x.builtin)actions.push(['archive','Archive']);
     if(!actions.length)return '';
     return '<button class="quiet" popovertarget="libMenu" aria-label="Item actions">'+icon('menu')+'</button>'+
@@ -49,19 +49,28 @@ function create({esc:e,icon,btn,select,fmt,detail,draw,workspace,looks,connected
     const parent=find(x.parent),s=x.s,pp=find(x.ppRef),bank=x.type==='bank';
     const open=x.archived?'':x.type==='set'&&!x.older?'Open in Memory Manager':x.type==='profile'||x.type==='slot'&&x.d?'Assign to a slot':
       x.type==='card'?'Manage cards':x.recipe?'Apply to a slot':x.type==='legacy'?'Export workspace':
-      x.index!=null?'Create shooting profile':(bank||x.p)&&!s?(x.older||x.id==='factory'||parent?.type==='starter'||parent?.s?'Copy to Picture Profiles':'Open in Picture Profiles'):'';
+      x.index!=null?'Create shooting setup':(bank||x.p)&&!s?(x.older||x.id==='factory'||parent?.id==='factory'||parent?.s?'Copy to Picture Profiles':'Open in Picture Profiles'):'';
     let html='<div class="libHead">'+(trail.length?button('back','‹ Back','quiet'):'<small>'+e(K.titles[x.type])+'</small>')+
       '<div>'+star(x)+menu(x)+button('close','×','quiet','Close details')+'</div></div>'+
       (parent?button('inspect:'+parent.id,e(parent.name)+' ›','link'):'')+
       '<h2 id="libTitle" tabindex="-1">'+dot(x)+e(title(x))+'</h2><small>'+e([x.sub,context(x)].filter(Boolean).join(' · '))+'</small>';
     if(x.type==='starter'&&x.index!=null)html+='<p>'+e(L.starter(x.index).notes)+'</p>';
-    if(x.changes)html+=fact('In Memory Manager',x.changes.length?'Edited '+x.changes.map(n=>'M'+n).join(', '):'Matches saved package');
+    if(x.changes)html+=fact('In Memory Manager',x.changes.length?'Edited '+x.changes.map(n=>'M'+n).join(', '):'Matches saved set');
     if(x.work&&find(x.work))html+=link(find(x.work),'Local working copy');
-    if(x.working&&find(x.working))html+=link(find(x.working),'Saved package');
+    if(x.working&&find(x.working))html+=link(find(x.working),'Saved set');
     if(x.type==='slot'&&x.s&&x.d&&!x.r)html+=fact('Assignment','Local draft');
-    if(x.r?.date)html+=fact('Profile saved',new Date(x.r.date).toLocaleDateString());
-    if(x.p?.number&&!s&&!x.draft)html+=fact('Package version',x.p.number);
+    if(x.r?.date)html+=fact('Setup saved',new Date(x.r.date).toLocaleDateString());
+    if(x.p?.number&&!s&&!x.draft)html+=fact('Set version',x.p.number);
     if(x.latest>x.r?.number)html+='<p>Using v'+x.r.number+' · v'+x.latest+' available</p>';
+    if(x.look){
+      if(parent?.type==='set')html+=fact('Memory set',e(parent.name));
+      if(x.type==='slot')html+=fact('Shooting setup',e(x.r?.name||x.name));
+      html+=fact('Look type',x.look.kind)+(x.look.set?fact('PP set',e(x.look.set)):'')+fact('Active look',e(x.look.name));
+      if(x.look.recipe){
+        const match=index.roots.find(y=>y.recipe===x.look.recipe);
+        if(match)html+=link(match,'Matching recipe');
+      }
+    }
     if(open)html+=button('open:'+x.id,open,'libOpen');
     if(x.type==='card'){
       html+=fact('Connection',connected(x.card.id)?'Connected':'Offline')+fact('Last seen',new Date(x.card.seen).toLocaleString())+
@@ -73,7 +82,7 @@ function create({esc:e,icon,btn,select,fmt,detail,draw,workspace,looks,connected
       html+='<section>'+settings(s,['mode',s.mode===3?'shutter':'aperture','iso','focus','wb'])+'</section>';
       if(x.baseline){
         const b=find(x.baseline);
-        html+=link(b,'Saved position')+detail('Changes from package',C.keys.filter(k=>b.s[k]!==s[k]).map(k=>fact(C.fields[k].label,fmt(k,b.s[k])+' → '+fmt(k,s[k]))).join('')||'Settings match');
+        html+=link(b,'Saved position')+detail('Changes from set',C.keys.filter(k=>b.s[k]!==s[k]).map(k=>fact(C.fields[k].label,fmt(k,b.s[k])+' → '+fmt(k,s[k]))).join('')||'Settings match');
       }
       if(x.r&&x.edited)html+=detail('Slot changes',C.keys.filter(k=>x.r.settings[k]!==s[k]).map(k=>fact(C.fields[k].label,fmt(k,x.r.settings[k])+' → '+fmt(k,s[k]))).join(''));
       html+='<h3>Look</h3>';
@@ -86,8 +95,8 @@ function create({esc:e,icon,btn,select,fmt,detail,draw,workspace,looks,connected
         html+=settings(s,['effect','box','style',...[0,1,2].map(i=>key+'_'+i).filter(k=>C.fields[k]&&!C.monochrome(k,s)),
           'ab'+s.wb,'gm'+s.wb,'dr',s.dr===1?'dro':s.dr===2?'hdr':null].filter(k=>k&&C.fields[k]));
       }
-      if(x.type==='slot'&&x.r)html+=link(find('rev/'+x.r.id),'Saved shooting profile');
-      if(pp)html+=link(pp,x.editedBank?'Based on':'Picture Profile package');
+      if(x.type==='slot'&&x.r)html+=link(find('rev/'+x.r.id),'Saved shooting setup');
+      if(pp)html+=link(pp,x.editedBank?'Based on':'Picture Profile set');
       const styleKeys=C.keys.filter(k=>C.fields[k].group==='Creative Style');
       html+=detail('Creative Styles & boxes',settings(s,styleKeys))+detail('Shooting settings',settings(s,C.keys.filter(k=>!C.fields[k].bank&&!styleKeys.includes(k))));
       if(x.r)html+='<p>'+e([x.r.tags,x.r.notes,x.r.source].filter(Boolean).join(' · '))+'</p>';
@@ -108,6 +117,8 @@ function create({esc:e,icon,btn,select,fmt,detail,draw,workspace,looks,connected
     }
     if(x.trial)html+=x.trial.variants.map(v=>detail(e(v.name),settings(v.settings,C.keys))).join('');
     const refs=index.links.get(x.id)||[];
+    if(['bank','pp','profile','style'].includes(x.type)&&!refs.length)
+      html+='<small>'+ (x.recipe?'No matching settings':'No saved uses of this version')+'</small>';
     for(const exact of [true,false]){
       const list=refs.filter(r=>(r.reason!=='Same settings')===exact);
       if(list.length)html+=detail((exact?'Used in':'Same settings')+' ('+list.length+')',list.map(r=>link(find(r.from),r.reason==='Used in'?'':r.reason)).join(''),exact);
@@ -128,39 +139,69 @@ function create({esc:e,icon,btn,select,fmt,detail,draw,workspace,looks,connected
     const slots=children[0]?.type==='slot';
     const toggle=children.length&&!grid&&!child?button('toggle:'+x.id,open?'⌄':'›','libTwist', (open?'Collapse ':'Expand ')+x.name):'';
     const strip=slots?'<span class="libColors">'+children.map(c=>c.color?dot(c):'<i></i>').join('')+'</span>':'';
-    const sub=x.type==='card'?(connected(x.card.id)?'Connected':'Offline'):x.sub;
+    const sub=x.type==='card'?(connected(x.card.id)?'Connected':'Offline'):x.look?.name||x.sub;
+    const preview=()=>{
+      if(x.p&&!x.s&&x.type!=='bank')return '<div class="libBankPreview">'+x.children.slice(0,3).map(find).map(y=>
+        button('select:'+y.id,'PP'+y.n+'<span>'+e(y.name)+'</span>','libMini'+(y.id===selected?' libSelected':''))).join('')+'</div>';
+      if(x.recipe){
+        const a=x.recipe.settings;
+        const shifts=['ab','gm'].map(key=>{
+          const k=key+a.wb,v=fmt(k,a[k]),tone={A:'warm',B:'cool',G:'green',M:'magenta'}[v[0]];
+          return '<span class="'+(tone||'')+'">'+e(tone?v:(key==='ab'?'A/B ':'G/M ')+v)+'</span>';
+        }).join('');
+        return '<p>Base style · '+e(fmt('style',a.style))+'<br>White balance · '+e(fmt('wb',a.wb))+'</p>'+
+          '<div class="recipeValues">'+shifts+'</div>';
+      }
+      return '<p>'+e(sub)+'</p>';
+    };
     return '<div class="libItem '+(grid?'libTile ':'')+(child?'libChild ':'')+(selected===x.id?'libSelected':'')+'">'+
-      (grid?strip:'')+'<div class="libLine">'+toggle+button('select:'+x.id,dot(x)+'<span class="libName">'+e(title(x))+
-        '<small>'+e(child?tag(x):context(x))+'</small></span>'+(grid?'':strip+'<span class="libMeta">'+e(sub)+'</span>'),'libPick')+
+      (grid?(strip||'<i class="libStripe" '+(x.color?'data-swatch="'+e(x.color)+'"':'')+'></i>'):'')+'<div class="libLine">'+toggle+button('select:'+x.id,dot(x)+'<span class="libName">'+e(title(x))+
+        '<small>'+e(child?tag(x):context(x))+'</small></span>'+(grid?'':strip+'<span class="libMeta" title="'+e(sub)+'">'+e(sub)+'</span>'),'libPick')+
       (child?'':star(x))+'</div>'+
       (grid?(slots?children.map(y=>button('select:'+y.id,'M'+y.n+(y.color?dot(y):'')+'<span>'+e(y.name)+'</span><b>'+e(y.sub?.split(' / ')[0])+'</b>','libMini'+(y.id===selected?' libSelected':''))).join(''):
-        '<p>'+e(x.type==='pp'?x.p.names.slice(0,3).join(' · ')+' …':sub)+'</p>')+
-        '<div class="libFoot"><small>'+e(sub)+'</small>'+button('select:'+x.id,'Details ›','link')+'</div>':'')+'</div>'+
+        preview())+
+        '<div class="libFoot"><small>'+e(x.sub)+'</small>'+button('select:'+x.id,'Details ›','link')+'</div>':'')+'</div>'+
       (!grid&&!child&&open?children.map(y=>row(y,true)).join(''):'');
   }
   function render(){
     const w=workspace();
     if(w!==source){index=K.build(w,looks());source=w}
     const results=K.query(index,ui),x=find(selected);
-    const searching=!!(ui.q||ui.type||ui.tab!=='all');
+    const searching=!!(ui.category||ui.q||ui.type||ui.tab!=='all');
     const grid=ui.view==='grid';
     let body='';
     const nonempty=w.sets.length||w.revisions.length||Object.keys(w.drafts).length;
-    if(!nonempty&&!searching)body+='<div class="libWelcome"><h2>Start your library</h2><p>Build a shooting profile or explore a starter without a card.</p>'+
-        button('new','Create a profile','primary')+button('starters','Browse starters','link')+'</div>';
-    const categories=ui.tab==='recent'?['recent']:groups;
-    for(const type of categories){
-      const items=type==='recent'?results:results.filter(r=>r.type===type);
-      if(!items.length)continue;
-      const on=searching||grid?!expanded.has('hide/'+type):expanded.has(type);
-      const name=type==='recent'?'Recently used':K.titles[type];
-      body+='<section class="libGroup">'+button('group:'+type,'<span>'+(on?'⌄':'›')+'</span>'+icon(symbols[type]||'file')+name+' <small>'+items.length+'</small>','libGroupBtn')+
-        (on?'<div class="'+(grid?'libTiles':'libRows')+'">'+items.slice(0,limit).map(y=>row(y)).join('')+'</div>'+
-         (items.length>limit?button('more','Show more','link'):''):'')+'</section>';
+    if(!nonempty&&!searching)body+='<div class="libWelcome"><h2>Start your library</h2><p>Build a shooting setup or explore a template without a card.</p>'+
+        button('new','Create a setup','primary')+button('starters','Browse templates','link')+'</div>';
+    const recent=ui.tab==='recent';
+    const groups=recent?[['recent','Recently used',[]]]:K.categories;
+    const collection=items=>'<div class="'+(grid?'libTiles':'libRows')+'">'+items.slice(0,limit).map(y=>row(y)).join('')+'</div>'+
+      (items.length>limit?button('more','Show more','link'):'');
+    for(const [type,name,types] of groups){
+      const items=recent?results:results.filter(r=>types.includes(r.type));
+      const backups=type==='card'&&(!ui.category||ui.category===type)&&!ui.q&&!ui.type&&ui.tab==='all';
+      if(!items.length&&!backups&&(searching||type==='legacy'))continue;
+      const focused=grid&&ui.category===type;
+      const on=focused||((searching||grid)?!expanded.has('hide/'+type):expanded.has(type));
+      let content='';
+      if(on){
+        if(recent)content=collection(items);
+        else for(const kind of types){
+          const rows=items.filter(y=>y.type===kind);
+          if(!rows.length)continue;
+          if(kind!=='set'&&kind!=='legacy'&&kind!=='factory')content+='<h3>'+e(K.titles[kind])+'</h3>';
+          content+=collection(rows);
+        }
+        if(backups)content+=btn('page:backups',icon('disk')+'Backups & recovery ↗','libBackups');
+        if(!content)content='<p>'+({set:'Save M1–M4 together in Memory Manager.',profile:'Save a setup in Memory Manager.',looks:'Create a set in Picture Profiles.'}[type]||'No items')+'</p>';
+      }
+      body+='<section class="libGroup">'+(focused?'':button('group:'+type,'<span>'+(on?'⌄':'›')+'</span>'+icon(symbols[type]||'file')+name+' <small>'+(backups?items.length+' cards · '+w.backups.length+' backups':items.length)+'</small>','libGroupBtn'))+content+'</section>';
     }
-    if(ui.type==='style'&&!results.length&&!ui.q&&ui.tab==='all')body+='<p>Save a Creative Style look from the menu of a shooting profile or assigned slot.</p>';
-    if(!results.length)body+='<div class="libWelcome"><h2>No matching items</h2>'+button('reset','Clear filters','link')+'</div>';
-    if(results.length&&searching)body=button('reset','Clear filters','link')+body;
+    if(ui.type==='style'&&!results.length&&!ui.q&&ui.tab==='all')body+='<p>Save a Creative Style recipe from the menu of a shooting setup or assigned slot.</p>';
+    if(!results.length&&ui.category==='set'&&ui.tab==='all'&&!ui.q)
+      body+='<div class="libWelcome"><h2>No memory sets yet</h2><p>Save your columns together in Memory Manager.</p>'+btn('page:home','Open Memory Manager','link')+'</div>';
+    else if(!results.length&&!(ui.category==='card'&&!ui.q&&ui.tab==='all'))body+='<div class="libWelcome"><h2>No matching items</h2>'+button('reset','Clear filters','link')+'</div>';
+    if(results.length&&(ui.type||ui.q||ui.tab!=='all'))body=button('reset','Clear filters','link')+body;
     if(ui.q&&ui.tab!=='archived'&&!ui.include){
       const count=K.query(index,{...ui,tab:'archived'}).length;
       if(count)body=button('tab:archived',count+' archived matches','link')+body;
@@ -173,12 +214,15 @@ function create({esc:e,icon,btn,select,fmt,detail,draw,workspace,looks,connected
       (ui.tab==='recent'?button('clear','Clear recent','link'):'')+
       select('libType',[['','All types'],...Object.entries(K.titles)],ui.type,'aria-label="Item type"')+
       select('libSort',[['favorites','Stars first'],['name','A–Z'],['reverse','Z–A']],ui.sortBy,'aria-label="Sort library"')+'</div>'+
+      (grid||ui.category?'<div class="libCategories">'+[['','All'],...K.categories.filter(([id])=>id!=='legacy'||w.studio||w.trials.length)].map(([id,name])=>
+        button('category:'+id,name,ui.category===id?'on':'')).join('')+'</div>':'')+
       '<div class="libScroll">'+body+'</div></div>'+(x?inspect(x):'')+'</div>';
   }
   function reset(){selected='';trail=[];limit=60;offset=0}
   function preserve(){const el=document.querySelector('.libScroll');if(el)offset=el.scrollTop}
   function restore(){const el=document.querySelector('.libScroll');if(el)el.scrollTop=offset}
   function filter(id,v){
+    if(id==='libType')ui.category='';
     const pos=document.querySelector('#libQuery')?.selectionStart;
     ui[{libQuery:'q',libType:'type',libSort:'sortBy'}[id]]=v;
     reset();draw(id);if(id==='libQuery')document.querySelector('#libQuery').setSelectionRange(pos,pos);
@@ -187,7 +231,8 @@ function create({esc:e,icon,btn,select,fmt,detail,draw,workspace,looks,connected
   function handle(cmd,id){
     preserve();
     switch(cmd){
-      case 'group':id=ui.type||ui.q||ui.tab!=='all'||ui.view==='grid'?'hide/'+id:id;
+      case 'category':ui.category=id;ui.type='';expanded.delete('hide/'+id);reset();break;
+      case 'group':id=ui.category||ui.type||ui.q||ui.tab!=='all'||ui.view==='grid'?'hide/'+id:id;
       // fall through
       case 'toggle':if(expanded.has(id))expanded.delete(id);else expanded.add(id);break;
       case 'view':ui.view=id;remember();break;
@@ -198,9 +243,9 @@ function create({esc:e,icon,btn,select,fmt,detail,draw,workspace,looks,connected
       case 'back':selected=trail.pop();break;
       case 'clear':ui.recent=[];remember();reset();break;
       case 'include':ui.include=!ui.include;reset();break;
-      case 'reset':ui.include=false;ui.tab='all';ui.q=ui.type='';reset();break;
+      case 'reset':ui.include=false;ui.tab='all';ui.q=ui.type=ui.category='';reset();break;
       case 'tab':ui.tab=id;reset();break;
-      case 'starters':ui.tab='all';ui.type='starter';ui.q='';reset();break;
+      case 'starters':ui.category='';ui.tab='all';ui.type='starter';ui.q='';reset();break;
       case 'more':limit+=60;break;
       default:return action(cmd,find(id),remember);
     }
@@ -209,6 +254,10 @@ function create({esc:e,icon,btn,select,fmt,detail,draw,workspace,looks,connected
     if(['select','inspect','back'].includes(cmd))document.querySelector('#libTitle')?.focus({preventScroll:true});
     if(cmd==='close')document.querySelector('#libQuery')?.focus({preventScroll:true});
   }
-  return {remember,render,filter,handle,preserve,restore,reset,clear(){reset();ui.recent=[];ui.q=ui.type='';ui.tab='all';ui.include=false;remember()}};
+  function browseLooks(){
+    reset();ui.category='looks';ui.type=ui.q='';ui.tab='all';ui.include=false;
+    expanded.delete('hide/looks');remember();
+  }
+  return {browseLooks,remember,render,filter,handle,preserve,restore,reset,clear(){reset();ui.recent=[];ui.q=ui.type=ui.category='';ui.tab='all';ui.include=false;remember()}};
 }
 module.exports={create};

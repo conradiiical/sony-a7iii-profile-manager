@@ -33,4 +33,20 @@ function preview(w,d,settings){
   check(!issues.length,issues.join(' · '));
   return {before,draft,after,changes:Object.keys(settings).filter(k=>after[k]!==before[k])};
 }
-module.exports={capture,validate,preview};
+// A matching recipe describes the current values. It is never a live reference.
+function available(w,supplied){
+  return [...(w.catalog?.recipes||[]).filter(r=>!r.archived),...supplied];
+}
+function matches(s,r){
+  return Object.entries(r.settings).every(([k,v])=>s[k]===v);
+}
+function describe(w,s,p,recipes){
+  if(s.effect)return {name:C.format('effect',s.effect),kind:'Picture Effect'};
+  if(s.pp)return {name:'PP'+s.pp+' · '+(p?.names||L.labels(w,s))[s.pp-1],kind:'Picture Profile',set:p?.name};
+  if(s.pp==null||s.effect==null||s.style==null)return {name:'Check on camera',kind:'Look unknown'};
+  const candidates=recipes.filter(r=>matches(s,r));
+  const recipe=candidates.length===1?candidates[0]:null;
+  const style=C.format('style',s.style);
+  return {name:recipe?.name||(s.box<6&&s.box!=null?'Box '+(s.box+1)+' · ':'')+style,kind:'Creative Style',recipe};
+}
+module.exports={capture,validate,preview,available,matches,describe};

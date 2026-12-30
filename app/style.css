@@ -668,3 +668,68 @@ dialog:has(.archiveItem),dialog:has(.archiveConfirm){max-width:min(94vw,500px)}
  .libPane{position:fixed;right:0;top:66px;bottom:0;width:min(375px,94vw);z-index:5;background:var(--panel);padding:15px;box-shadow:-12px 0 38px #0008}
  .libTop{flex-wrap:wrap}
 }
+
+/* A setup and its active look stay together while the settings scroll. */
+.simple .sheet .memory select[data-assign]{height:53px;font-size:1.18rem}
+.simple .sheet .memory .lookChoice{
+ width:100%;margin-top:5px;height:47px;padding:4px 10px;justify-content:space-between;gap:6px;
+ background:#181b21;border-color:#454b57;color:#ccd1da;font-size:.8rem;text-align:left;font-weight:500}
+.lookChoice>span,.lookChoice small,.lookMenu .lookOption span:nth-child(2){
+ min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lookChoice>span{color:#f4f5f8;font-size:.89rem}
+.simple .lookChoice small{margin:1px 0 0;font-weight:440;font-size:.75rem;color:#b3bdce}
+.simple .sheet .memory .lookChoice:enabled:is(:hover,:focus-visible),.memory:has(.lookMenu:popover-open) .lookChoice{border-color:var(--tint)}
+.lookMenu{position:fixed;inset:auto;margin:0;top:var(--menu-top);width:min(340px,95vw);padding:6px;
+ border-radius:12px;border:1px solid #535966;background:#20232a;color:#fff;box-shadow:0 14px 35px #0009;
+ max-height:calc(100dvh - var(--menu-top) - 8px);overflow:auto;text-align:left;font-weight:450}
+.lookMenu .lookTabs{display:flex;border-bottom:1px solid #424853}
+.lookMenu button{font-size:.88rem;padding:8px 10px;color:#c7cdd9;background:none;border:none;border-radius:5px}
+.lookMenu .lookTabs button{flex:1;border-radius:0;border-bottom:2px solid transparent}
+.lookMenu .lookTabs [aria-pressed=true]{color:white;border-color:var(--amber)}
+.lookList{max-height:min(440px,calc(100dvh - var(--menu-top) - 105px));overflow:auto;scrollbar-width:thin}
+.lookList label{display:block;padding:9px 6px;color:#bbc4cf;font-size:.8rem}
+.simple .sheet .memory .lookList select{min-height:32px;font-size:.9rem;margin-top:4px;font-weight:510;width:100%}
+.lookMenu .lookOption{display:flex;justify-content:start;gap:9px;width:100%;font-weight:500;color:white}
+.lookMenu .lookOption span:first-child{width:13px;flex:none;color:#8ad8bd}
+.lookMenu .lookOption small{margin-left:auto;max-width:42%;white-space:normal}
+.lookMenu .lookOption.on,.lookMenu button:hover{background:#373c47}
+.lookMenu button:focus-visible{outline-offset:-2px}
+.lookMenu .link{color:var(--amber);border-top:1px solid #424853;border-radius:0;width:100%;justify-content:start}
+.sheet tbody .sheetGroup th{background:#13161b;color:#adb9c9;font-size:.74rem;letter-spacing:.08em;text-transform:uppercase;
+ padding:8px 15px;font-weight:650;text-align:left}
+.plannedVideo details{margin:0;padding:0;border:0;background:none}
+.plannedVideo summary{color:inherit;font:inherit}
+.plannedVideo small,.plannedVideo p{display:inline-block;text-transform:none;letter-spacing:0;margin:0 8px;font-size:.81rem}
+.plannedVideo p{display:block;font-weight:430;margin:8px 0;color:#c1c8d4}
+
+/* Library hierarchy and compact card previews. */
+.libGroup h3,.libGroup>p{font-size:.9rem;margin:14px 16px 9px;color:#c7cfdd}
+.libGroup:has(.libTiles) h3{margin:12px 0}
+.libGroup .libBackups{margin:10px}
+.libCategories{display:flex;gap:5px;flex-wrap:wrap;margin:0 0 14px}
+.libCategories button{padding:5px 10px;min-height:30px;background:none;border-color:transparent;font-size:.87rem;color:#c1c8d4}
+.libCategories .on{background:#323742;border-color:#505968;color:white}
+.libStripe{display:block;height:4px;background:linear-gradient(100deg,var(--tint,#596476),var(--end,var(--tint,#596476)))}
+.libMeta{max-width:47%;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+.libFact b{min-width:0;overflow-wrap:anywhere}
+.libFact span{flex:none}
+.libPage .libOpen{border-color:#cc873d;background:#35291e;color:#ffc17f}
+.libTile .libMini span{text-align:left}
+.libTile .libMini b{margin-left:auto}
+.libTile .libFoot{color:#abb7ca}
+.libPage .libGroupBtn{border-radius:7px}
+.libPage .libTile .libLine{padding:5px 8px}
+.libTile p{line-height:1.65;color:#c8d0dc}
+.libTile .libMini{min-width:0}
+
+.libTiles:has(.libBankPreview){grid-template-columns:repeat(auto-fit,minmax(min(100%,310px),1fr))}
+.libTile:has(.libBankPreview) .libLine{min-height:68px}
+.libTile .libBankPreview{display:flex;flex-direction:column}
+.libTile .recipeValues{display:flex;gap:6px;margin:0 16px 12px}
+.libTile .recipeValues span{padding:2px 8px;background:#2b313a;border-radius:4px;font-size:.82rem}
+.libTile .recipeValues .warm{color:#ffbc77}
+.libTile .recipeValues .cool{color:#95c7ff}
+.libTile .recipeValues .green{color:#9de5be}
+.libTile .recipeValues .magenta{color:#eca8d8}
+.libTile .libFoot{min-width:0;overflow-wrap:anywhere}
+.libTile .libFoot button{flex:none}

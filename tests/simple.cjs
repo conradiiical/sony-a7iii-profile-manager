@@ -66,7 +66,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),prev
     assert.ok(await menu.evaluate(el=>el.scrollWidth===el.clientWidth&&el.scrollHeight===el.clientHeight));
     const trigger=await p.locator('#profileMenu4').boundingBox(),popup=await menu.boundingBox();
     assert.ok(Math.abs(trigger.x+trigger.width-popup.x-popup.width)<2&&Math.abs(trigger.y+trigger.height+6-popup.y)<2);
-    assert.deepEqual(await menu.locator('button').allTextContents(),['+ New profile','Rename','Create a copy','Archive']);
+    assert.deepEqual(await menu.locator('button').allTextContents(),['+ New setup','Rename','Create a copy','Archive']);
     await p.waitForSelector('#profileActions4 button:focus');
     await p.keyboard.press('ArrowDown');assert.equal(await p.locator(':focus').getAttribute('data-a'),'renameProfile:4');
     await p.keyboard.press('Escape');assert.ok(await menu.isHidden());
@@ -484,7 +484,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),prev
     assert.deepEqual((await db()).drafts,afterCopy.drafts);
     console.log('Copy replacement, paste feedback, package archive and restore, last tab, reload and assigned memories passed');
     console.log('Whole-tab copies, snapshot paste within and across tabs, PP10, undo, redo, names, persistence and memory isolation passed');
-    await act('page:settings');await act('page:help');assert.match(await p.innerText('main'),/Create a profile/);
+    await act('page:settings');await act('page:help');assert.match(await p.innerText('main'),/Create a setup/);
     assert.deepEqual(errors,[]);
     console.log('Simplified desktop UI passed · four columns, SD icons, dropdown dots, colored package tabs, all ten looks, offline persistence, match, transfer indicators and save choices, cancel, four single-slot writes, M4 restore and export/import');
   }catch(e){

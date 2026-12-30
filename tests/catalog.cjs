@@ -22,6 +22,14 @@ const assert=require('node:assert/strict'),K=require('../app/catalog'),fixture=r
   const old=await S.archive(local);
   assert.ok(old.payload.version<=8);
   const named=R.capture({...C.defaults,pp:0,effect:0,box:255,style:1,dr:0,ab1:0.5,gm1:-0.25});
+  const sample={name:'Warm afternoon',settings:named};
+  assert.equal(R.describe(w,named,null,[sample]).recipe,sample);
+  assert.equal(R.describe(w,named,null,[sample,{...sample,name:'Copy'}]).recipe,null);
+  assert.equal(R.describe(w,{...named,gm1:0},null,[sample]).recipe,null);
+  assert.equal(first.look.name,'PP2 · Vintage Warm');
+  assert.equal(first.look.set,'Indoor Film');
+  assert.ok(K.query(index,{category:'looks'}).some(x=>x.id==='factory'));
+  assert.ok(K.query(index,{category:'profile'}).every(x=>x.type==='profile'||x.type==='starter'&&x.id!=='factory'));
   const boxed=R.capture({...C.defaults,pp:0,effect:0,box:1,base1:6,style:6,wb:14,kelvin:44,ab14:1.5,gm14:0.75});
   assert.equal(boxed.base1,6);assert.equal(boxed.box1_1,undefined);
   assert.throws(()=>R.validate({...boxed,iso:0}));

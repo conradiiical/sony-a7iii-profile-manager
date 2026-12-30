@@ -467,3 +467,11 @@ Two PP2 banks can have the same name and different settings. A saved weekend pac
 The details pane follows saved references and shows value matches separately. To test copying, we opened a package with an unsaved edit, then copied a different package with two empty slots. The copy kept the two gaps and the first edit survived. A separate test captured fractional white balance shifts, applied them to a draft and reversed the change.
 
 We ran these checks offline in isolated Chrome workspaces with generated data. They test how the software handles saved settings. Camera recall and the appearance of a JPEG still need their own evidence.
+
+## 30 December 2026 · One setup, two ways to choose a look
+
+Indoor Family describes what the photographer is shooting. Vintage Warm describes how the JPEG should look. A saved setup keeps both choices together. The second selector in each column lets a photographer change the look without reloading the exposure or focus settings.
+
+One useful distinction emerged in testing. A PP assignment can identify a saved set and version. Two Creative Style recipes can have exactly the same adjustments. In that case the header shows the camera style and the picker can show more than one match. The Library distinguishes stored assignments from matching values.
+
+Chrome checks used generated workspaces and card files. Browsing a different PP set and pressing Escape preserved the drafts. Choosing a bank changed one column and Undo brought it back. The video outline reserves a place for future controls. This work establishes no new camera mappings or visual color matches.

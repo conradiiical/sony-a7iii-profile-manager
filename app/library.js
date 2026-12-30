@@ -61,7 +61,7 @@ function lamplight(){
   return {name:'Lamplight study',settings:s,source:references[4],notes:'Reconstruction with draft defaults outside the reference controls. Check shutter manually.',tags:'Night'};
 }
 function save(w,meta,settings,profile=null,{preserveInactive=false}={}){
-  check(meta.name.trim()&&!flash.includes(meta.name.trim()),'Choose a profile name');
+  check(meta.name.trim()&&!flash.includes(meta.name.trim()),'Choose a setup name');
   const stored=meta.includePP===false?P.excluded(settings):copy(settings);
   const problems=preserveInactive?saveConflicts(stored):conflicts(stored);check(!problems.length,problems.join(' · '));
   const r={id:id(),profile:profile||id(),number:1+(latest(w,profile)?.number||0),
@@ -130,17 +130,17 @@ function pushUndo(w,record){
   w.undo=[...w.undo.slice(-49),record];w.redo=[];
 }
 function checkProfileName(w,name,except=null){
-  check(name,'Name this profile.');
-  check(!flash.includes(name),'Choose a different profile name.');
+  check(name,'Name this setup.');
+  check(!flash.includes(name),'Choose a different setup name.');
   const existing=w.revisions.find(x=>x.profile!==except&&x.name.trim().toLowerCase()===name.toLowerCase());
   if(existing)throw Error(w.prefs.archived.includes(existing.profile)?
-    'That name belongs to an archived shooting profile. Restore it from Archived or choose another name.':
-    'That profile name is already in use. Choose another.');
+    'That name belongs to an archived shooting setup. Restore it from Archived or choose another name.':
+    'That setup name is already in use. Choose another.');
 }
 // A name is shared by every save of the profile. Leave pinned settings and draft edits alone.
 function swapNames(w,{profile,name,exceptions=[]}){
   const current=latest(w,profile);
-  check(current,'Shooting profile is no longer available.');
+  check(current,'Shooting setup is no longer available.');
   const previous={profile,name:current.name,exceptions:[]},restore=new Map(exceptions);
   for(const r of w.revisions)if(r.profile===profile){
     if(r.name!==previous.name)previous.exceptions.push([r.id,r.name]);
@@ -157,7 +157,7 @@ function renameProfile(w,profile,name){
 }
 // Visibility is independent of pinned versions, working edits and package history.
 function setProfileArchived(w,profile,archived){
-  check(latest(w,profile)&&w.prefs.archived.includes(profile)!==archived,'Shooting profile is no longer available.');
+  check(latest(w,profile)&&w.prefs.archived.includes(profile)!==archived,'Shooting setup is no longer available.');
   pushUndo(w,{label:archived?'Archive shooting profile':'Restore shooting profile',archiveProfile:profile});
   toggleProfile(w,profile);
 }

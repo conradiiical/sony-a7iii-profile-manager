@@ -428,7 +428,7 @@ function fixtures({names,path,before,personal}){
         assert.equal(await button.isDisabled(),disabled);
       };
       const savePackage=async name=>{
-        await p.fill('#memoryName',name);await step('Save package');
+        await p.fill('#memoryName',name);await step('Save set');
         await control('storeMemories','Saved',true);
       };
       await act('readAll');await expect('Read all four memories?');await act('close');

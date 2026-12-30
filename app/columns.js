@@ -29,7 +29,7 @@ function packageNames(w){
   return new Set([...tabs(w,true).map(t=>t.p),...packages(w)].map(p=>p.name.trim().toLowerCase()));
 }
 function copyName(w,p){
-  return P.numberedName(p.name.trim()||'New package',packageNames(w));
+  return P.numberedName(p.name.trim()||'New set',packageNames(w));
 }
 function duplicatePackage(w,source,name){
   name=name.trim();
@@ -52,13 +52,13 @@ function storeTabs(w,list,active){
 function activate(w,selected,tint){
   const list=tabs(w,true);
   let active=list.find(t=>t.family===selected.family);
-  check(!active?.archived,'Restore this package before editing.');
+  check(!active?.archived,'Restore this PP set before editing.');
   if(!active){
     active={family:selected.family,p:selected,color:palette[list.length%palette.length]};
     list.push(active);
   }
   if(tint!==undefined){
-    check(validColor(tint),'Invalid package color');
+    check(validColor(tint),'Invalid set color');
     active.color=tint;
   }
   storeTabs(w,list,active);
@@ -72,7 +72,7 @@ function updateTab(w,family,{name,color}){
 }
 function setArchived(w,family,archived,keepActive=false){
   const list=tabs(w,true),tab=list.find(t=>t.family===family);
-  check(tab&&tab.archived!==archived,'Package is no longer available.');
+  check(tab&&tab.archived!==archived,'PP set is no longer available.');
   tab.archived=archived;
   const index=list.indexOf(tab);
   const next=list.slice(index+1).find(t=>!t.archived)||list.slice(0,index).reverse().find(t=>!t.archived);
@@ -127,13 +127,13 @@ function read(w,s){
 }
 function profileCopyName(w,n){
   const source=baseRevision(w,w.drafts[n]);
-  check(source.profile,'Choose a saved shooting profile.');
+  check(source.profile,'Choose a saved shooting setup.');
   return P.numberedName(source.name,new Set(w.revisions.map(r=>r.name.trim().toLowerCase())));
 }
 function save(w,n,name,{asCopy=false}={}){
   const d=w.drafts[n],r=baseRevision(w,d),s=effective(w,d),p=assigned(w,d);
   const tint=color(w,d,n);
-  if(asCopy)check(r.profile,'Choose a saved shooting profile.');
+  if(asCopy)check(r.profile,'Choose a saved shooting setup.');
   name=(name??(asCopy?'':r.name)).trim();
   if(d.local||asCopy)L.checkProfileName(w,name);
   const bundle=p||P.build('Current looks',L.labels(w,s),s);

@@ -12,7 +12,7 @@ function build(name,names,s){
   return {id:crypto.randomUUID(),family:crypto.randomUUID(),number:1,name,names:[...names],values:values(s)};
 }
 function valid(p){
-  check(p.name.trim()&&p.names.length===10,'Name the package and supply ten banks');
+  check(p.name.trim()&&p.names.length===10,'Name the set and supply ten banks');
   check(bankKeys.every(k=>C.valid(k,p.values[k])),'Complete all PP parameters before saving');
   const errors=C.conflicts({...C.defaults,...p.values});
   check(!errors.length,errors.join(' · '));

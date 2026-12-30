@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Organize Library around Memory sets, Shooting setups, Looks and Cards & backups. Compare active looks in List, preview PP banks and recipe settings in Grid and trace saved uses in the inspector.
+- Pick a look in each memory header. Browse saved PP sets before selecting a numbered bank, or apply a Creative Style recipe. Keep existing local versions, undo history and archive formats.
+- Separate shooting and look controls in the table. Video settings show a planned outline only. No changes to card permissions, encoding or field eligibility.
+
 - Browse saved memory packages, shooting profiles, card records, PP banks, Creative Style looks, starters and retained work in one Library. List and Grid share search, filters and a details pane.
 - Inspect saved revisions and local changes before opening an editor. Copy the selected snapshot, assign a profile to one slot or load a partial package while preserving other positions.
 - Save reusable Creative Style looks, preview changes and undo local applications. Full backups include custom looks and new favorites when used. See [archive compatibility](docs/MANAGER.md#library-backups).

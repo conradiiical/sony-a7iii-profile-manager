@@ -1,5 +1,7 @@
 # A7 III CAMPRO field notes
 
+The [slot look picker](MANAGER.md#slot-look-picker) reuses the existing Creative Style, white balance, dynamic range, Picture Effect and PP fields. A memory set groups slot settings in the app. Display names and categories add no camera bytes. The planned video outline introduces no editable fields, offsets or changes to transfer eligibility.
+
 [Round N](WRITE-TESTS.md#round-n) leaves the camera format and write allowlist unchanged. A recipe label requires a unique match across every setting specified by the look, including zero values. Restore reminders compare known decoded settings, including inactive banks, with the corresponding draft. Neither label is stored in camera files.
 
 [Round M](WRITE-TESTS.md#round-m) changed only the Auto green/magenta byte at offset 439, the payload check at 53 and trailer bytes during the temporary M1 write. The pre-write bytes were restored. The camera recalled Auto A3 with the green/magenta axis centered, and the returned file still matched the restored bytes. No field grades changed.
