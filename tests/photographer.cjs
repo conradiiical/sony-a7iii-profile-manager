@@ -83,7 +83,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),prev
     await act('quick:1:4');assert.equal(await p.inputValue('#cell1-pp'),'4');
     await act('connect');await ok();await act('review');await p.check('[name=targets][value="3"]');
     await p.locator('dialog summary').nth(2).click();await p.check('[name=banks3][value="2"]');await ok();
-    assert.match(await text(),/Set 1\/1250 s on camera. File retains 1\/250 s/);assert.match(await text(),/Included PP3, PP2/);
+    assert.match(await text(),/Set 1\/1250 s on camera. File retains 1\/250 s/);assert.match(await text(),/Include PP3, PP2/);
     await act('close');await act('page:backups');assert.match(await p.innerText('main'),/Backup created · no install/);
     await act('page:home');await act('review');await p.check('[name=targets][value="3"]');await ok();
     await p.check('[name=confirm]');await ok();await p.waitForSelector('dialog:has-text("Simulated readback complete")');
