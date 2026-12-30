@@ -148,6 +148,11 @@ function fixture({names,files}){
   const ready=()=>p.getByText('● Offline ready').waitFor();
   const inventory=()=>p.evaluate(()=>window.inventory());
   const reset=k=>p.evaluate(async k=>{await window.reset();await window.seed(k)},k);
+  const disconnect=async()=>{
+    await p.locator('.cardMenu').click();
+    await p.locator('#cardChoices .activeCard .disconnectCard').click();
+    await p.locator('.cardAccess.simStatus').waitFor();
+  };
   const mount=async()=>{await p.locator('.cardMenu').click();await act('mountCard')};
   const connect=async()=>{await mount();await expect('Sony α7 III detected')};
   const confirm=async()=>{
@@ -237,7 +242,7 @@ function fixture({names,files}){
         for(const [k,v] of Object.entries(data.looks[indices[n-1]].settings))assert.equal(s[k],v);
       }
     }
-    await act('dropSource');
+    await disconnect();
     await p.evaluate(()=>window.pauseMac=true);
     await mount();await p.locator('.sourceBar .readOnly').waitFor();
     await act('sd:remember');await expect('Reconnect your backup folder');
@@ -262,7 +267,7 @@ function fixture({names,files}){
       const selector='#cell'+n+'-mode',prior=await p.inputValue(selector);
       const alt=await p.locator(selector).evaluate(el=>Array.from(el.options).find(o=>!o.selected&&!o.disabled&&o.value!=='').value);
       await p.selectOption(selector,alt);
-      await act('dropSource');await act('readColumn:'+n);
+      await disconnect();await act('readColumn:'+n);
       await expect('Save changes before reading M'+n);
       await act('skipSave:'+n+':Read');
       await p.waitForFunction(n=>document.querySelector('[data-a="readColumn:'+n+'"]').innerText.trim()==='Loaded',n);
@@ -304,7 +309,7 @@ function fixture({names,files}){
     assert.equal((await inventory())[base+M.filename(1)],full[base+M.filename(1)]);
     console.log('Saved and unsaved descriptions, restore reminder, retained draft and exact M1 restore passed.');
     console.log('Changed card, folder and slot interruption, Mac metadata, registration, recognition and ordinary write passed.');
-    await act('dropSource');await reset('partial');const partial=await inventory();
+    await disconnect();await reset('partial');const partial=await inventory();
     await connect();await expect('No ID');
     // The latest capture now holds the temporary edit before the restore.
     await p.selectOption('#setupSource',{index:2});await confirm();
@@ -315,7 +320,7 @@ function fixture({names,files}){
     for(const n of [1,3])assert.equal(final[base+M.filename(n)],full[base+M.filename(n)]);
     assert.equal(await p.evaluate(()=>sessionStorage.writes),'13');
     assert.ok(!final['PROFILE-MANAGER.TXT']);
-    await act('dropSource');await reset('empty');await connect();await step('Review setup');
+    await disconnect();await reset('empty');await connect();await step('Review setup');
     await expect('Verified Mac snapshot');
     await p.evaluate(async()=>{
       const vault=await (await navigator.storage.getDirectory()).getDirectoryHandle('Vault');

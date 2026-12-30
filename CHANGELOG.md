@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- Center the card selector and dropdown. Keep the connection indicator fixed on the left and card names in alphabetical order when switching.
+- Center the card selector and dropdown. Keep the connection indicator fixed on the right and card names in alphabetical order when switching. Show the disconnect button beside the active card in the dropdown.
 
 - Show the memory folder path on hover over the card name. Keep **+ Connect SD card** inside the card dropdown and remove the separate + button.
 

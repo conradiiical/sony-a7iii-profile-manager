@@ -310,8 +310,8 @@ html{scroll-padding-top:76px}
  background:#21242b;border-radius:10px;box-shadow:0 12px 32px #0008;color:#f3f5f9}
 .profileActions>div{padding:6px 10px 9px;color:#bfc7d3;white-space:nowrap;text-overflow:ellipsis;overflow:hidden;font-weight:500;font-size:.8rem}
 .profileActions button{display:flex;width:100%;justify-content:flex-start;min-height:34px;padding:6px 10px;border:none;background:transparent;font-size:.9rem;color:inherit}
-.profileActions button:last-child{margin-top:7px;position:relative}
-.profileActions button:last-child:before{content:"";position:absolute;left:5px;right:5px;top:-4px;border-top:1px solid #424852}
+.profileActions>button:last-child{margin-top:7px;position:relative}
+.profileActions>button:last-child:before{content:"";position:absolute;left:5px;right:5px;top:-4px;border-top:1px solid #424852}
 .profileActions button:focus-visible{outline-offset:-2px;background:#353b46}
 
 .coltop{margin-bottom:8px;container-type:inline-size}

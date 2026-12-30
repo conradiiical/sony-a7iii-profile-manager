@@ -26,8 +26,7 @@ function tools({w,session,handoff,esc,btn,dialog,close,time,change,paint,attach,
   function toolbar(){
     return '<div class="sourceBar cardBar"><span class="cardAccess" role="status"></span>'+
       '<button type="button" class="cardMenu" popovertarget="cardChoices"></button>'+
-      '<div id="cardChoices" class="profileActions cardChoices" popover="auto" role="group" aria-label="My cards"></div>'+
-      btn('dropSource','×','quiet',false,'Disconnect card')+'</div>';
+      '<div id="cardChoices" class="profileActions cardChoices" popover="auto" role="group" aria-label="My cards"></div></div>';
   }
   function updateToolbar(bar,access){
     const trigger=bar.querySelector('.cardMenu'),indicator=bar.querySelector('.cardAccess');
@@ -44,8 +43,6 @@ function tools({w,session,handoff,esc,btn,dialog,close,time,change,paint,attach,
     if(indicator.textContent!==text)indicator.textContent=text;
     indicator.classList.toggle('readOnly',!!access);
     indicator.classList.toggle('simStatus',!access);
-    const closeButton=bar.querySelector('[data-a="dropSource"]');
-    if(closeButton.hidden===Boolean(access))closeButton.hidden=!access;
   }
   async function reopen(id){
     const open=available.get(id);
@@ -87,13 +84,14 @@ function tools({w,session,handoff,esc,btn,dialog,close,time,change,paint,attach,
     if(active&&!named)cards.push({name:cardName,id:''});
     const choices=cards.sort(byName).map(c=>{
       const label=c.id?title(c):'<strong>'+esc(c.name)+'</strong>';
-      if(!c.id||connected(c))return '<div class="activeCard" title="'+esc(location)+'" aria-current="true">'+label+'<span>Active</span></div>';
+      if(!c.id||connected(c))return '<div class="activeCard" title="'+esc(location)+'" aria-current="true">'+label+
+        '<span>Active</span>'+btn('dropSource','×','disconnectCard',false,'Disconnect '+c.name)+'</div>';
       return btn('sd:switch:'+c.id,label);
     }).join('');
     menu.innerHTML=(choices||'<div>No connected cards</div>')+
       btn('mountCard','<span aria-hidden="true">+</span> Connect SD card','addCard',!!w.recovery);
     paint(menu);
-    if(document.activeElement===trigger)menu.querySelector('button:enabled')?.focus({preventScroll:true});
+    if(document.activeElement===trigger)menu.querySelector(':scope > button:enabled')?.focus({preventScroll:true});
   }
   async function switchCard(id){
     let next;

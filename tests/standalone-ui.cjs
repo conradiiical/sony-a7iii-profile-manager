@@ -397,13 +397,16 @@ function fixtures({names,path,before,personal}){
       const trigger=p.locator('.cardMenu'),indicator=p.locator('.cardAccess');
       const anchor=await trigger.boundingBox(),accessBox=await indicator.boundingBox();
       assert.deepEqual(accessBox,initialStatus);
-      assert.ok(accessBox.x+accessBox.width<anchor.x);
+      assert.ok(accessBox.x>anchor.x+anchor.width);
       assert.equal(anchor.x+anchor.width/2,p.viewportSize().width/2);
       let positions;
       const switchCard=async name=>{
         await trigger.click();
         const menu=p.locator('#cardChoices');
         await menu.locator('.activeCard').waitFor();
+        const activeName=await menu.locator('.activeCard strong').innerText();
+        assert.equal(await menu.getByRole('button',{name:'Disconnect '+activeName,exact:true}).count(),1);
+        assert.equal(await p.locator('header [data-a="dropSource"]').count(),1);
         const popup=await menu.boundingBox();
         assert.equal(popup.x+popup.width/2,p.viewportSize().width/2);
         const rows=await menu.locator('strong').evaluateAll(items=>items.map(el=>[el.textContent,el.getBoundingClientRect().y]));
