@@ -83,9 +83,10 @@ function validateRecords(w){
   }
   drafts(w.drafts);/* @directory */if('cards' in w)require('./registry').validate(w,{drafts,shape,unique,identity});/* @endDirectory */
   function validateSet(set,nested=false){
-    shape(set,['id','name','drafts','number','draft',...(nested?[]:['previous'])]);
+    shape(set,['id','name','drafts','number','draft',...(nested?[]:['previous','archived'])]);
     check(identity(set.id)&&string(set.name)&&Object.keys(set.drafts).length,'Invalid set');drafts(set.drafts);
     if('number' in set)check(Number.isSafeInteger(set.number)&&set.number>0,'Invalid version');
+    if('archived' in set)check(typeof set.archived==='boolean','Invalid memory package visibility');
     if('draft' in set)check(typeof set.draft==='boolean','Invalid set status');
     if(set.previous){check(set.previous.id===set.id,'Wrong previous set');validateSet(set.previous,true)}
   }

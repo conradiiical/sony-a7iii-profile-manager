@@ -56,7 +56,8 @@ function saveSet(w,name,drafts,existing,asDraft){
   check(asDraft||!problems.length,problems.join(' · '));
   const next={id:existing?.id||L.id(),name,drafts:copy(drafts),number:(existing?(existing.number||1):0)+1,draft:asDraft};
   if(existing){
-    const {previous,...last}=existing;
+    const {previous,archived,...last}=existing;
+    if(archived)next.archived=true;
     next.previous=copy(last);
     w.sets[w.sets.findIndex(s=>s.id===existing.id)]=next;
   }else w.sets.push(next);

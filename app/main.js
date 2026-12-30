@@ -831,7 +831,16 @@ function memoryControls(states,filled,view){
   const written=controls.every(c=>c.written);
   let writable=false;
   /* @directory */writable=!!(sessions.get(source)?.paired&&sessions.get(source).onePicker&&canReview());/* @endDirectory */
-  const sets=w.sets.slice().sort((a,b)=>a.name.localeCompare(b.name,undefined,{numeric:true,sensitivity:'base'}));
+  const archived=w.sets.filter(t=>t.archived).length;
+  const menu=active||archived?`<button type="button" class="profileTrigger" id="memoryMenu" popovertarget="memoryActions"
+      aria-label="Memory package actions" title="Memory package actions" ${locked?'disabled':''}>${icon('menu')}</button>
+    <div id="memoryActions" class="profileActions" popover="auto" role="group" aria-label="Memory package actions">
+      <div>${active?esc(active.name):'Memory packages'}</div>
+      ${active?btn('renameMemories','Rename','link')+btn('copyMemories','Create a copy','link',!filled.length||invalid)+
+        btn('archiveMemories','Archive','link'):''}
+      ${archived?btn('archivedMemories','Archived ('+archived+')','link'):''}
+    </div>`:'<span>M1–M4</span>';
+  const sets=w.sets.filter(t=>!t.archived).sort((a,b)=>a.name.localeCompare(b.name,undefined,{numeric:true,sensitivity:'base'}));
   const choices=[['','Memory package'],['new','＋ New package…'],
     ...sets.map(t=>[t.id,t.name+(Object.keys(t.drafts).length<4?' · '+Object.keys(t.drafts).length+'/4':'')+(t.draft?' · Draft':''),
       slots.map(n=>t.drafts[n]?A.color(w,t.drafts[n],n):null)])];
@@ -840,7 +849,7 @@ function memoryControls(states,filled,view){
   const why=!complete?'Assign all four memories first':invalid?'Resolve the highlighted settings first':
     !writable?'Connect a writable card and set up backups':'Write changed slots to the card';
   return '<div class="setStripe" aria-hidden="true">'+each(slots,n=>'<i data-swatch="'+A.color(w,w.drafts[n],n)+'"></i>')+'</div>'+
-    '<div class="setHeading"><h1>Memory Manager</h1><span>M1–M4</span></div>'+
+    '<div class="setHeading"><h1>Memory Manager</h1>'+menu+'</div>'+
     '<div class="setPicker">'+icon('stack')+colorSelect('memorySet',choices,active?.id||'',
       'aria-label="Memory package" title="'+esc(active?setName(active):'Choose a memory package')+'" '+(locked?'disabled':''))+'</div>'+
     '<div class="cardActions setActions">'+
@@ -1521,7 +1530,7 @@ function help(){
     panel('Create a profile','<p>Choose a saved shooting profile or click New profile in an empty column. For a named profile, open the three-line menu next to the color to start a new profile, rename, copy, archive or restore. Column actions stay at the top as you scroll. New profiles start in aperture priority with JPEG and the factory looks switched off. Click the color circle on a profile or package to choose one of 12 colors or 12 gradients. A check marks your selection. Dots mark colors already in use. Colors are saved locally and travel with your workspace export.</p>'+
       '<p>Basic shows only settings you can change in each memory. Blank cells keep the columns aligned. Choose Advanced in a section to see stored values. A blue + marks a setting that only appears in Advanced. A + in one memory applies to that column. Choose Edit inactive settings to adjust stored alternatives. All basic and All advanced switch all sections together.</p>'+
       '<p>The app keeps your working changes locally as you edit. Save updates the local library. Rename changes the name across all versions and slots without saving edits. Create a copy saves a named profile and its current edits under a new name in the same column. Archive hides a saved shooting profile from new assignments. Existing columns keep their settings. Choose Archived in Memory Manager to restore it. Saving checks the Sony file structure in memory and verifies the saved record against local storage. The final slot is checked again at write time. These checks do not test camera recall. Other columns keep their own settings until you select the saved profile again. Undo can recover a replaced draft.</p>')+
-    panel('Memory packages','<p>Save in the top left keeps the assigned columns together. New package starts four fresh profiles. Use the arrow beside Save or Saved to make a named copy. Choosing a package only changes your local drafts.</p>'+
+    panel('Memory packages','<p>Save in the top left keeps the assigned columns together. New package starts four fresh profiles. Use the arrow beside Save or Saved to make a named copy. The menu beside Memory Manager lets you rename, copy, archive or restore packages. Choosing a package only changes your local drafts.</p>'+
       '<p>Read all checks all four memories before loading them. Basic and Advanced apply to every section.</p>'+
       /* @directory */'<p>Write all needs four assigned profiles. Check the card name and changed slots before confirming. Matching slots stay untouched.</p>'+/* @endDirectory */'')+
     panel('Choose a look','<p>Each Picture Profiles tab has its own color and ten looks. Use + for factory values or Create a copy for an independent tab. Copy parameters under a PP, then paste into one or more columns on any tab. A check mark confirms each paste. Copy another look at any time or choose Clear copy. Archive hides a tab from the editor and new assignments. Open Archived to restore it, including draft edits. Drafts stay with each tab. Choose Save, then pick it in Memory Manager and choose an active look, or Off. Package changes preserve the active number, exposure and white balance. Existing profiles keep their saved looks until you select a package again.</p>')+
@@ -1665,6 +1674,41 @@ function setSummary(d){
        [d.bundle?'Slot package':'',edited?'Edited banks':'',Object.keys(d.over).length?Object.keys(d.over).length+' overrides':'',d.exception?'JPEG only':''].filter(Boolean).join(' · ')+'</small>':'');
 }
 // The compact editor shares named sets, version history and Undo with the full worksheet.
+function renameMemories(){
+  const active=W.current(w);
+  dialog('Rename memory package',label('Package name',input('memoryName',active.name,'autofocus')),'Rename',async()=>{
+    const name=value('memoryName').trim();
+    check(name,'Enter a package name.');
+    if(name===active.name)return close();
+    check(!w.sets.some(t=>t.id!==active.id&&t.name.toLowerCase()===name.toLowerCase()),
+      'That name is taken. Check archived packages too.');
+    await change('Rename memory package',x=>{
+      const i=x.sets.findIndex(t=>t.id===active.id);
+      x.sets[i]={...x.sets[i],name};
+    });
+    toast('Renamed to '+name);
+  });
+  $('#memoryName').select();
+}
+async function archiveMemories(id,hide){
+  const set=w.sets.find(t=>t.id===id);
+  check(set&&!w.cardOperation&&!w.recovery,'Choose an available memory package.');
+  await change(hide?'Archive memory package':'Restore memory package',x=>{
+    const i=x.sets.findIndex(t=>t.id===id);
+    const next={...x.sets[i]};
+    if(hide)next.archived=true;
+    else delete next.archived;
+    x.sets[i]=next;
+    if(hide&&x.working?.id===id)x.working=null;
+  });
+  toast(set.name+(hide?' archived. M1–M4 stay as they are.':' restored to the package list.'));
+}
+function archivedMemories(){
+  archiveList('Archived memory packages',w.sets.filter(t=>t.archived).sort((a,b)=>a.name.localeCompare(b.name)).map(t=>({
+    name:t.name,action:'restoreMemories:'+t.id,note:Object.keys(t.drafts).map(n=>'M'+n).join(', '),
+    color:A.color(w,Object.values(t.drafts)[0],Number(Object.keys(t.drafts)[0]))
+  })));
+}
 function saveMemories(action='save'){
   const current=action==='save'?W.current(w):null;
   const fresh=action==='new';
@@ -1686,7 +1730,9 @@ function saveMemories(action='save'){
   };
   if(current)return save(current.name);
   const lost=fresh?unsavedSlots(slots):[];
-  dialog(fresh?'New memory package':action==='saveAs'?'Save current as…':'Save memory package',label('Package name',input('memoryName','','autofocus placeholder="Family weekend"'))+
+  const copying=action==='copy';
+  const suggested=copying?W.uniqueName(w.sets,W.current(w).name):'';
+  dialog(fresh?'New memory package':copying?'Create a copy':action==='saveAs'?'Save current as…':'Save memory package',label('Package name',input('memoryName',suggested,'autofocus placeholder="Family weekend"'))+
     (fresh?'<p>Start M1–M4 with four fresh profiles. Your saved packages and card stay unchanged.</p>':
       '<p>Save '+ns.map(n=>'M'+n).join(', ')+' together in your library. Your card stays unchanged.</p>')+
     (lost.length?warn('This replaces unsaved edits in '+lost.map(n=>'M'+n).join(', ')+'. Cancel to save them first.'):''),
@@ -1706,7 +1752,7 @@ function chooseMemories(id){
   draw(); // Keep the active selection if the user cancels.
   if(id==='new')return saveMemories('new');
   const next=w.sets.find(t=>t.id===id);
-  check(next&&!w.recovery&&!w.cardOperation,'Choose an available memory package.');
+  check(next&&!next.archived&&!w.recovery&&!w.cardOperation,'Choose an available memory package.');
   const changed=slots.filter(n=>next.drafts[n]&&!same(next.drafts[n],w.drafts[n]));
   return protectDrafts(changed,'Load '+esc(next.name)+'?','Load package',async()=>{
     await change('Load memory package',x=>{
@@ -2492,6 +2538,11 @@ async function handleClick(action){
       each(slots,i=>btn('readColumn:'+i,'Read M'+i))+'</div>');
     case 'beginProfile':return replaceColumn(slots.find(i=>!w.drafts[i])||slot,'New profile',A.fresh);
     case 'newColumn':return replaceColumn(n,'New profile',A.fresh);
+    case 'renameMemories':return renameMemories();
+    case 'copyMemories':return saveMemories('copy');
+    case 'archiveMemories':return archiveMemories(W.current(w).id,true);
+    case 'archivedMemories':return archivedMemories();
+    case 'restoreMemories':return archiveMemories(arg,false);
     case 'storeMemories':return saveMemories();
     case 'saveMemoriesAs':return saveMemories('saveAs');
     case 'readAll':return requestRead('all');
@@ -2781,7 +2832,7 @@ document.addEventListener('keydown',e=>{
     const next=e.key==='Home'?0:e.key==='End'?items.length-1:(i+(e.key==='ArrowUp'?-1:1)+items.length)%items.length;
     return items[next]?.focus();
   }
-  if(e.key==='Enter'&&modal.open&&['copyName','renameProfileName','renamePackageName'].includes(e.target.id)){
+  if(e.key==='Enter'&&modal.open&&['memoryName','copyName','renameProfileName','renamePackageName'].includes(e.target.id)){
     e.preventDefault();return enqueue(()=>handleClick('confirm'));
   }
   if(e.target.matches('.packageTabs [role=tab]')&&['ArrowLeft','ArrowRight','Home','End'].includes(e.key)){

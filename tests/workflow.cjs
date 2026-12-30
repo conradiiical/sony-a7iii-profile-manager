@@ -27,6 +27,14 @@ const M=require('../app/media'),S=require('../app/storage'),B=require('../app/co
   L.undo(w);assert.equal(W.current(w).draft,true);
   L.undo(w,true);assert.equal(W.current(w).number,2);
   assert.deepEqual(W.dirty(w),[]);
+  const hidden=L.copy(w);
+  hidden.working=null;
+  hidden.sets[0].archived=true;
+  const exported=await S.archive(hidden);
+  assert.deepEqual((await S.openArchive(exported)).sets,hidden.sets);
+  exported.payload.data.sets[0].archived='yes';
+  exported.sha256=await M.digest(exported.payload);
+  await assert.rejects(S.openArchive(exported),/Invalid memory package visibility/);
   const bundle=await S.archive(w),old=await S.archive(L.workspace());
   old.payload.version=2;delete old.payload.data.working;old.sha256=await M.digest(old.payload);
   assert.equal((await S.openArchive(old)).working,null);

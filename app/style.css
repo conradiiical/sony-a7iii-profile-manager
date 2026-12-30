@@ -307,8 +307,8 @@ html{scroll-padding-top:76px}
 .coltop .slotId{margin-right:auto;min-width:0}
 .coltop .slotId span{overflow:hidden;text-overflow:ellipsis}
 .coltop .colorButton{width:24px;height:24px;min-height:24px}
-:is(.coltop,.packageTab) .profileTrigger{width:27px;min-height:27px;padding:3px;border:1px solid transparent;background:transparent;color:#d8dee8}
-:is(.coltop,.packageTab) .profileTrigger:hover,:is(.coltop,.packageTab):has(:popover-open) .profileTrigger{background:#ffffff15;border-color:#ffffff40;color:white}
+:is(.coltop,.packageTab,.setHeading) .profileTrigger{width:27px;min-height:27px;padding:3px;border:1px solid transparent;background:transparent;color:#d8dee8}
+:is(.coltop,.packageTab,.setHeading) .profileTrigger:hover,:is(.coltop,.packageTab,.setHeading):has(:popover-open) .profileTrigger{background:#ffffff15;border-color:#ffffff40;color:white}
 .coltop>.newProfile{padding:2px 5px;min-height:27px;font-size:.8rem;white-space:nowrap}
 .profileActions{
  position:fixed;inset:auto;margin:0;width:198px;max-height:calc(100dvh - var(--menu-top) - 8px);top:var(--menu-top);padding:5px;border:1px solid #505661;

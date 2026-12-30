@@ -103,6 +103,7 @@ Each header keeps the assigned color or gradient as you move between columns. On
 The controls under **Memory Manager** apply across M1–M4. The four colors follow the profiles in slot order. **Basic** and **Advanced** change the view for every section. You can still change one section at a time.
 
 - The package picker shows four color dots in M1–M4 order. Choose **New package** and enter a name to start all four slots with their default settings. Cancel keeps your current drafts. Undo restores the previous arrangement after creation.
+- Open the menu beside **Memory Manager** to rename the selected package or create a numbered copy with your current edits. **Archive** hides the package and leaves M1–M4 on screen. Use **Archived** → **Restore** to return it to the picker without loading it.
 - With a package selected, use the arrow beside **Save** or **Saved** to keep a separate named copy of the profiles on screen. If only some slots have assignments, the copy includes just those slots. Loading a partial package leaves the other columns alone.
 - **Save** updates the selected package, including the current edits and Picture Profile assignments, or asks for a name the first time. It checks each assigned profile in memory and reads back the saved package. Individual shooting profiles have their own Save buttons. Saving or loading a package leaves the card untouched.
 - Choose a package to recall it. The app asks before replacing unsaved edits. You can undo the entire switch. A complete workspace export includes your memory packages.
