@@ -367,7 +367,15 @@ html{scroll-padding-top:76px}
  .cardActions .synced .icon{display:none}
 }
 .simple .sheet .field select{min-height:30px}
-.simple .packbar input{max-width:230px}
+.simple main:has(>.tabStrip){padding-top:12px}
+.lookPanel .packbar{margin:8px 0;gap:8px}
+.lookPanel .packbar .tools{gap:8px}
+.lookPanel .packbar .tools:last-child{margin-left:auto}
+.lookPanel .packbar input{width:clamp(180px,18vw,300px)}
+.lookPanel .packbar :is(input,button:not(.colorButton)){min-height:32px;padding:4px 10px}
+.lookPanel .packageGrid{margin:0}
+.lookPanel .packageGrid thead th{padding-block:4px}
+.lookPanel .packageGrid thead .quiet{min-height:24px;padding:1px 6px}
 @media(max-width:1150px){
  .simple .sheet .memory{padding-left:7px;padding-right:7px}
 }
@@ -382,20 +390,21 @@ html{scroll-padding-top:76px}
  .simple main:has(>.sheet),.simple main:has(>.lookPanel){display:flex;flex-direction:column;height:calc(100dvh - 66px)}
  .simple .sheet,.simple .packageGrid{min-height:320px;flex:1;max-height:none}
  .simple .lookPanel{min-height:0;display:flex;flex:1;flex-direction:column}
- .simple main>.heading,.simple .packbar,.simple .banknav,.simple .tabStrip{flex-shrink:0}
+ .simple main>.heading,.simple .packbar,.simple .tabStrip{flex-shrink:0}
 }
 
 .tabStrip,.packageTabs,.packageTabs button{display:flex;align-items:center;gap:6px}
-.tabStrip{border-bottom:1px solid #42454f;margin:0 0 14px;min-width:0}
+.tabStrip{border-bottom:1px solid #42454f;min-width:0}
+.tabStrip>.quiet{margin-left:auto;flex:none;font-size:.86rem}
 .packageTabs{min-width:0;overflow-x:auto;scrollbar-width:thin}
-.packageTabs button{flex:none;gap:9px;min-height:43px;padding:8px 17px;max-width:260px;color:#c2c4ce;border:0;border-radius:7px 7px 0 0;background:#1c1e24}
+.packageTabs button{flex:none;gap:8px;min-height:36px;padding:6px 13px;max-width:260px;color:#c2c4ce;border:0;border-radius:7px 7px 0 0;background:#1c1e24}
 .packageTabs button[aria-selected=true]{background:linear-gradient(90deg,var(--tint),var(--end)) top/100% 3px no-repeat,
  linear-gradient(90deg,color-mix(in srgb,var(--tint) 14%,#1c1e24),color-mix(in srgb,var(--end) 14%,#1c1e24));color:white}
 .packageTabs span,.colorSelect span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .packageTabs i,.colorSelect i,.archiveItem i{display:inline-block;width:11px;height:11px;flex:none;border-radius:50%;background:var(--tint);box-shadow:inset 0 0 0 1px #ffffff55}
 .packageTabs small{font-size:.73rem;color:#ffc075}
 .packageTabs button:focus-visible{outline-offset:-3px}
-.addTab{min-height:33px;width:34px;flex:none;padding:0;font-size:1.4rem}
+.addTab{min-height:29px;width:30px;flex:none;padding:0;font-size:1.4rem}
 .lookPanel .primary{min-width:95px}
 @supports (appearance:base-select){
  .colorSelect,.colorSelect::picker(select){appearance:base-select}
@@ -479,7 +488,7 @@ dialog:has(.archiveItem),dialog:has(.archiveConfirm){max-width:min(94vw,500px)}
 .ppActions .pasted{background:#1c3934}
 .ppActions .copied,.ppActions .pasted{color:#9bd8c0;border-color:#477369}
 .ppActions .quiet{color:var(--white)}
-.banknav .clipSource{color:#ffbb79;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:38ch}
+.packbar .clipSource{flex:1 1 0;min-width:0;color:#ffbb79;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:38ch}
 
 /* Per-section view controls sit above the settings they affect. */
 .simple .sheet .band th>div{gap:12px;flex-wrap:wrap}

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Start Picture Profiles with package tabs and a compact toolbar. Keep PP labels and resets in the grid.
+
 - Remove the recurring card selection tip from Memory Manager.
 
 - Show Saved for unchanged Picture Profile packages. Update Save as you type a name or edit any of the ten looks.

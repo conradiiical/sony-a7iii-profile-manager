@@ -258,6 +258,8 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),prev
     await pick('cell2-ab1',-2);await act('newColumn:2');await act('close');assert.equal(await p.inputValue('#cell2-ab1'),'-2');
     await act('undo');assert.equal(await p.inputValue('#cell2-ab1'),'3');
     await act('page:packages');assert.equal(await p.locator('.packageGrid [data-field]').count(),250);
+    assert.equal(await p.locator('main>.heading,.banknav,[data-a^="jump:"]').count(),0);
+    assert.equal(await p.locator('.packageGrid [data-bank-name]').count(),10);
     const tabs=p.getByRole('tab');
     assert.deepEqual(await tabs.allTextContents(),['Everyday Film','Indoor Film']);
     assert.equal(await p.locator('main .cardActions,main #packageVersion').count(),0);

@@ -880,15 +880,16 @@ function tabBar(p,errors){
     return `<button type="button" role="tab" id="tab-${family}" data-a="packageTab:${family}" aria-controls="lookPanel"
       aria-selected="${on}" tabindex="${on?0:-1}" data-swatch="${color}" title="${name}"><i aria-hidden="true"></i><span>${name}</span>${dirty?'<small>Draft</small>':''}</button>`;
   });
-  const title=heading('Picture Profiles','Each package holds ten looks. Choose the active look in Memory Manager.',
-    count?btn('archivedPackages','Archived ('+count+')'):'');
-  if(!list.length)return title+panel('No open packages','<p>Create a package with factory settings or restore one from Archived.</p>'+btn('newPackage','+ New package','primary'));
-  return title+
-    '<div class="tabStrip"><div class="packageTabs" role="tablist" aria-label="Picture Profile packages">'+tabs+'</div>'+
-    btn('newPackage','+','addTab',false,'New package')+'</div>'+
+  const archived=count?btn('archivedPackages','Archived ('+count+')','quiet'):'';
+  if(!list.length)return panel('No open packages','<div class="tools">'+btn('newPackage','+ New package','primary')+archived+'</div>');
+  const copied=ppClip?'Copied from '+esc(ppClip.name.trim()||'Untitled package')+' · PP'+ppClip.from:'';
+  return '<div class="tabStrip"><div class="packageTabs" role="tablist" aria-label="Picture Profile packages">'+tabs+'</div>'+
+    btn('newPackage','+','addTab',false,'New package')+archived+'</div>'+
     '<section class="lookPanel" id="lookPanel" role="tabpanel" aria-labelledby="tab-'+p.family+'">'+
     '<div class="bar packbar"><div class="tools">'+colorButton('package',active.color)+
-    label('Name ',input('packName',p.name,'placeholder="Package name"'))+'</div><div class="tools">'+
+    input('packName',p.name,'aria-label="Package name" placeholder="Package name"')+'</div>'+
+    (copied?'<small class="clipSource" role="status" title="'+copied+'">'+copied+'</small>':'')+
+    '<div class="tools">'+
     btn('archivePackage','Archive','quiet')+btn('copyPackage','Create a copy','',!!errors.length)+packageSaveButton(active.dirty,!!errors.length||!p.name.trim())+'</div></div>';
 }
 async function archivePackage(){
@@ -964,9 +965,7 @@ function packages(){
     return '<tr><th>'+(group?'<small class="accent">'+group+'</small>':'')+name+'</th>'+each(C.banks,b=>'<td>'+control(C.pk(b,i),s,null,'package',true)+'</td>')+'</tr>';
   });
   if(!extended){
-    return tabBar(p,errors)+warn(errors.join(' · '))+'<div class="tools banknav">'+each(C.banks,b=>btn('jump:'+b,'PP'+b,'quiet'))+
-      (ppClip?'<small class="clipSource" role="status">Copied from '+esc(ppClip.name.trim()||'Untitled package')+' · PP'+ppClip.from+'</small>':
-        '<small>↶ resets one look to factory settings</small>')+'</div>'+table(header,body+ppActions(p),'matrix packageGrid')+'</section>';
+    return tabBar(p,errors)+warn(errors.join(' · '))+table(header,body+ppActions(p),'matrix packageGrid')+'</section>';
   }
   return heading('Picture Profiles','Build ten named looks together. White balance and exposure stay with the shooting profile.',
     (packageOrigin?btn('returnPackage','Return to '+originLabel())+btn('localPackage','Apply only to '+originLabel(),'',!!errors.length):'')+
