@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Remove the recurring card selection tip from Memory Manager.
+
 - Show Saved for unchanged Picture Profile packages. Update Save as you type a name or edit any of the ten looks.
 
 - Connect with view access in the personal manager. Show current card permissions separately from backup status. Request card edits at final confirmation only when needed and keep a readable card connected after a declined request.

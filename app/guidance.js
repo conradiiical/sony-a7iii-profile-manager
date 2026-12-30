@@ -6,7 +6,6 @@ function preferences(raw){
   if(raw?.schema!==1)return out;
   if(['dismissed','started'].includes(raw.welcome))out.welcome=raw.welcome;
   if(['later','offered','download'].includes(raw.backupOffer))out.backupOffer=raw.backupOffer;
-  if(raw.hideCardTip===true)out.hideCardTip=true;
   return out;
 }
 function merge(raw,patch){

@@ -88,7 +88,6 @@ function guides(){
     const c=require('./registry').active(w);
     if(c)card=strip('<strong>Editing '+esc(c.name)+'</strong>',btn('sd:loose','Open unassigned drafts'));
     else if(w.cards?.items?.length)card=strip('Editing unassigned drafts',btn('sd:manage','My cards'));
-    if(!offer&&!result&&!replay&&!source&&!tips.hideCardTip&&!G.empty(w))card+=strip('<small>Choose the whole card to remember it. Reading and backups only need view access. Chrome may ask for edit access when you confirm a card change.</small>',btn('hideCardTip','Don’t show this tip again','quiet'));
   }
   /* @endDirectory */
   const intro=page==='home'&&(replay||(!source&&!tips.welcome&&G.empty(w)))?
@@ -2233,7 +2232,6 @@ async function handleClick(action){
     }
     case 'returnPackage':return returnPackage();
     case 'localPackage':return applyPackage(packageOrigin,null,copy(bench()));
-    case 'hideCardTip':await remember({hideCardTip:true});break;
     case 'backupStatus':page='backups';break;
     case 'dismissGuide':replay=false;await remember({welcome:'dismissed'});break;
     case 'resetTips':await remember(null);page='home';replay=true;break;
