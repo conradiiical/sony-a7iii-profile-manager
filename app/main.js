@@ -124,15 +124,31 @@ function sourceBar(){
     (source?'<span class="location" title="'+path+'">'+path+'</span><span class="readOnly">/* @native */'+(sessions.get(source)?.paired?'Review required':'Read only')+'/* @elseNative */Read only/* @endNative */'+(count<4?' · '+count+'/4':'')+'</span>'+
       btn('dropSource','×','quiet',false,disconnect):'<span class="simStatus">'+empty+'</span>')+'</div>';
 }
-async function pickSource(){
+/* @native */
+function matchFolder(error){
+  source=null;
+  draw();
+  batchStep('Check the PRIVATE folder',
+    '<p>Chrome may have used PRIVATE in one picker and private in another. This can also mean you selected a different card or file.</p>'+
+    '<p>If this is the same card, select its top level with view access only. Chrome will grant read access to the whole card. The app checks top-level names and the four Sony memory files. It never opens your photos.</p>'+
+    '<p>Cancel to reconnect PRIVATE directly. Either way you must start a fresh review.</p>',
+    'Check card folder',async()=>{
+      const parent=await window.showDirectoryPicker({mode:'read',id:'sony-card-check'});
+      const matched=await destination.repair(parent,error);
+      close();
+      await pickSource(matched);
+    });
+}
+/* @endNative */
+async function pickSource(/* @native */matched/* @endNative */){
   check(!w.recovery,'Resolve the interrupted operation in the original workspace first.');
   /* @normal */if(!window.showDirectoryPicker)return dialog('Folder access unavailable','Open this local app in desktop Chrome and choose your SD card or its PRIVATE folder.');/* @defaultEnd */
   try{
     /* @normal */const dir=await window.showDirectoryPicker({mode:'read',id:'sony-private'});/* @defaultEnd */
     /* @round *//* @native */
-    const dir=await window.showDirectoryPicker({mode:'read',id:'sony-private'});
+    const dir=matched?.root||await window.showDirectoryPicker({mode:'read',id:'sony-private'});
     const session=['PRIVATE','private'].includes(dir.name)?
-      await destination.open(dir,db,()=>offline&&!updateReady,buildID):null;
+      await destination.open(dir,db,()=>offline&&!updateReady,buildID,matched?.verify):null;
     const selected=session?session.reader:await Source.connect(dir);
     if(session)sessions.set(selected,session);
     /* @elseNative */const session=await Batch.connect(destination),selected=session.reader;
@@ -149,6 +165,7 @@ async function pickSource(){
     /* @endNative */toast('Four memories verified · Read only');
   }catch(e){
     if(e.name==='AbortError')return;
+    /* @native */if(e instanceof destination.PathMismatch)return matchFolder(e);/* @endNative */
     dialog('Could not open folder',warn(e.name==='NotFoundError'?'Could not find the Sony memory folder.':e.message)+
       '<p>Choose the SD card or a folder along PRIVATE → SONY → SETTING → 7M3N. If Chrome blocks the card itself, open PRIVATE instead. Your previous source is unchanged.</p>');
   }
@@ -1115,6 +1132,14 @@ async function setupCardBackup(){
   const session=sessions.get(source);
   if(!session||!canReview())return dialog('Select PRIVATE first',
     '<p>Insert the disposable card in the Mac reader. Select PRIVATE with view access only. Check all four slots, then return to Backups.</p>');
+  batchStep('Check folder spelling',
+    '<p>Before ejecting, choose CAMPRO01.DAT in PRIVATE → SONY → SETTING → 7M3N. This checks that Chrome can match the file to the selected folder. No edit permission is requested.</p>',
+    'Check M1',async()=>{
+      await session.checkPath();
+      await snapshotBeforeRemoval(session);
+    });
+}
+async function snapshotBeforeRemoval(session){
   const enrollment=await session.enroll(w,db);
   source=null;draw();
   batchStep('Eject the card in Finder',
@@ -1582,6 +1607,7 @@ function batchStep(title,body,action,fn,required){
       source=null;
       const saved=await db.read().catch(()=>null);
       if(saved)w=saved;
+      /* @native */if(e instanceof destination.PathMismatch)return matchFolder(e);/* @endNative */
       const progress=w.cardOperation;
       dialog('Operation stopped',warn(e.name==='QuotaExceededError'?'Storage is full. Check the SD card and the Mac backup drive.':e.name==='AbortError'?'Selection cancelled. No automatic retry will run.':e.message)+
         (progress?.schema==='batch-1'?'<p>Last recorded · Verify these against the files before continuing.</p>'+

@@ -329,3 +329,11 @@ We stopped after the second memory finished, with all streams closed. The manage
 That experience changed the next version. A photographer still has to select the exact file again. If Chrome remembers access, the manager asks whether to use it for this review. It refuses broad edit permission on a folder. The final confirmation is separate.
 
 The next question was where the backup lives. Two folders can sit on the same card. We added a setup step that verifies the copy while the card is physically out of the reader. We rehearsed removal in browser storage. The real removal check and the updated permission flow still need a supervised test together.
+
+## 29 December 2026 · One directory, two spellings
+
+Chrome showed PRIVATE when selecting the folder and private when walking down to the memory file. The Mac identified the same directory both ways. Chrome couldn’t link the selected file back to the folder, so the trial stopped before requesting an edit. By then the photographer had already ejected the card and verified the backup.
+
+We repeated the pairing with consistent spelling. Cancellation, four changes and restoration all passed. The camera recalled the restored memories and all four files came back byte for byte.
+
+The next build asks for a read-only M1 check before ejection. When the two pickers disagree, the photographer can choose the card’s top level for a separate check. That lets us reject two genuinely different folders even when they hold identical copies of the memories. We have rehearsed this fix with generated files. The native Mac picker check is still ahead.

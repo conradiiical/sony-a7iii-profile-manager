@@ -2,6 +2,7 @@
 // Scope and match every fresh file selection, including an already granted file.
 // Bind one read-only PRIVATE selection and an independent identity to this session.
 const {check,filename,path}=require('./media');
+const {PathMismatch}=require('./private-path');
 function scopedPicker(picker){
   check(typeof picker==='function','Missing picker.');
   let root;
@@ -17,11 +18,17 @@ function scopedPicker(picker){
     async pick(n){
       const name=filename(n);
       check(root,'Select PRIVATE first.');
-      const files=await picker('file',{id:'sony-memory',startIn:root,multiple:false,
+      let startIn=root;
+      for(const k of path.slice(1)){
+        startIn=await startIn.getDirectoryHandle(k,{create:false});
+        check(startIn.kind==='directory'&&startIn.name===k,'Unexpected memory folder.');
+      }
+      const files=await picker('file',{id:'sony-memory',startIn,multiple:false,
         excludeAcceptAllOption:true,types:[{description:name,accept:{'application/octet-stream':['.DAT']}}]});
-      check(files?.length===1&&files[0].kind==='file'&&files[0].name===name&&
-        JSON.stringify(await root.resolve(files[0]))===JSON.stringify([...path.slice(1),name]),
-        'Select only the original '+name+'.');
+      check(files?.length===1&&files[0].kind==='file'&&files[0].name===name,'Select only the original '+name+'.');
+      const relative=await root.resolve(files[0]);
+      if(relative===null)throw new PathMismatch(root,files[0],n);
+      check(JSON.stringify(relative)===JSON.stringify([...path.slice(1),name]),'Select only the original '+name+'.');
       return files[0];
     }
   };

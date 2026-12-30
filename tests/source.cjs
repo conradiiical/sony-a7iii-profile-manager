@@ -92,6 +92,19 @@ function card(){
     t.dirs[3]={...t.dirs[3],isSameEntry:()=>false};
     await assert.rejects(connected.read(4),/Folder changed/);
   }
+  for(const fault of ['lower','NotFoundError','NotAllowedError','NotReadableError']){
+    const t=card(),requests=[];
+    t.dirs[0].name='private';
+    const volume={name:'SD',kind:'directory',queryPermission:()=> 'prompt',
+      getDirectoryHandle(k,o){
+        requests.push(k);assert.deepEqual(o,{create:false});
+        if(k==='PRIVATE'&&fault!=='lower')throw new DOMException('Stop',fault);
+        return t.dirs[0];
+      }};
+    if(fault==='lower'||fault==='NotFoundError')assert.deepEqual((await connect(volume)).errors,{});
+    else await assert.rejects(connect(volume),{name:fault});
+    assert.deepEqual(requests,fault==='NotFoundError'?['PRIVATE','private']:['PRIVATE']);
+  }
   for(const name of ['Private','private-copy','ROOT','Pictures']){
     const requested=[];
     await assert.rejects(connect({kind:'directory',name,queryPermission:()=> 'prompt',

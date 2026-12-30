@@ -31,6 +31,7 @@ if(round||trial){
     if(native){
       sources['./destination']=read('app/standalone.js');
       sources['./qualified-picker']=read('app/qualified-picker.js');
+      sources['./private-path']=read('app/private-path.js');
       sources['./qualification']='module.exports='+JSON.stringify(native);
     }else sources['./destination']=read('tests/batch-rig.cjs');
     if(!native)sources['./folder']=sources['./folder'].replace("window.showDirectoryPicker","require('./destination').backup");

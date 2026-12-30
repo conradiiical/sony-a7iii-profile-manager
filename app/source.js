@@ -2,7 +2,7 @@
 // A session can read only the four fixed names. Never enumerate a directory or create an entry.
 const {MemoryConflict,path,slots,filename,check,validate,original,digest}=require('./media');
 
-// The picker may lowercase the selected folder. Only request canonical descendants.
+// Chrome can report PRIVATE as private. Keep every descendant exact.
 // A path starting below PRIVATE cannot establish the names of its ancestors.
 const media=/^(DCIM|MISC|MP_ROOT|AVCHD|BDMV|M4ROOT|AVF_INFO|[0-9]{3}[A-Z0-9_]{5}|CAMPRO.*)$/i;
 async function readOnly(dir){
@@ -20,8 +20,12 @@ async function connect(root){
     let dir=root;
     await readOnly(dir);
     for(const name of remaining){
-      dir=await dir.getDirectoryHandle(name,{create:false});
-      check(dir.kind==='directory'&&dir.name===name,'Expected '+path.join('/'));
+      try{dir=await dir.getDirectoryHandle(name,{create:false})}
+      catch(e){
+        if(name!==path[0]||e.name!=='NotFoundError')throw e;
+        dir=await dir.getDirectoryHandle('private',{create:false});
+      }
+      check(dir.kind==='directory'&&(dir.name===name||name===path[0]&&dir.name==='private'),'Expected '+path.join('/'));
       await readOnly(dir);
     }
     return dir;

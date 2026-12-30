@@ -5,6 +5,7 @@ const {check,slots,path,filename,original,unpack,digest,compareFiles}=require('.
 const Card=require('./card'),Batch=require('./batch'),S=require('./storage'),L=require('./library');
 const {resolveFour,verifiedState}=require('./write-checks');
 const {scopedPicker}=require('./qualified-picker');
+const {PathMismatch,repair,checkSample}=require('./private-path');
 const config=require('./qualification');
 const label='Disposable card trial';
 const blocked='Writing disabled. Use the approved local Chrome session on your Mac.';
@@ -84,11 +85,18 @@ async function verifyShell(ready,build){
   }).finally(()=>channel.port1.close());
   check(ok&&worker===navigator.serviceWorker.controller&&ready(),message);
 }
-async function open(root,store,ready,build){
+async function open(root,store,ready,build,verify){
   const picker=scopedPicker((kind,options)=>kind==='directory'?root:window.showOpenFilePicker(options));
   const initial=(await store.read('folder'))?.binding;
   const id=initial?.id||L.id();
   const owns=(w,backup)=>!!initial&&(initial.backup===backup||w.cardPairs?.[backup]===id);
+  async function verifyRoot(){
+    if(verify)return verify(initial?.root);
+    if(!initial||await root.isSameEntry(initial.root))return;
+    if(initial.root.name!==root.name&&['PRIVATE','private'].includes(initial.root.name))
+      throw new PathMismatch(root,initial.root);
+    throw Error('This PRIVATE folder differs from the paired folder. Reconnect the original card.');
+  }
   const available=async()=>{
     await environment();
     check(ready(),'Wait for Offline ready. Close other Manager windows and finish any pending update first.');
@@ -96,7 +104,8 @@ async function open(root,store,ready,build){
       await root.queryPermission(readOnly)==='granted',permission);
     const link=await store.read('folder'),pair=link?.binding;
     check(initial&&pair?.id===id&&link.name===pair.name&&pair.backup===initial.backup&&
-      await root.isSameEntry(pair.root)&&await root.isSameEntry(initial.root),guidance);
+      await initial.root.isSameEntry(pair.root),guidance);
+    await verifyRoot();
     check(await root.resolve(link.dir)===null&&await link.dir.resolve(root)===null,guidance);
     return link;
   };
@@ -105,7 +114,7 @@ async function open(root,store,ready,build){
     select:picker.select,
     async identity(selected){
       check(root===selected,blocked);
-      if(initial)check(await root.isSameEntry(initial.root),'This PRIVATE folder differs from the paired folder. Reconnect the original card.');
+      await verifyRoot();
       return id;
     },
     async preflight(readerConfirmed,w,restore){
@@ -146,6 +155,13 @@ async function open(root,store,ready,build){
       return true;
     }
   });
+  session.checkPath=async()=>{
+    await environment();
+    const file=await picker.pick(1);
+    await verifyRoot();
+    await checkSample(root,file,1);
+    await session.reader.read(1);
+  };
   session.enroll=async(w,db)=>{
     await environment();
     await verifyShell(ready,build);
@@ -156,4 +172,4 @@ async function open(root,store,ready,build){
   session.paired=!!initial;
   return session;
 }
-module.exports={label,open,environment};
+module.exports={label,open,environment,PathMismatch,repair};

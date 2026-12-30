@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Support the lowercase private folder when reading from a card root. Record the Round D camera and return checks. Add a read-only M1 check before ejection and an optional parent-folder check in the isolated trial. Keep per-file identity, approval, backup and review requirements.
+
 - Record four successful camera checks and byte-exact readback in Round B. Add Round C's isolated offline candidate with verified backup pairing, explicit handling for retained file grants, recovery after restart and pairing-specific restore eligibility. Keep the ordinary release read-only for card files.
 
 - Add isolated multi-slot review, backup verification, per-file permission checks, one confirmation, sequential readback and guided recovery. Exercise all 15 nonempty selections in both directions and interrupt Chrome between close and readback. Record the camera result for the supervised M4 edit. The normal manager still has no physical writer.

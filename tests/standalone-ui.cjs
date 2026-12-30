@@ -16,6 +16,7 @@ function fixtures({names,path,before}){
   const fault=()=>sessionStorage.fault;
   const guard=x=>{if(!x)throw Error('Unexpected capability')};
   let lookup;
+  const roots={};
   window.showDirectoryPicker=async options=>{
     const store=await navigator.storage.getDirectory();
     guard(options.mode==='read');
@@ -23,10 +24,25 @@ function fixtures({names,path,before}){
       if(fault()==='cancelFolder')throw new DOMException('Cancel','AbortError');
       return store.getDirectoryHandle('Vault',{create:true});
     }
+    if(options.id==='sony-card-check'){
+      trace('parent');
+      if(fault()==='alias'){
+        // Model the single ExFAT listing over two distinct OPFS paths.
+        store.queryPermission=async o=>o.mode==='read'?'granted':'prompt';
+        store.keys=async function*(){yield 'DCIM';yield 'PRIVATE'};
+        store.getDirectoryHandle=async(k,o)=>{guard(o.create===false&&Object.hasOwn(roots,k));return roots[k]};
+        lookup=roots.private.lookup;
+        return store;
+      }
+      const wrong=await store.getDirectoryHandle('Elsewhere',{create:true});
+      wrong.queryPermission=async o=>o.mode==='read'?'granted':'prompt';
+      return wrong;
+    }
     guard(options.id==='sony-private');
     let dir=store;
     const tree=[];
-    for(const name of path){
+    const first=fault()==='seedLower'?'private':path[0];
+    for(const name of [first,...path.slice(1)]){
       dir=await dir.getDirectoryHandle(name,{create:true});
       dir.queryPermission=async o=>o.mode==='read'?'granted':fault()==='broad'?'granted':'prompt';
       tree.push(dir);
@@ -39,12 +55,12 @@ function fixtures({names,path,before}){
       };
     }
     lookup=dir.getFileHandle.bind(dir);
-    if(!localStorage.seeded){
+    if(!localStorage['seeded'+first]){
       for(const [i,name] of names.entries()){
         const h=await lookup(name,{create:true}),s=await h.createWritable();
         await s.write(Uint8Array.from(before[i]));await s.close();
       }
-      localStorage.seeded='1';
+      localStorage['seeded'+first]='1';
     }
     dir.getFileHandle=async(name,opt)=>{
       guard(names.includes(name)&&opt.create===false);
@@ -53,13 +69,17 @@ function fixtures({names,path,before}){
       h.createWritable=h.requestPermission=()=>{throw Error('Unexpected folder-derived access')};
       return h;
     };
+    roots[first]=tree[0];
+    tree[0].lookup=lookup;
     return tree[0];
   };
   window.showOpenFilePicker=async o=>{
     const name=o.types[0].description,n=names.indexOf(name)+1;
-    guard(n&&o.multiple===false&&o.startIn.name===path[0]);
+    guard(n&&o.multiple===false&&o.startIn.name===path.at(-1));
     trace('pick'+n);
     if(fault()==='cancel')throw new DOMException('Cancel','AbortError');
+    if(fault()==='alias')return [await roots.private.lookup(name)];
+    if(fault()==='outside')return [await (await navigator.storage.getDirectory()).getFileHandle(name,{create:true})];
     const h=await lookup(name),open=h.createWritable.bind(h),key='grant'+n;
     h.queryPermission=async()=>localStorage[key]||'prompt';
     h.requestPermission=async a=>{
@@ -140,8 +160,20 @@ function fixtures({names,path,before}){
     await p.reload();await ready();
     await act('page:backups');
     await act('folderPick');await expect('Select PRIVATE first');await act('close');
+    await fault('seedLower');await connect();
+    await fault('alias');await connect();await act('folderPick');await step('Check M1');
+    await expect('Check the PRIVATE folder');await step('Check card folder');
+    await p.locator('dialog[open]').waitFor({state:'hidden'});
+    await act('folderPick');await step('Check M1');await expect('Eject the card');
+    assert.equal(await trace(),'pick1 parent pick1 ');await act('close');
+    await p.evaluate(()=>sessionStorage.trace='');
+    await fault('outside');await connect();await act('folderPick');await step('Check M1');
+    await expect('Check the PRIVATE folder');await step('Check card folder');
+    await expect('Operation stopped');await act('close');assert.equal(await trace(),'pick1 parent ');
+    await fault('');await p.evaluate(()=>sessionStorage.trace='');
     for(const scenario of ['present','io','cancelFolder','']){
-      await connect();await act('folderPick');await expect('Eject the card');await disabled();
+      await connect();await act('folderPick');await step('Check M1');await expect('Eject the card');await disabled();
+      assert.equal(await trace(),'pick1 ');await p.evaluate(()=>sessionStorage.trace='');
       await fault(scenario);await p.evaluate(out=>window.unmounted=out,scenario!=='present');
       await check('removed');await step('Check separation');
       if(!scenario||scenario==='cancelFolder')await step('Choose Mac folder');
