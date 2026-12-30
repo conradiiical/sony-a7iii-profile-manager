@@ -9,17 +9,15 @@ const available=new Map();
 // Cache only its last comparison per column, never a plan the writer can commit.
 const comparisons=new WeakMap();
 function slotMatch(reader,n,settings){
-  if(!reader?.baseline||!settings)return null;
+  if(!reader?.baseline||!settings)return false;
   if(!comparisons.has(reader))comparisons.set(reader,{});
   const cache=comparisons.get(reader),last=cache[n];
   if(last&&A.sameSettings(last.settings,settings))return last.match;
-  let match=null;
+  let match=false;
   try{
     const plan=require('./compiler').review(reader.baseline(n),n,settings);
-    if(!plan.errors.length&&!plan.changes.length){
-      const manual=require('./workflow').manualKeys(plan);
-      match=manual.length?{manual:manual.map(key=>({key,...plan.rows[key]}))}:{written:true};
-    }
+    // Manual camera adjustments belong in the report, independent of file status.
+    match=!plan.errors.length&&!plan.changes.length;
   }catch{ /* Leave the normal checked action available for an unsupported file. */ }
   cache[n]={settings,match};
   return match;

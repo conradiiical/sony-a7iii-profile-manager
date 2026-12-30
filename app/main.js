@@ -619,8 +619,7 @@ function columnActions(n,d,s,changed){
   /* @native */if(sessions.get(source)?.paired){
     const blocked=!d||!canReview()||!!C.saveConflicts(s).length;
     /* @directory */const match=!blocked&&require('./card-ui').slotMatch(source,n,s);/* @endDirectory */
-    const write=/* @directory */match?.written?btn('cardReview:'+n,icon('check')+'Written','synced',true,'M'+n+' matches the last verified card settings'):
-      match?.manual?btn('manualSlot:'+n,'Check','partial',false,'M'+n+' · Check settings on the camera'):
+    const write=/* @directory */match?btn('cardReview:'+n,icon('check')+'Written','synced',true,'M'+n+' writable settings match the last verified card file'):
       /* @endDirectory */btn('cardReview:'+n,icon('writeCard')+'Write','',blocked,
         sessions.get(source).onePicker?'Write M'+n+' only':'Review changes for M'+n+' before writing');
     return '<div class="cardActions">'+save+read+write+'</div>'+warn(err);
@@ -2381,12 +2380,6 @@ async function handleClick(action){
       return A.modified(w,w.drafts[n])?confirmTransfer(n,true):writeColumn(n);
     case 'checkColumn':return transferDetails(n);
 /* @end */
-    /* @directory */case 'manualSlot':{
-      const match=require('./card-ui').slotMatch(source,n,state(w.drafts[n]));
-      if(!match?.manual)return draw();
-      return dialog('Check M'+n+' on your camera','<p>All settings the app can write already match. Check these on the camera.</p>'+
-        each(match.manual,({key,request,result})=>'<p><strong>'+esc(keyName(key))+'</strong> · '+esc(fmt(key,request))+'<br>On card · '+esc(fmt(key,result))+'</p>'));
-    }/* @endDirectory */
     case 'cardReview':return chooseReview(n);
     case 'exportOriginals':return exportOriginals();
     case 'cardBackup':return cardTask();

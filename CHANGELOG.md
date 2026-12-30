@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- Show **Written** on matching card slots and **Check** when only manual adjustments remain. Move write and restore results to a 12-second bottom notification with **Details** and **×**.
+- Keep **Written** green when all writable settings match. Show manual camera reminders in the amber notification and beside the affected settings. Move write and restore results to a 12-second bottom notification with **Details** and **×**.
 
 - **Read** loads one column and checks for unsaved changes before replacing it. Matching settings keep their local names, colors and package assignments. White balance reminders appear in the bottom notification.
 

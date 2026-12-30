@@ -357,12 +357,18 @@ function fixtures({names,path,before,personal}){
       await p.evaluate(()=>window.decline=false);
       console.log('View-only connect and backup, cancellation, registration denial, grant, revocation and column write denial passed.');
       const verified=async n=>{
-        const notice=p.locator('#notice.verified').filter({hasText:'M'+n+' written and verified'});
+        const notice=p.locator('#notice').filter({hasText:'M'+n+' written and verified'});
         await notice.waitFor();
+        assert.equal(await notice.evaluate(el=>el.classList.contains('verified')),n!==3);
+        if(n===3){
+          assert.match(await notice.innerText(),/Check the manual settings/);
+          assert.equal(await p.locator('#cell3-ev ~ .manualOnly').innerText(),'Manual');
+        }
         assert.ok((await notice.boundingBox()).y>p.viewportSize().height/2);
         assert.equal(await p.locator('.quickGuide.outcome').count(),0);
         const written=p.locator('[data-a="cardReview:'+n+'"]');
         assert.equal(await written.innerText(),'Written');
+        assert.ok(await written.evaluate(el=>el.classList.contains('synced')));
         assert.ok(await written.isDisabled());
         assert.equal(await p.locator('dialog[open]').count(),0);
         assert.deepEqual(await files(),expected.slice(0,n).concat(before.slice(n)));
@@ -390,6 +396,7 @@ function fixtures({names,path,before,personal}){
       assert.ok(await p.locator('[data-a="cardReview:2"]').isEnabled());
       assert.deepEqual(await files(),expected.slice(0,1).concat(before.slice(1)));
       for(const n of [2,3,4]){
+        if(n===3)await p.selectOption('#cell3-ev','0');
         await act('cardReview:'+n);await verified(n);
       }
       console.log('One-click writes survived reload, isolated M1–M4 and kept interrupted recovery explicit.');
