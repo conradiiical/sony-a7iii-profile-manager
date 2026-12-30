@@ -6,6 +6,7 @@ Run `node tools/build-manager.cjs` and `node tools/preview.cjs` from the reposit
 
 You can edit without a card. **New profile** opens the first available column. **Read from card** lets you choose a slot. **Restore a backup** brings in work from another browser. Canceling setup leaves your drafts alone. **Help → Show setup tips again** brings back the shortcuts.
 
+- Brief updates appear at the bottom of the window. Select **×** to dismiss one early.
 - **Saved in browser** means this browser has your draft. **Save** gives it a place in the local library. Selecting another tab or changing browsers does not sync libraries. Archive is reversible through Undo or Archived. Existing assignments keep their settings.
 - **Browser only** means there is no linked automatic backup. **Backups → Download a backup** saves a portable workspace. Check Downloads and keep that file away from camera media. A download doesn't prove that automatic backups are working.
 - **Last checked** records the most recent verification of the linked copy, even if no file changed. **Backup paused** means newer edits may exist only in the browser. Reconnect the original folder. A changed file requires review. A new folder requires new verification.

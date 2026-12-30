@@ -45,8 +45,16 @@ const short=(s,p)=>[fmt('mode',s.mode).split(' · ')[0],fmt('format',s.format),p
 const currentProfiles=()=>A.profiles(w);
 const revPairs=()=>w.revisions.slice().reverse().map(r=>[r.id,revLabel(r)]);
 const pinLabel=d=>d?esc(describe(d))+'<small>'+esc(short(state(d),packageOf(d)))+'</small>':'Unassigned';
+function dismissNotice(){
+  clearTimeout(timer);
+  notice.hidden=true;
+}
+notice.querySelector('button').addEventListener('click',dismissNotice);
 function toast(message){
-  clearTimeout(timer);notice.textContent=message;notice.hidden=false;timer=setTimeout(()=>notice.hidden=true,4500);
+  clearTimeout(timer);
+  notice.hidden=false;
+  notice.querySelector('span').textContent=message;
+  timer=setTimeout(dismissNotice,4500);
 }
 function close(){modal.close();modal.innerHTML='';accept=refresh=null}
 function dialog(title,body,ok='',cb=null,disabled=false,update=null){
@@ -97,14 +105,33 @@ function guides(){
     btn('downloadBackup','Download a backup','primary')+btn('later','Later')):'';
   return intro+protect+card+(page==='home'?result:'');
 }
+// Report readiness immediately. Only paint progress that lasts long enough to read.
+function progress(){
+  let pending,visible=false;
+  return active=>{
+    if(!active){
+      clearTimeout(pending);pending=undefined;visible=false;
+    }else if(!pending){
+      pending=setTimeout(()=>{visible=true;status()},200);
+    }
+    return visible;
+  };
+}
+const showSaving=progress(),showBackup=progress();
 function status(){
   const el=$('#status');
   if(!el)return;
-  const backup=folder?.state;
-  el.dataset.ready=String(!unsaved&&!busy&&!backup?.saving);
-  el.innerHTML=unsaved?'Not saved':busy?'Saving…':G.empty(w)?'No profiles yet':icon('check')+' Saved in browser';
-  if(!extended&&folder)el.innerHTML+=btn('backupStatus',esc(G.backup(backup)),'folderState'+(backup.error?' paused':''),false,
-    backup.error|| (backup.link?'Backup checked '+time(backup.link.date)+' in '+backup.link.dir.name:'Back up your work'));
+  const backup=folder?.state,ready=!unsaved&&!busy&&!backup?.saving;
+  if(el.dataset.ready!==String(ready))el.dataset.ready=String(ready);
+  const saving=showSaving(busy&&!unsaved),backing=showBackup(backup?.saving&&!backup.error);
+  const draft=unsaved?'Not saved':saving?'Saving…':G.empty(w)?'No profiles yet':icon('check')+' Saved in browser';
+  const copyStatus=!extended&&folder?btn('backupStatus',esc(G.backup({...backup,saving:backing})),'folderState'+(backup.error?' paused':''),false,
+    backup.error|| (backup.link?'Backup checked '+time(backup.link.date)+' in '+backup.link.dir.name:'Back up your work')):'';
+  const content='<span class="draftState">'+draft+'</span>'+copyStatus;
+  if(el.statusMarkup!==content){
+    el.innerHTML=content;
+    el.statusMarkup=content;
+  }
 }
 async function persist(){
   busy=true;status();
@@ -207,7 +234,7 @@ async function needsBackup(session,resume,validate){
   };
   const disconnect=()=>{source=null;live=false;draw()};
   const step=async task=>{
-    busy=true;
+    busy=true;status();
     for(const el of modal.querySelectorAll('button,input,select'))el.disabled=true;
     try{await task()}
     catch(e){
@@ -220,15 +247,20 @@ async function needsBackup(session,resume,validate){
   return require('./card-ui').tools({w,session:sessions.get(source),esc,btn,dialog,close,time,change,paint:paintSwatches,
     attach,afterConnect,needsBackup,disconnect,notice:toast,redraw:draw,home:()=>{page='home';draw()},value,modal,step,folder,store:db});
 }
-/* @endDirectory */function sourceBar(){
-  const path=esc(source?.location),count=source?4-Object.keys(source.errors).length:0;
-  let empty='No card selected',disconnect='Disconnect card',access='Read only';
+/* @endDirectory */function accessLabel(){
+  const count=4-Object.keys(source.errors).length;
+  let access='Read only';
   /* @native */if(sessions.get(source)?.paired)access='Connected';
-  /* @directory */empty='No card connected';
-  access='Connected · '+(sessions.get(source)?.canEdit?'Editing allowed':'Read only');/* @endDirectory *//* @endNative */
+  /* @directory */access='Connected · '+(sessions.get(source)?.canEdit?'Editing allowed':'Read only');/* @endDirectory *//* @endNative */
+  return access+(count<4?' · '+count+'/4':'');
+}
+function sourceBar(){
+  const path=esc(source?.location);
+  let empty='No card selected',disconnect='Disconnect card';
+  /* @directory */empty='No card connected';/* @endDirectory */
   /* @lab */ empty='Simulated SD card';disconnect='Disconnect folder and return to simulation'; /* @end */
   return '<div class="sourceBar">'+btn('pickSource',icon('sd')+/* @native */(destination.onePicker?'Connect SD card':'Select card')/* @elseNative */'Select card'/* @endNative */,'pickSource',!!w.recovery,/* @native */destination.onePicker?'Connect SD card with view access':/* @endNative */'Select card or memory folder · Choose PRIVATE for narrower read access')+
-    /* @directory */cardTools().toolbar()+/* @endDirectory */(source?'<span class="location" title="'+path+'">'+path+'</span><span class="readOnly" role="status">'+access+(count<4?' · '+count+'/4':'')+'</span>'+
+    /* @directory */cardTools().toolbar()+/* @endDirectory */(source?'<span class="location" title="'+path+'">'+path+'</span><span class="readOnly" role="status"></span>'+
       btn('dropSource','×','quiet',false,disconnect):'<span class="simStatus" role="status">'+empty+'</span>')+'</div>';
 }
 /* @native */
@@ -310,6 +342,7 @@ async function pickSource(request,/* @native */matched=request?.root?request:nul
       '<p>Choose the SD card or a folder along PRIVATE → SONY → SETTING → 7M3N. If Chrome blocks the card itself, open PRIVATE instead. Your previous source is unchanged.</p>');
   }
 }
+let renderedHeader;
 function draw(focus){
   if(!w)return;
   if(page==='studio'&&!w.studio)page='library';
@@ -333,15 +366,29 @@ function draw(focus){
       'You can read memories here. To set up backups, select the SD card itself. '+btn('pickSource','Select whole card'))+'</div>';
   }/* @endDirectory */
   /* @directory */if(page==='home'&&sessions.get(source)?.paired)interrupted=cardTools().prompt();/* @endDirectory */if(w.cardOperation)interrupted='<div class="alert">Reconnect the same source to check progress. '+btn('batchRecovery','Review recovery','',!source)+'</div>';
-  /* @integrated */if(w.cardOperation?.schema==='setup-1')interrupted='<div class="alert">Setup interrupted. Keep the card and backup. '+btn('pickSource','Check original card')+'</div>';/* @endIntegrated *//* @endRound */app.innerHTML=`<header><div class="brand">${btn('collapse',icon('menu'),'quiet',false,'Toggle navigation')}<strong>α7 <b>III</b></strong><span>Profile Manager</span></div>${extended?'':sourceBar()}
-   <div class="tools"><span id="status"></span>${switcher}${/* @lab */extended?btn('connect',icon('camera')+(live?'Simulated card':'Connect demo'),'primary'):/* @end */''}</div></header>
-   <div class="layout ${extended?'':'simple'} ${w.prefs.collapsed?'mini':''}"><aside><nav>${each(Object.entries(nav),([k,[ic,title]])=>btn('page:'+k,icon(ic)+'<span>'+title+'</span>',page===k||k==='library'&&page==='studio'?'active':'',false,title))}</nav>
+  /* @integrated */if(w.cardOperation?.schema==='setup-1')interrupted='<div class="alert">Setup interrupted. Keep the card and backup. '+btn('pickSource','Check original card')+'</div>';/* @endIntegrated *//* @endRound */const header=`<header><div class="brand">${btn('collapse',icon('menu'),'quiet',false,'Toggle navigation')}<strong>α7 <b>III</b></strong><span>Profile Manager</span></div>${extended?'':sourceBar()}
+   <div class="tools"><span id="status"></span>${switcher}${/* @lab */extended?btn('connect',icon('camera')+(live?'Simulated card':'Connect demo'),'primary'):/* @end */''}</div></header>`;
+  const layout=`<div class="layout ${extended?'':'simple'} ${w.prefs.collapsed?'mini':''}"><aside><nav>${each(Object.entries(nav),([k,[ic,title]])=>btn('page:'+k,icon(ic)+'<span>'+title+'</span>',page===k||k==='library'&&page==='studio'?'active':'',false,title))}</nav>
    <div class="lower"><div class="history">${each(['undo','redo'],k=>btn(k,icon(k), 'quiet',!w[k].length,k+' '+(w[k].at(-1)?.label||'')))}</div>
    <small><span id="cache">${/* @shared *//* @native *//* @elseNative */'Test session'/* @endNative *//* @endShared *//* @offline */offline?'● Offline ready':'Preparing offline cache'/* @endOffline */}</span><br>Build ${buildID}</small></div></aside>
    <main><div id="update" class="alert" ${updateReady?'':'hidden'}>Update ready. Wait until saving finishes, close all manager tabs and installed windows, then reopen at this address. Keep site data.</div>${unsaved?'<div class="alert">Not saved. Storage failed or another window has newer data. '+btn('retry','Retry')+btn('pending','Export edits')+'</div>':''}
    ${interrupted}
    ${guides()}
    ${screens[page]()}</main></div>`;
+  // A draft edit should not recreate the card controls or restart their hover styles.
+  const previous=app.querySelector(':scope > .layout');
+  if(previous&&header===renderedHeader){
+    $('#swatches')?.remove();
+    previous.outerHTML=layout;
+  }else{
+    app.innerHTML=header+layout;
+    renderedHeader=header;
+  }
+  const access=app.querySelector('header .sourceBar .readOnly');
+  if(access){
+    const label=accessLabel();
+    if(access.textContent!==label)access.textContent=label;
+  }
   status();
   paintSwatches(app);
   const currentTab=$('.packageTabs [aria-selected="true"]');
@@ -1816,7 +1863,7 @@ function stopCardReview(e,title){
 function batchStep(title,body,action,fn,required){
   dialog(title,body,action,async()=>{
     accept=refresh=null;
-    busy=true;
+    busy=true;status();
     for(const button of modal.querySelectorAll('button,input'))button.disabled=true;
     try{await fn()}
     catch(e){
@@ -1891,7 +1938,7 @@ function pilotStep(title,body,action,fn){
   dialog(title,body,action,async()=>{
     // Consume the action before the first await. A second click cannot confirm a later step.
     accept=null;
-    busy=true;
+    busy=true;status();
     for(const button of modal.querySelectorAll('button'))button.disabled=true;
     try{await fn()}
     catch(e){

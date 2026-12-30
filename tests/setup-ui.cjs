@@ -281,7 +281,11 @@ function fixture({names,files}){
     assert.deepEqual(await inventory(),beforePause);
     console.log('Loss of permission at confirmation invalidated the prepared write and retained M1 without editing the card.');
     await step('Prepare review');
+    const connector=await p.locator('.pickSource').elementHandle();
+    const cardBox=await connector.boundingBox();
     await step('Write M1');await p.locator('.outcome').filter({hasText:'M1 saved and checked'}).waitFor();
+    assert.ok(await connector.evaluate(el=>el===document.querySelector('.pickSource')));
+    assert.deepEqual(await connector.boundingBox(),cardBox);
     assert.ok(!(await p.locator('.outcome').innerText()).includes('Local edits kept'));
     assert.equal(await p.locator('dialog[open]').count(),0);
     if(process.env.MANAGER_CAPTURE&&!process.argv.includes('--local'))await p.screenshot({path:process.env.MANAGER_CAPTURE+'verified.png'});

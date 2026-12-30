@@ -26,7 +26,8 @@ header{min-height:66px;background:#191a1f;border-bottom:1px solid #30323a;paddin
 .brand{font-size:1.28rem;font-weight:600;gap:16px;letter-spacing:-.02em}
 .brand strong{font-size:1.65rem;font-weight:440;line-height:1;padding-right:19px;border-right:1px solid #777c84}
 .brand b{font-weight:500;font-size:.85em}
-#status{font-size:.89rem;white-space:nowrap;display:flex;align-items:center;gap:7px;color:#d1d5dd;padding-right:14px;border-right:1px solid #494b54}
+#status{font-size:.89rem;white-space:nowrap;display:grid;grid-template-columns:minmax(0,1fr);width:12em;flex:none;align-items:center;color:#d1d5dd;padding-right:14px;border-right:1px solid #494b54}
+.draftState{display:flex;justify-content:center;align-items:center;gap:6px;line-height:20px}
 #status svg{color:#abdc8c}
 .badge{border-radius:12px;font-size:.87rem;min-height:29px;padding:3px 12px}
 .primary{background:var(--amber);color:#180e02;font-weight:630;border-color:var(--amber)}
@@ -138,7 +139,12 @@ dialog>.bar{padding:13px 20px;background:#21242a}
 .dialogbody p{margin-bottom:12px}
 .foot{justify-content:flex-end}
 #error{color:#ffb384;margin-right:auto;flex:1}
-#notice:not(:empty){position:fixed;top:8px;left:50%;transform:translateX(-50%);pointer-events:none;max-width:min(410px,90vw);background:#fbe1bd;color:#2b1f12;padding:14px 20px;z-index:10;border-radius:10px;box-shadow:0 5px 20px #000a}
+#notice:not([hidden]){position:fixed;bottom:max(16px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);z-index:10;
+ display:flex;align-items:center;gap:12px;width:max-content;max-width:min(480px,92vw);padding:8px 8px 8px 16px;
+ background:#fbe1bd;color:#2b1f12;border-radius:10px;box-shadow:0 5px 20px #000a;pointer-events:none}
+#notice span{min-width:0;overflow-wrap:anywhere}
+#notice button{pointer-events:auto;flex:none;min-height:30px;width:30px;padding:0;border:0;background:none;font-size:1.35rem;line-height:1}
+#notice button:hover,#notice button:focus-visible{background:#4224071a;outline-color:#684218}
 @media(max-width:1220px){
  .layout{grid-template-columns:70px minmax(0,1fr)}nav button{justify-content:center;padding:0}nav span,.lower small{display:none}.history{flex-direction:column}
  .layout:not(.mini) aside:hover{width:224px;box-shadow:0 16px 35px #0007}.layout:not(.mini) aside:hover nav span{display:inline}.layout:not(.mini) aside:hover nav button{justify-content:flex-start;padding:10px}
@@ -434,7 +440,6 @@ html{scroll-padding-top:76px}
 .sourceBar .quiet{min-height:26px;padding:0 6px;font-size:1.2rem}
 .sheet .wbNote td,.sheet .wbNote th{font-size:.8rem;background:#21242a;color:var(--muted);padding:8px 12px}
 .sheet .activeWB{position:relative;background:#242528}
-@media(min-width:881px){body:has(.sourceBar) #notice:not(:empty){top:76px}}
 .sheet .activeWB select{padding-right:54px}
 .sheet .activeWB:has(.changed) .wbActive{right:70px}
 .sheet .activeWB .wbActive{position:absolute;top:9px;right:39px;color:#ffc086;font-size:.74rem;pointer-events:none}
@@ -508,7 +513,6 @@ dialog:has(.archiveItem),dialog:has(.archiveConfirm){max-width:min(94vw,500px)}
 .sheet tbody th:has(>div>.advancedMark){background:#1c222c}
 
 /* Browser state and the optional portable copy have independent status. */
-#status:has(.folderState){display:grid;grid-template-columns:auto auto;gap:0 5px}
 .folderState{grid-column:1/-1;min-height:18px;padding:0;border:0;background:none;color:#99dfbe;font-size:.75rem}
 .folderState.paused{color:#ffc17d}
 .folderPanel .bar{flex-wrap:wrap}

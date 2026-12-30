@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Move notifications to the bottom of the window and add a dismiss button. Keep card controls steady during draft saves, backups and permission changes.
+
 - Put a color picker and package menu on each Picture Profiles tab. Keep the Picture Profiles heading and Save in the fixed grid corner. Keep expanded navigation above both editors.
 
 - Start Picture Profiles with package tabs and a compact toolbar. Keep PP labels and resets in the grid.
