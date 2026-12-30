@@ -107,7 +107,51 @@ async function mixed(source){
   const restore=await t.prepare(slots,{restore:test.plan.backup});
   await allow(restore);await restore.commit(true);assert.deepEqual(vector(t),t.before);
 }
+// Model two case-sensitive browser identities backed by the same four files.
+async function alternatePaths(){
+  const t=await setup(),other=tree(),root=t.dirs[0],alias=other.dirs[0];
+  alias.name='private';
+  const {PathMismatch,repair}=require('../app/private-path');
+  const {scopedPicker}=require('../app/qualified-picker');
+  const access=o=>o.mode==='read'?'granted':'prompt';
+  for(const dir of [root,alias]){
+    dir.queryPermission=access;
+    dir.isSameEntry=h=>h===dir;
+    dir.resolve=h=>h.dir===dir?[...M.path.slice(1),h.name]:null;
+  }
+  for(const [i,f] of other.files.entries()){
+    Object.defineProperty(f,'bytes',{get:()=>t.files[i].bytes,set:b=>t.files[i].bytes=b});
+  }
+  const parent={kind:'directory',queryPermission:access,keys:()=>['PRIVATE'],
+    resolve:h=>h===alias||h===root?[h.name]:[h.dir.name,...M.path.slice(1),h.name],
+    getDirectoryHandle:k=>k===alias.name?alias:root};
+  const matched=await repair(parent,new PathMismatch(root,alias));
+  async function prepare(restore){
+    const picker=scopedPicker((k,o)=>{
+      if(k==='directory')return root;
+      const n=slots.find(i=>filename(i)===o.types[0].description);
+      const target=n%2?t:other;
+      return [Object.assign(target.picker(n),{dir:target.dirs[0]})];
+    },matched);
+    const session=await Batch.connect({...picker,alternateReference:matched.reference,
+      identity:async()=>{await matched.verify();return 'paired'},checkpoint:async()=>true});
+    return session.prepare(t.w,t.store,t.folder,slots,{restore});
+  }
+  const test=await prepare();
+  await allow(test);await test.commit(true);
+  assert.deepEqual(events(other,'close'),[2,4]);
+  const restore=await prepare(test.plan.backup);
+  await allow(restore);await restore.commit(true);
+  assert.deepEqual(vector(t),t.before);
+  const conflict=await prepare();
+  await allow(conflict);
+  parent.keys=()=>['PRIVATE','private'];
+  await assert.rejects(conflict.commit(true),/Could not verify/);
+  assert.deepEqual(events(other,'open'),[2,4,2,4]);
+  assert.deepEqual(events(t,'open'),[1,3,1,3]);
+}
 (async()=>{
+  await alternatePaths();
   await mixed();
   assert.throws(()=>qualifiedPicker(()=>{},null));
   for(let mask=1;mask<16;mask++){

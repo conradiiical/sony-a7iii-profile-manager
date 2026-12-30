@@ -337,3 +337,9 @@ Chrome showed PRIVATE when selecting the folder and private when walking down to
 We repeated the pairing with consistent spelling. Cancellation, four changes and restoration all passed. The camera recalled the restored memories and all four files came back byte for byte.
 
 The next build asks for a read-only M1 check before ejection. When the two pickers disagree, the photographer can choose the card’s top level for a separate check. That lets us reject two genuinely different folders even when they hold identical copies of the memories. We have rehearsed this fix with generated files. The native Mac picker check is still ahead.
+
+## 29 December 2026 · The spelling changed twice
+
+During Round E the manager correctly verified the two paths. Then Chrome switched spelling again on the very next file selection. We finished the supervised trial by navigating manually, restored the memories and checked them on the camera.
+
+The correction was to remember both verified directories during a connection. Each new file still needs an independent match. In a read-only trial, M2 and M4 started in lowercase private and came back through uppercase PRIVATE. Both passed on the first selection. We also rehearsed a duplicate folder appearing after approval. The test stopped before any stream opened.

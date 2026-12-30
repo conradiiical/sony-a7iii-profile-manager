@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Keep both verified PRIVATE spellings for the current trial connection. Recheck file identity throughout review and commit. Record Round E restoration and native read-only picker results.
+
 - Support the lowercase private folder when reading from a card root. Record the Round D camera and return checks. Add a read-only M1 check before ejection and an optional parent-folder check in the isolated trial. Keep per-file identity, approval, backup and review requirements.
 
 - Record four successful camera checks and byte-exact readback in Round B. Add Round C's isolated offline candidate with verified backup pairing, explicit handling for retained file grants, recovery after restart and pairing-specific restore eligibility. Keep the ordinary release read-only for card files.

@@ -131,7 +131,7 @@ function matchFolder(error){
   batchStep('Check the PRIVATE folder',
     '<p>Chrome may have used PRIVATE in one picker and private in another. This can also mean you selected a different card or file.</p>'+
     '<p>If this is the same card, select its top level with view access only. Chrome will grant read access to the whole card. The app checks top-level names and the four Sony memory files. It never opens your photos.</p>'+
-    '<p>Cancel to reconnect PRIVATE directly. Either way you must start a fresh review.</p>',
+    '<p>After verification, start a fresh review. You can select the requested file directly even if Chrome switches spelling again. Cancel to reconnect PRIVATE instead.</p>',
     'Check card folder',async()=>{
       const parent=await window.showDirectoryPicker({mode:'read',id:'sony-card-check'});
       const matched=await destination.repair(parent,error);
@@ -148,7 +148,7 @@ async function pickSource(/* @native */matched/* @endNative */){
     /* @round *//* @native */
     const dir=matched?.root||await window.showDirectoryPicker({mode:'read',id:'sony-private'});
     const session=['PRIVATE','private'].includes(dir.name)?
-      await destination.open(dir,db,()=>offline&&!updateReady,buildID,matched?.verify):null;
+      await destination.open(dir,db,()=>offline&&!updateReady,buildID,matched):null;
     const selected=session?session.reader:await Source.connect(dir);
     if(session)sessions.set(selected,session);
     /* @elseNative */const session=await Batch.connect(destination),selected=session.reader;

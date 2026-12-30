@@ -2,13 +2,21 @@
 
 **Status on 29 December 2026** · Physical card writes and restores remain disabled. A second local program can update a file after the last comparison and lose its changes when Chrome commits. This happened in two tests. An exact match after saving cannot rule out that conflict.
 
+## Round E
+
+The supervised trial confirmed backup separation with the card removed, cancellation after four individual grants, all four planned focus edits and a byte-exact restore. Chrome and an independent reader verified both operations. The camera passed four checks after restoration. All four memories and their macOS companions matched on return. The earlier recovery flow required manual navigation when Chrome switched spelling again.
+
+The revised picker keeps both verified directory handles in the current session. After the one-time parent check it resolves each new selection against the appropriate path. For a different spelling, the manager revalidates the single top-level entry, permissions, both directory identities, all four files and the exact selected slot. It compares the independently resolved file with the user selection at every batch check. Only the fresh user selection can receive an edit request. A conflicting sibling or a lost grant still stops the operation.
+
+A read-only Chrome test on the returned ExFAT card alternated the starting handles between uppercase and lowercase. Chrome returned uppercase selections throughout. All four passed directly, including M2 and M4 from lowercase starts. The entire 36-entry inventory stayed unchanged. Run `node tests/private-path.cjs`, `node tests/batch.cjs` and `node tests/standalone-ui.cjs` for both spelling directions, mixed-slot simulated installation and restoration, a duplicate appearing before commit, and Chrome review through cancellation. Physical writing with this revision remains untested.
+
 ## Round D
 
 The supervised disposable-card trial verified the Mac copy while the card was out. Cancellation after four grants left the inventory unchanged. A fresh review acknowledged retained grants and applied the four planned focus changes. Independent reads matched every output. A separate reviewed restore returned all four files to their exact original bytes. The owner reported all four camera checks passed after restoration. On return, the four restored memories and their metadata companions still matched. The camera checks covered the restored state. The intermediate focus changes were verified by file comparison.
 
 Chrome supplied two spellings of the same ExFAT directory. The original trial stopped safely and required another pairing with consistent spelling. The [updated setup](MANAGER.md#disposable-card-qualification) checks M1 before ejection. If the pickers disagree, a separate read-only parent selection can verify both paths. The browser must resolve both under that parent, list exactly one matching name, independently reopen the directories, verify the four files through each path and match any picked file by identity and bytes. The parent stays in the session. A new review still requires fresh file selections. These checks cannot uniquely identify physical media.
 
-Run `node tests/private-path.cjs` for both directions, changing permissions, identical copies and ambiguous siblings. The Chrome test models the single directory listing using browser-private paths. **Pending** · Verify the new spelling check in the native Mac pickers. The real Round D trial used the previous build.
+Run `node tests/private-path.cjs` for both directions, changing permissions, identical copies and ambiguous siblings. The Chrome test models the single directory listing using browser-private paths. A subsequent native Mac picker check passed. Round E then exposed the repeated spelling change described above.
 
 ## Round C
 

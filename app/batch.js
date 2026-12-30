@@ -137,8 +137,15 @@ async function connect(destination){
         const pick=picked.get(i);
         if(pick){
           const h=pick.handle;
-          check(!handles.includes(h)&&!resolved.includes(h)&&h.kind==='file'&&h.name===filename(i)&&
-            await resolved[i-1].isSameEntry(h),'Choose the existing '+filename(i)+' in the reviewed folder.');
+          const message='Choose the existing '+filename(i)+' in the reviewed folder.';
+          check(!handles.includes(h)&&!resolved.includes(h)&&h.kind==='file'&&h.name===filename(i),message);
+          if(!await resolved[i-1].isSameEntry(h)){
+            // A paired session can independently resolve the other spelling.
+            // Keep the actual picker handle for all grants and writes.
+            check(destination.alternateReference,message);
+            const ref=await destination.alternateReference(h,i);
+            check(ref!==h&&ref.kind==='file'&&ref.name===filename(i)&&await ref.isSameEntry(h),message);
+          }
           check(await h.queryPermission(access)===pick.permission,'File permission changed.');
           if(pack(await bytes(h,i))!==expected[i])throw new M.MemoryConflict(i);
         }

@@ -3,7 +3,7 @@
 // Bind one read-only PRIVATE selection and an independent identity to this session.
 const {check,filename,path}=require('./media');
 const {PathMismatch}=require('./private-path');
-function scopedPicker(picker){
+function scopedPicker(picker,match){
   check(typeof picker==='function','Missing picker.');
   let root;
   return {
@@ -12,6 +12,7 @@ function scopedPicker(picker){
       const selected=await picker('directory',{id:'sony-private',mode:'read'});
       check(selected?.kind==='directory'&&['PRIVATE','private'].includes(selected.name)&&
         await selected.queryPermission({mode:'readwrite'})==='prompt','Choose a read-only PRIVATE folder.');
+      if(match)check(match.root===selected,'Different destination.');
       root=selected;
       return root;
     },
@@ -27,7 +28,11 @@ function scopedPicker(picker){
         excludeAcceptAllOption:true,types:[{description:name,accept:{'application/octet-stream':['.DAT']}}]});
       check(files?.length===1&&files[0].kind==='file'&&files[0].name===name,'Select only the original '+name+'.');
       const relative=await root.resolve(files[0]);
-      if(relative===null)throw new PathMismatch(root,files[0],n);
+      if(relative===null){
+        if(!match)throw new PathMismatch(root,files[0],n);
+        check(await (await match.reference(files[0],n)).isSameEntry(files[0]),'File changed.');
+        return files[0];
+      }
       check(JSON.stringify(relative)===JSON.stringify([...path.slice(1),name]),'Select only the original '+name+'.');
       return files[0];
     }

@@ -23,6 +23,7 @@ async function checkSample(root,file,n){
   check(file.kind==='file'&&file.name===filename(n)&&
     exact(await root.resolve(file),[...path.slice(1),filename(n)])&&
     await files[n-1].isSameEntry(file)&&equal(await bytes(files[n-1],n),await bytes(file,n)),refused);
+  return files[n-1];
 }
 // Re-check the parent and both paths while the session is active. No parent
 // handle or file selection goes into the persisted backup binding.
@@ -68,6 +69,16 @@ async function repair(parent,error){
   const verify=verifier(parent,root,alternate);
   await verify();
   if(slot)await checkSample(alternate,other,slot);
-  return {root:slot?alternate:root,verify};
+  // Chrome can alternate spelling again on the next native picker. Keep
+  // both verified paths in this session, never a previously picked file.
+  const primary=slot?alternate:root;
+  const secondary=slot?root:alternate;
+  async function reference(file,n){
+    await verify();
+    const relative=await parent.resolve(file);
+    check(exact(relative,[secondary.name,...path.slice(1),filename(n)]),refused);
+    return checkSample(secondary,file,n);
+  }
+  return {root:primary,verify,reference};
 }
 module.exports={PathMismatch,repair,checkSample};

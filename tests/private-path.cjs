@@ -49,6 +49,16 @@ function fixture(reverse=false){
       assert.equal(matched.root,b.root);await matched.verify(a.root);
       await checkSample(matched.root,b.pick(n),n);
       await assert.rejects(checkSample(matched.root,a.pick(n),n));
+      const picks=[a.pick(n),b.pick(n),a.pick(n),fixture().a.pick(n)];
+      const retries=scopedPicker(k=>k==='directory'?matched.root:[picks.shift()],matched);
+      await retries.select();
+      for(const t of [a,b,a]){
+        const fresh=await retries.pick(n);
+        assert.ok(t.files[n-1].isSameEntry(fresh));
+        if(t===a)assert.ok((await matched.reference(fresh,n)).isSameEntry(fresh));
+      }
+      await assert.rejects(retries.pick(n));
+      await assert.rejects(matched.reference(a.pick(n),n%4+1));
     }
     assert.deepEqual([...a.events,...b.events],[]);
   }
@@ -64,6 +74,7 @@ function fixture(reverse=false){
     const match=await repair(t.parent,error);
     mutate(t);
     await assert.rejects(match.verify(t.b.root));
+    await assert.rejects(match.reference(t.b.pick(1),1));
     await assert.rejects(repair(t.parent,error));
     assert.deepEqual([...t.a.events,...t.b.events],[]);
   }

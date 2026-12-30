@@ -54,7 +54,8 @@ function fixtures({names,path,before}){
         return tree[i+1];
       };
     }
-    lookup=dir.getFileHandle.bind(dir);
+    const localLookup=dir.getFileHandle.bind(dir);
+    lookup=localLookup;
     if(!localStorage['seeded'+first]){
       for(const [i,name] of names.entries()){
         const h=await lookup(name,{create:true}),s=await h.createWritable();
@@ -64,7 +65,7 @@ function fixtures({names,path,before}){
     }
     dir.getFileHandle=async(name,opt)=>{
       guard(names.includes(name)&&opt.create===false);
-      const h=await lookup(name);
+      const h=await localLookup(name);
       h.queryPermission=async()=>fault()==='derived'?'granted':'prompt';
       h.createWritable=h.requestPermission=()=>{throw Error('Unexpected folder-derived access')};
       return h;
@@ -79,8 +80,10 @@ function fixtures({names,path,before}){
     trace('pick'+n);
     if(fault()==='cancel')throw new DOMException('Cancel','AbortError');
     if(fault()==='alias')return [await roots.private.lookup(name)];
+    if(fault()==='flip')return [await roots.PRIVATE.lookup(name)];
     if(fault()==='outside')return [await (await navigator.storage.getDirectory()).getFileHandle(name,{create:true})];
-    const h=await lookup(name),open=h.createWritable.bind(h),key='grant'+n;
+    const selected=fault()==='mixed'&&n%2===0?roots.PRIVATE.lookup:lookup;
+    const h=await selected(name),open=h.createWritable.bind(h),key='grant'+n;
     h.queryPermission=async()=>localStorage[key]||'prompt';
     h.requestPermission=async a=>{
       guard(a.mode==='readwrite'&&!localStorage[key]);trace(key);
@@ -164,6 +167,7 @@ function fixtures({names,path,before}){
     await fault('alias');await connect();await act('folderPick');await step('Check M1');
     await expect('Check the PRIVATE folder');await step('Check card folder');
     await p.locator('dialog[open]').waitFor({state:'hidden'});
+    await fault('flip');
     await act('folderPick');await step('Check M1');await expect('Eject the card');
     assert.equal(await trace(),'pick1 parent pick1 ');await act('close');
     await p.evaluate(()=>sessionStorage.trace='');
@@ -207,6 +211,19 @@ function fixtures({names,path,before}){
       await fault('');await connect();
     }
     assert.equal(await trace(),'pick1 ');
+    // The first selection triggers reconciliation. On the next review,
+    // alternate paths for every slot, stopping at the final confirmation.
+    await fault('alias');await review();await step('Select '+names[0]);
+    await expect('Check the PRIVATE folder');await step('Check card folder');
+    await p.locator('dialog[open]').waitFor({state:'hidden'});
+    await fault('mixed');await review();
+    for(const n of M.slots){
+      await step('Select '+M.filename(n));await step('Allow M'+n+' only');
+    }
+    await expect('Write M1, M2, M3, M4');await disabled();await act('close');
+    assert.equal(await trace(),'pick1 pick1 parent pick1 grant1 pick2 grant2 pick3 grant3 pick4 grant4 ');
+    await p.evaluate(()=>{for(let i=1;i<=4;i++)localStorage.removeItem('grant'+i);sessionStorage.trace=''});
+    await fault('');await connect();
     await fault('halt2');await review();await allow(M.slots,[]);
     await p.waitForFunction(()=>sessionStorage.trace.includes('close2'));
     assert.deepEqual(await files(),expected.slice(0,2).concat(before.slice(2)));

@@ -85,13 +85,13 @@ async function verifyShell(ready,build){
   }).finally(()=>channel.port1.close());
   check(ok&&worker===navigator.serviceWorker.controller&&ready(),message);
 }
-async function open(root,store,ready,build,verify){
-  const picker=scopedPicker((kind,options)=>kind==='directory'?root:window.showOpenFilePicker(options));
+async function open(root,store,ready,build,match){
+  const picker=scopedPicker((kind,options)=>kind==='directory'?root:window.showOpenFilePicker(options),match);
   const initial=(await store.read('folder'))?.binding;
   const id=initial?.id||L.id();
   const owns=(w,backup)=>!!initial&&(initial.backup===backup||w.cardPairs?.[backup]===id);
   async function verifyRoot(){
-    if(verify)return verify(initial?.root);
+    if(match)return match.verify(initial?.root);
     if(!initial||await root.isSameEntry(initial.root))return;
     if(initial.root.name!==root.name&&['PRIVATE','private'].includes(initial.root.name))
       throw new PathMismatch(root,initial.root);
@@ -112,6 +112,7 @@ async function open(root,store,ready,build,verify){
   let approved=false,fingerprint;
   const session=await Batch.connect({
     select:picker.select,
+    alternateReference:match?.reference,
     async identity(selected){
       check(root===selected,blocked);
       await verifyRoot();
@@ -159,7 +160,10 @@ async function open(root,store,ready,build,verify){
     await environment();
     const file=await picker.pick(1);
     await verifyRoot();
-    await checkSample(root,file,1);
+    if(match&&await root.resolve(file)===null){
+      const ref=await match.reference(file,1);
+      check(await ref.isSameEntry(file),'M1 changed.');
+    }else await checkSample(root,file,1);
     await session.reader.read(1);
   };
   session.enroll=async(w,db)=>{
