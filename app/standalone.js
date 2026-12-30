@@ -9,7 +9,7 @@ const {PathMismatch,repair,checkSample}=require('./private-path');
 const config=require('./qualification');
 const personal=config.personal===true;
 const onePicker=personal&&config.onePicker===true;
-const label=onePicker?'SD card trial':personal?'Personal · SD writer':'Disposable card trial';
+const label=/* @integrated */config.integrated?'Card setup · Trial':/* @endIntegrated */onePicker?'SD card trial':personal?'Personal · SD writer':'Disposable card trial';
 const blocked=personal?'Writing disabled. Use a Chrome '+config.chrome+' tab on macOS '+config.os+' at '+config.origin+'.':'Writing disabled. Use the approved local Chrome session on your Mac.';
 const guidance='Open Backups to verify a separate Mac folder. Reconnect PRIVATE on the same card afterward.';
 const permission='Remove this site’s folder edit access in Chrome. Reconnect PRIVATE with view access only.';
@@ -22,6 +22,10 @@ async function environment(){
   const ua=await navigator.userAgentData.getHighEntropyValues(['platformVersion','fullVersionList']);
   check(!ua.mobile&&ua.platform==='macOS'&&ua.platformVersion===config.os&&
     ua.fullVersionList?.some(item=>item.brand==='Google Chrome'&&item.version===config.chrome),blocked);
+  /* @integrated */if(config.integrated){
+    check(config.origin==='http://127.0.0.1:47834'&&config.mode==='browser'&&Date.now()>=config.start&&Date.now()<config.end,'Session expired. Restart the personal trial and reload.');
+    return;
+  }/* @endIntegrated */
   if(personal)check(config.origin===(onePicker?'http://127.0.0.1:47833':'http://127.0.0.1:47832')&&config.mode==='browser',blocked);
   else check(Date.now()>=config.start&&Date.now()<config.end,'This qualification session expired. Keep your backups.');
 }
@@ -36,19 +40,27 @@ async function missing(root){
 async function enrollment(root,reader,w,store,scope){
   await environment();
   check(!w.cardOperation&&!w.recovery&&!await store.read('folder'),'Disconnect the previous backup folder first.');
-  if(scope)await scope.files();else await resolveFour(root);
-  const files=await Card.inspect(reader);
-  const backup=await Card.backUp(w,store,reader);
-  await Card.originalBackup(w,backup,files);
+  let files,backup,verify=Card.originalBackup;
+  /* @integrated */const setup=scope?.setup;
+  if(setup){
+    files=setup.files;
+    verify=require('./setup').receipt;
+    backup=await require('./setup').capture(w,store,setup.base,files);
+  }else /* @endIntegrated */{
+    if(scope)await scope.files();else await resolveFour(root);
+    files=await Card.inspect(reader);
+    backup=await Card.backUp(w,store,reader);
+  }
+  await verify(w,backup,files);
   const version=w.version;
   async function unavailable(){
     await environment();
     check(w.version===version,'Workspace changed. Reconnect the card and start again.');
     await verifiedState(w,store);
     if(scope)await scope.missing();else await missing(root);
-    await Card.originalBackup(await store.read(),backup,files);
+    await verify(await store.read(),backup,files);
   }
-  return {backup,unavailable,async complete(folder){
+  return {backup,/* @integrated */setup:!!setup,/* @endIntegrated */unavailable,async complete(folder){
     await unavailable();
     const link=folder.state.link;
     check(link&&!folder.state.error&&await link.dir.queryPermission({mode:'readwrite'})==='granted',guidance);
@@ -63,7 +75,7 @@ async function enrollment(root,reader,w,store,scope){
     await unavailable();
     // Remember the directory for revalidation. Disconnecting
     // the backup forgets it. Never persist any picked memory file handle.
-    const binding={root,...(scope?{memory:scope.memory}:{}),id:L.id(),backup,name:link.name,date:L.now()};
+    const binding={root,/* @integrated */...(setup?{setup:true}:{}),/* @endIntegrated */...(scope?{memory:scope.memory}:{}),id:L.id(),backup,name:link.name,date:L.now()};
     await navigator.locks.request('a7iii-folder-Local',async()=>{
       const current=await store.read('folder');
       check(current?.name===link.name&&current.hash===link.hash&&await current.file.isSameEntry(file),guidance);
@@ -157,7 +169,7 @@ async function open(root,store,ready,build,match){
       if(step==='confirmed')await verifyShell(ready,build);
       check(link.name===backup.name&&link.hash===backup.hash&&await link.file.isSameEntry(backup.file),guidance);
       const w=await store.read();
-      await Card.originalBackup(w,link.binding.backup);
+      await (/* @integrated */link.binding.setup?require("./setup").receipt:/* @endIntegrated */Card.originalBackup)(w,link.binding.backup);
       check(owns(w,plan.backup)&&(!plan.restore||owns(w,plan.restore)),guidance);
       const stamp=await digest(plan);
       if(step==='review')fingerprint=stamp;
@@ -256,4 +268,4 @@ async function open(root,store,ready,build,match){
   session.paired=!!initial;
   return session;
 }
-module.exports={personal,onePicker,label,open,environment,PathMismatch,repair};
+module.exports={/* @integrated */verifyShell,enrollment,/* @endIntegrated */personal,onePicker,label,open,environment,PathMismatch,repair};

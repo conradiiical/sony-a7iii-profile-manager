@@ -5,6 +5,7 @@
   "scripts": {
     "build": "node tools/build-manager.cjs",
     "personal": "node tools/personal.cjs",
+    "test:setup": "node tests/setup.cjs && node tests/setup-ui.cjs",
     "test:initialize": "node tests/initialize-missing.cjs && node tests/initialize-ui.cjs && node tests/initialize-empty.cjs",
     "test:directory": "node tests/card-directory.cjs && node tests/registration.cjs && node tests/standalone-ui.cjs --directory",
     "test:personal": "node tests/standalone-ui.cjs --personal",

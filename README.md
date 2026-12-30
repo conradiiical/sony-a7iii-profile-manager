@@ -8,7 +8,9 @@ Inspect and compare the four M1–M4 shooting memories saved by a Sony α7 III (
 
 **Directory trial** · Run `npm run test:directory` to rehearse one folder selection, opt-in [card registration](docs/MANAGER.md#registered-cards) and multiple cards in isolated Chrome storage. [Scope and hardware gates](docs/WRITE-TESTS.md#directory-trial). The personal launcher still uses file-by-file permission.
 
-**Initialization experiments** · [Round J](docs/WRITE-TESTS.md#round-j) passed camera recall after creating M2–M4 alongside an existing M1. [Round K](docs/WRITE-TESTS.md#round-k) created the memory folders and all four memories on a freshly camera-formatted disposable card. File verification passed. Camera recall for Round K is pending. These tools stay separate from the viewer and both regular launchers. Run `npm run test:initialize` with Chrome and Playwright for an isolated rehearsal without removable media.
+**Initialization experiments** · [Round J](docs/WRITE-TESTS.md#round-j) passed camera recall after creating M2–M4 alongside an existing M1. [Round K](docs/WRITE-TESTS.md#round-k) created the memory folders and all four memories on a freshly camera-formatted disposable card. All four camera checks passed and returned files matched byte for byte. These tools stay separate from the viewer and both regular launchers. Run `npm run test:initialize` with Chrome and Playwright for an isolated rehearsal without removable media.
+
+**Round L** · The [integrated setup candidate](docs/MANAGER.md#integrated-setup-candidate) creates only absent memories, using current drafts, private templates or local originals. Run `npm run test:setup` to rehearse in isolated browser storage. The combined physical trial is still pending. No camera files or starter pack ship here.
 
 ## Open your own memories
 

@@ -2,6 +2,14 @@
 
 **Status on 29 December 2026** · The personal loopback build supports guarded writes and restores. Standard builds keep both disabled. A second local program can update a file after the last comparison and lose its changes when Chrome commits. This happened in two tests. An exact match after saving cannot rule out that conflict.
 
+## Round L
+
+The integrated candidate uses the full manager and a private template for each missing slot. The app checks the model, fixed paths, marker, active permission, original files, backup and controlling offline build. The initial setup snapshot labels proposed slots separately and has no camera restore authority. A fresh capture after complete readback qualifies as a local original. A competing application can still race the final check. Never use the app to format, delete or repair files.
+
+`npm run test:setup` exercises all 15 nonempty missing-slot selections in memory, then drives the browser UI offline. Test fixtures model card removal and Mac metadata. A real browser stream in private storage cannot establish hardware behavior. Interrupted setup verifies the local record against the current files. It never automatically replays an operation or removes a partial entry.
+
+**Round M remains pending.** Use one supervised disposable-card session to check the complete flow on a camera-formatted card, a canceled review, the independent Mac backup, distinct edited profiles, optional registration, recognition and a controlled write and restore. Check the inventory independently and verify all four recalled settings after power cycling. Keep the regular launchers separate until those checks pass.
+
 ## Round K
 
 **Experimental, disposable media only.** The owner formatted the card in the camera. The same initial paths and sizes appeared as in the previous format. The new media XML had different contents and still reported ILCE-7M3. The Mac picker displayed lowercase private. Selecting the root resolved the actual path.
@@ -12,7 +20,7 @@ After confirmation the tool creates only SETTING and 7M3N beneath the existing P
 
 Run `npm run test:initialize` with Node, Chrome and Playwright. Chrome exercises both trial modes on browser-private storage. Round K includes cancellation, wrong card metadata, unexpected entries, changed sources, directory conflicts, interruption, macOS companions and both observed folder spellings.
 
-The hardware trial created both directories and all four memories. Each 4,608-byte file matched the verified Round J copy. No pre-existing Sony file contents changed. macOS added metadata companions for both folders and all four files. No browser swap files remained. The card was safely ejected. In-camera verification is pending.
+The hardware trial created both directories and all four memories. Each 4,608-byte file matched the verified Round J copy. No pre-existing Sony file contents changed. macOS added metadata companions for both folders and all four files. No browser swap files remained. The owner passed all four camera checks. Two scans after reinsertion matched the four originals, all six companions and all previous Sony contents. Only Mac filesystem event records differed.
 
 ## Round J
 

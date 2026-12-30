@@ -373,3 +373,9 @@ Saving only M1 created two folders and a 4,608-byte file. All existing Sony file
 The camera recalled the three added memories alongside M1 and kept all four after a power cycle. Their bytes still matched on return. For the next trial the owner formatted the card in the camera and left it empty. We kept exactly the same four profiles so we could test what happens when Chrome creates the folders too.
 
 Chrome built the two directories and copied each profile into its own slot. The Mac added a small hidden companion for each new directory as well as for each memory. The original Sony files were unchanged. We verified the four copies and ejected the card. The camera still needs to confirm recall with this layout.
+
+## 29 December 2026 · From copying files to choosing profiles
+
+The α7 III recalled all four memories after the browser created their folders. The returned files still matched the originals. That answered the question about the directory layout. The next question was what a photographer should see when a card has just two memories.
+
+In the integrated trial, the review marks existing slots as preserved and names the source for each empty one. A backup taken at this point contains a mix of originals and proposals. Calling all four camera originals would give an untested file the wrong history. We separated those receipts and took a fresh capture after readback. The combined camera test comes next.

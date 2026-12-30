@@ -2,7 +2,7 @@
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
 const build=require('../tools/build-manager.cjs'),compile=build.qualification;
 const port=51150,start=Date.now()-5000,end=start+3600000;
-for(const bad of [{port:0},{port:47831},{port:47832},{port:47833},{port:65536},{port:'5000'},{mode:'other'},
+for(const bad of [{port:0},{port:47831},{port:47832},{port:47833},{port:47834},{port:65536},{port:'5000'},{mode:'other'},
   {start:Date.now()+60000},{end:start},{end:start+8*3600000+1},{end:NaN}]){
   assert.throws(()=>compile({port,start,end,...bad}),/Invalid qualification/);
 }

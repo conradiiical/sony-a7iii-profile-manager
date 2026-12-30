@@ -117,7 +117,10 @@ function heading(title,sub,actions=''){
   return `<div class="heading"><div><h1>${title}</h1><p>${sub}</p></div><div class="tools">${actions}</div></div>`;
 }
 /* @directory */
-function cardTools(){
+/* @integrated */function setupTools(){
+  return require('./setup-ui').tools({w,db,folder,source,step:batchStep,dialog,close,btn,table,row,detail,esc,fmt,box,checked,select,value,
+    time,warn,change,toast,enroll:snapshotBeforeRemoval,reopen:root=>pickSource({root}),ready:()=>offline&&!updateReady,build:buildID,modal});
+}/* @endIntegrated */function cardTools(){
   const attach=session=>{
     source=session.reader;sessions.set(source,session);live=false;draw();
   };
@@ -167,7 +170,7 @@ async function pickSource(/* @native */matched/* @endNative */){
     /* @round *//* @native */
     const dir=matched?.root||await window.showDirectoryPicker(destination.onePicker?
       {mode:'readwrite',id:'a7iii-card'}:{mode:'read',id:'sony-private'});
-    /* @directory */source=null;draw();/* @endDirectory */const session=destination.onePicker||['PRIVATE','private'].includes(dir.name)?
+    /* @directory */source=null;draw();/* @integrated */if(await setupTools().connect(dir,matched?.remembered))return;/* @endIntegrated *//* @endDirectory */const session=destination.onePicker||['PRIVATE','private'].includes(dir.name)?
       await destination.open(dir,db,()=>offline&&!updateReady,buildID,matched):null;
     const selected=session?session.reader:await Source.connect(dir);
     if(session)sessions.set(selected,session);
@@ -214,7 +217,7 @@ function draw(focus){
   /* @native */if(destination.onePicker&&page==='home'&&!sessions.get(source)?.paired)
     interrupted='<div class="alert">'+(source?'Open Backups → Verify Mac folder once before writing.':'Connect SD card and choose the card or 7M3N. Chrome can edit everything in the selected folder. Registration adds one ID file. Memory writes edit only M1–M4.')+'</div>';/* @endNative */
   /* @directory */if(page==='home'&&sessions.get(source)?.paired)interrupted=cardTools().prompt();/* @endDirectory */if(w.cardOperation)interrupted='<div class="alert">Reconnect the same source to check progress. '+btn('batchRecovery','Review recovery','',!source)+'</div>';
-  /* @endRound */app.innerHTML=`<header><div class="brand">${btn('collapse',icon('menu'),'quiet',false,'Toggle navigation')}<strong>α7 <b>III</b></strong><span>Profile Manager</span></div>${extended?'':sourceBar()}
+  /* @integrated */if(w.cardOperation?.schema==='setup-1')interrupted='<div class="alert">Setup interrupted. Keep the card and backup. '+btn('pickSource','Check original card')+'</div>';/* @endIntegrated *//* @endRound */app.innerHTML=`<header><div class="brand">${btn('collapse',icon('menu'),'quiet',false,'Toggle navigation')}<strong>α7 <b>III</b></strong><span>Profile Manager</span></div>${extended?'':sourceBar()}
    <div class="tools"><span id="status"></span>${switcher}${/* @lab */extended?btn('connect',icon('camera')+(live?'Simulated card':'Connect demo'),'primary'):/* @end */''}</div></header>
    <div class="layout ${extended?'':'simple'} ${w.prefs.collapsed?'mini':''}"><aside><nav>${each(Object.entries(nav),([k,[ic,title]])=>btn('page:'+k,icon(ic)+'<span>'+title+'</span>',page===k||k==='library'&&page==='studio'?'active':'',false,title))}</nav>
    <div class="lower"><div class="history">${each(['undo','redo'],k=>btn(k,icon(k), 'quiet',!w[k].length,k+' '+(w[k].at(-1)?.label||'')))}</div>
@@ -403,7 +406,7 @@ function columnHead(n){
     ${changed?'<small>'+(d.local?'Draft':'Edited')+'</small>':''}
     ${d?colorButton(n,A.color(w,d,n)):''}${actions}</div>
     ${colorSelect('assign'+n,options,archived?'':r?.id||'','data-assign="'+n+'" aria-label="M'+n+' shooting profile" '+(r?.profile?'title="'+esc(r.name)+(archived?' · Archived':'')+'" ':'')+(!profiles.length?'disabled':''))}
-    ${columnActions(n,d,s)}</th>`;
+    ${columnActions(n,d,s)/* @integrated */+(d&&require('./local-data').looks.length?btn('look:'+n,'Creative Style looks','link',!!w.cardOperation):'')/* @endIntegrated */}</th>`;
 }
 function columnActions(n,d,s){
   const err=source?.errors[n];let t=null;
@@ -1174,7 +1177,7 @@ async function snapshotBeforeRemoval(session){
   const enrollment=await session.enroll(w,db);
   source=null;draw();
   batchStep('Eject the card in Finder',
-    '<p>All four originals are saved in this browser. Snapshot · '+esc(enrollment.backup)+'</p>'+
+    /* @integrated */(enrollment.setup?'<p>Existing memories and setup templates saved locally. Snapshot · ':/* @endIntegrated */'<p>All four originals are saved in this browser. Snapshot · '/* @integrated */)/* @endIntegrated */+esc(enrollment.backup)+'</p>'+
     '<p>Eject the SD card in Finder and take it out of the reader. Leave it out until the backup check finishes. Chrome must still have permission to view the folder.</p>'+
     box('removed',1,'The card is out. My Chrome profile and backup folder are on this Mac.'),
     'Check separation',async()=>{
@@ -1197,7 +1200,7 @@ async function snapshotBeforeRemoval(session){
       busy=true;status();
       try{/* @native */await enrollment.unavailable();/* @endNative */await folder.enable(dir,w/* @native */,enrollment.unavailable/* @endNative */);/* @native */
         try{await enrollment.complete(folder)}catch(e){await folder.disconnect();throw e}
-        return dialog('Backup verified','<p>All four originals matched in the Mac folder while the card was out. Reinsert the same card and '+(destination.onePicker?'choose Connect SD card.':'select PRIVATE again.')+'</p>');
+        return dialog('Backup verified',/* @integrated */(enrollment.setup?'<p>Setup snapshot verified on the Mac. Reinsert the same card and ':/* @endIntegrated */'<p>All four originals matched in the Mac folder while the card was out. Reinsert the same card and '/* @integrated */)/* @endIntegrated */+(destination.onePicker?'choose Connect SD card.':'select PRIVATE again.')+'</p>');
         /* @endNative */close();toast('Folder backup verified')}
       catch(e){throw Error(Folder.message(e))}
       finally{busy=false;draw()}
@@ -1600,7 +1603,8 @@ function backups(){
   return heading('Backups','Your library and the original files from the selected memory folder.',
     btn('export','Export workspace','primary')+btn('import','Import archive'))+
     /* @directory */cardTools().panel()+/* @endDirectory */folderPanel()+
-    '<section class="panel"><div class="bar"><h2>Camera originals · '+originals.length+'</h2><div class="tools">'+
+    /* @integrated */detail('Setup snapshots · Included in workspace exports',each(w.backups.filter(b=>w.setupReceipts?.[b.id]).reverse(),b=>'<p>'+esc(time(b.date))+' · '+esc(b.label)+'</p>')||'No setup snapshots yet.')+
+    /* @endIntegrated */'<section class="panel"><div class="bar"><h2>Camera originals · '+originals.length+'</h2><div class="tools">'+
     btn('cardBackup','Back up M1–M4','',!ready)+btn('exportOriginals','Export originals','',!originals.length)+'</div></div>'+
     '<p>'+(ready?'All four memories were found. Each backup rechecks the files.':'Connect a card or folder with four valid memories to make a backup or review a restore.')+
     ' Original files are saved in this browser and included in workspace backups. Keep exports off camera media.</p>'+
@@ -1998,7 +2002,7 @@ function handleClick(action){
     case 'folderOff':
       /* @native */check(!w.cardOperation,'Finish recovery before disconnecting its backup.');/* @endNative */return dialog('Disconnect backup folder?', '<p>Automatic copies will stop. The existing file will stay on your computer and edits will still save in this browser.</p>',
         'Disconnect',async()=>{await folder.disconnect();close();draw()});
-    /* @directory */case 'sd':return cardTools().handle(arg,more);/* @endDirectory */case 'pickSource':return pickSource();
+    /* @directory *//* @integrated */case 'look':return setupTools().looks(n,more);/* @endIntegrated */case 'sd':return cardTools().handle(arg,more);/* @endDirectory */case 'pickSource':return pickSource();
     case 'dropSource':source=null;live=false;break;
     case 'packageTab':return openTab(arg);
     case 'archiveProfile':return archiveShootingProfile(n);

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Integrate missing-memory setup, independent snapshot checks, recovery, optional registration and private Creative Style previews into an isolated full manager trial. Keep both regular launchers unchanged in scope. Record the successful return of Round K.
+
 - Add isolated Round K initialization for an already camera-formatted card. Check the observed Sony layout, create only the two missing memory folders and four slot files, and verify readback. Record the successful return of Round J.
 
 - Add a separate Round J browser trial for a card containing only M1. Check the original and three Mac templates before review, create only absent M2–M4 files, and verify all four. Record the physical file checks.

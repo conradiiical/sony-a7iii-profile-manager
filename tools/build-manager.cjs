@@ -9,7 +9,7 @@ function build(extended=false,lab=extended,trial=false,round=false){
 }
 // A separate, time-limited, loopback-only test artifact. Never emitted by npm run build.
 build.qualification=function({port,mode='browser',start=Date.now(),end=start+4*3600000}){
-  if(!Number.isInteger(port)||port<1024||port>65535||port===47831||port===47832||port===47833||
+  if(!Number.isInteger(port)||port<1024||port>65535||port===47831||port===47832||port===47833||port===47834||
     !['browser','standalone'].includes(mode)||!Number.isSafeInteger(start)||!Number.isSafeInteger(end)||
     start>Date.now()||end<=start||end-start>8*3600000)throw Error('Invalid qualification scope');
   return assemble(false,false,false,true,{origin:'http://127.0.0.1:'+port,mode,start,end,
@@ -20,7 +20,13 @@ build.personal=()=>assemble(false,false,false,true,{origin:'http://127.0.0.1:478
   mode:'browser',personal:true,chrome:'159.0.8154.113',os:'27.0.1'});
 build.directoryTrial=()=>assemble(false,false,false,true,{origin:'http://127.0.0.1:47833',
   mode:'browser',personal:true,onePicker:true,chrome:'159.0.8154.113',os:'27.0.1'});
-function assemble(extended,lab,trial,round,native=null){
+build.integrated=data=>{
+  require('./integrated.cjs').verify(data);
+  const start=Date.now();
+  return assemble(false,false,false,true,{origin:'http://127.0.0.1:47834',mode:'browser',
+    personal:true,onePicker:true,integrated:true,start,end:start+2*3600000,chrome:'159.0.8154.113',os:'27.0.1'},data);
+};
+function assemble(extended,lab,trial,round,native=null,local=null){
 if(typeof round!=='boolean'||(round&&(lab||trial)))throw Error('Invalid qualification build');
 if(typeof trial!=='boolean'||(trial&&lab))throw Error('Invalid trial build');
 if(typeof lab!=='boolean'||typeof extended!=='boolean'||(extended&&!lab))throw Error('Invalid build');
@@ -36,6 +42,10 @@ if(round||trial){
     if(native){
       sources['./destination']=read('app/standalone.js');
       if(native.onePicker)for(const f of ['card-directory','registry','marker','card-ui'])sources['./'+f]=read('app/'+f+'.js');
+      if(native.integrated){
+        for(const f of ['setup-media','setup','setup-ui'])sources['./'+f]=read('app/'+f+'.js');
+        sources['./local-data']='module.exports='+JSON.stringify(local);
+      }
       sources['./qualified-picker']=read('app/qualified-picker.js');
       sources['./private-path']=read('app/private-path.js');
       sources['./qualification']='module.exports='+JSON.stringify(native);
@@ -59,6 +69,7 @@ if(round||trial){
 }
 for(const name of Object.keys(sources)){
   const body=sources[name]
+    .replace(/\/\* @integrated \*\/([\s\S]*?)\/\* @endIntegrated \*\//g,(_,code)=>native?.integrated?code:'')
     .replace(/\/\* @directory \*\/([\s\S]*?)\/\* @endDirectory \*\//g,(_,code)=>native?.onePicker?code:'')
     .replace(/\/\* @native \*\/([\s\S]*?)\/\* @endNative \*\//g,(_,code)=>{
       const [yes,no='']=code.split('/* @elseNative */');
@@ -82,7 +93,7 @@ const scripts='(()=>{const cache={},modules={'+Object.entries(sources).map(([k,v
   '};function load(k){if(!cache[k]){cache[k]={exports:{}};modules[k](cache[k],load)}return cache[k].exports}load("./main")})();';
 if(native&&(/\.\/samples|\.\/mock|\.\/rig|sessionStorage|removeEntry|showSaveFilePicker|\.move\(/.test(scripts)||
   !scripts.includes('serviceWorker.register')||scripts.split('showOpenFilePicker(').length!==2||
-  scripts.split('.createWritable(').length!==(native.onePicker?4:3)))throw Error('Unexpected qualification capabilities');
+  scripts.split('.createWritable(').length!==(native.integrated?5:native.onePicker?4:3)))throw Error('Unexpected qualification capabilities');
 if(round&&!native&&/showOpenFilePicker|showDirectoryPicker\(|serviceWorker\.register|\.\/pilot/.test(scripts))throw Error('Unexpected picker or cache');
 if(!round&&/\.\/batch|\.\/destination|batch-1|batchStep/.test(scripts))throw Error('Batch code in standard build');
 if(!round&&!trial&&/\.\/pilot|\.\/rig|\.\/write-checks|pilotDialog|showOpenFilePicker|selected\.createWritable/.test(scripts))throw Error('Trial in normal build');

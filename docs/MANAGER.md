@@ -2,6 +2,22 @@
 
 Run `node tools/build-manager.cjs` and `node tools/preview.cjs` from the repository root with Node 22 or later. Open http://127.0.0.1:47831/ in desktop Chrome. The manager opens the personal library with no selected card. SD card writes and direct camera control are disabled.
 
+## Integrated setup candidate
+
+Round L adds setup to the full manager on a separate, time-limited test origin. The personal launcher above keeps its existing permissions until [Round M](WRITE-TESTS.md#round-l). The standard build never receives the templates, recipes or initialization code.
+
+For a software rehearsal, install Playwright and desktop Google Chrome on the qualified Mac and run `npm run test:setup`. The tests supply generated stills templates and substitute browser-private handles for both pickers. They need no card. Never use generated files as camera templates.
+
+For a supervised hardware trial, keep a verified folder of four stills originals on the Mac, with one CAMPRO file of each number. Prepare the private input once with `node tools/integrated.cjs prepare "/path/to/verified-originals"`. An optional final argument is a private Markdown file with a fenced JSON array of named Creative Style patches. The preparer removes capture time, rebuilds checksums and validates each slot. Opaque bytes and personal settings remain sensitive. Protect the ignored `private/setup.json` and browser data. The application needs no source folder selection at run time.
+
+Only with an approved disposable card trial, run `node tools/integrated.cjs --round-m` and visit http://127.0.0.1:47834/ in the qualified regular Chrome tab. The session expires after two hours. Keep this port private. Wait for **Offline ready**. Close older tabs to activate a new build. This origin has separate browser storage. Export and merge profiles from another workspace as needed.
+
+1. Set up the four columns. **Creative Style looks** previews a local recipe on a draft when a pack is installed. Apply and use Undo as needed. Save to retain the named profile. A RAW-only draft stays RAW.
+2. Choose **Connect SD card** and select the whole volume. Chrome grants broad access. The app checks the Sony layout, model metadata, card ID and existing slots. Setup requires the whole volume. A complete card goes to the existing manager.
+3. Verify the Mac backup folder once, following the removal prompt. Reinsert the same card and reconnect. An empty or partial card offers current drafts or a previously captured local backup. An unassigned column uses the corresponding private template. Review preserved slots and all omissions. Additional PP banks require explicit inclusion.
+4. Close other programs using the card. Confirm only the missing slots. Setup may create SETTING and 7M3N. Wait for readback before ejecting. An interrupted operation requires inspection and a new review. A damaged or unexpected file blocks setup. Keep backups and check the card on camera.
+5. Choose **Use once** or **Remember this card** after verification. Registration is separate. Formatting removes the ID. If a card comes back without one, deliberately choose the source of any restore and register it again. Never infer identity from a volume name.
+
 ## Personal SD writer
 
 Run `npm run personal` from this repository with Node 22+ and keep the process open. Visit http://127.0.0.1:47832/ in a regular Google Chrome 159.0.8154.113 tab on macOS 27.0.1. Look for **Personal · SD writer** and wait for **Offline ready**. Other versions, origins and installed app windows fail the write check. Requalify after updates. The server serves only six in-memory assets on loopback. Stopping it does not revoke permissions or clear the offline copy. Close the tab and remove Chrome permissions when finished.

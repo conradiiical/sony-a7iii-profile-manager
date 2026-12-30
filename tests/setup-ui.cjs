@@ -1,0 +1,217 @@
+'use strict';
+// Exercise the entire local build with browser-private file handles only.
+const {chromium}=require('playwright'),assert=require('node:assert/strict');
+const build=require('../tools/build-manager.cjs'),preview=require('../tools/preview.cjs');
+const M=require('../app/media'),C=require('../app/settings');
+function fixture({names,files}){
+  window.showOpenFilePicker=()=>{throw Error('Unexpected picker')};
+  window.showDirectoryPicker=async o=>{
+    const fs=await navigator.storage.getDirectory();
+    if(o.id==='a7iii-backups')return fs.getDirectoryHandle('Vault',{create:true});
+    if(o.id!=='a7iii-card'||o.mode!=='readwrite')throw Error('Unexpected path');
+    return fs.getDirectoryHandle('Card');
+  };
+  window.seed=async(kind='empty')=>{
+    const fs=await navigator.storage.getDirectory(),card=await fs.getDirectoryHandle('Card',{create:true});
+    const dir=(parent,key)=>parent.getDirectoryHandle(key,{create:true});
+    const put=async(parent,key,text)=>{
+      const stream=await open.call(await parent.getFileHandle(key,{create:true}));
+      await stream.write(text);await stream.close();
+    };
+    const priv=await dir(card,'private'),sony=await dir(priv,'SONY');
+    await put(await dir(priv,'M4ROOT'),'MEDIAPRO.XML',kind==='wrong'?'ILCE-7M4':'<Media systemKind="ILCE-7M3"/>');
+    await put(sony,'SONYCARD.IND','');
+    await put(await dir(card,'DCIM'),'image.jpg','untouched');
+    if(kind==='marker')await put(card,'PROFILE-MANAGER.TXT','invalid');
+    if(kind==='ambiguous')await dir(card,'PRIVATE');
+    if(['partial','corrupt','unknown'].includes(kind)){
+      const leaf=await dir(await dir(sony,'SETTING'),'7M3N');
+      for(const n of [2,4])await put(leaf,names[n-1],Uint8Array.from(atob(files[n]),c=>c.charCodeAt(0)));
+      if(kind==='corrupt')await put(leaf,names[0],'bad');
+      if(kind==='unknown')await put(leaf,'unexpected','bad');
+    }
+  };
+  window.inventory=async()=>{
+    const out={};
+    async function visit(parent,path){
+      for await(const [k,h] of parent.entries()){
+        if(h.kind==='directory'){out[path+k+'/']=null;await visit(h,path+k+'/')}
+        else out[path+k]=btoa(String.fromCharCode(...new Uint8Array(await (await h.getFile()).arrayBuffer())));
+      }
+    }
+    await visit(await window.showDirectoryPicker({id:'a7iii-card',mode:'readwrite'}),'');return out;
+  };
+  window.reset=async()=>{
+    await (await navigator.storage.getDirectory()).removeEntry('Card',{recursive:true});
+    sessionStorage.writes='';
+  };
+  if(!window.FileSystemDirectoryHandle)return;
+  const dp=FileSystemDirectoryHandle.prototype,lookup=dp.getDirectoryHandle;
+  dp.getDirectoryHandle=function(name,o){
+    if(this.name==='Card'&&window.unmounted)throw new DOMException('Missing','NotFoundError');
+    if(window.halt===name&&o?.create)throw Error('Injected conflict');
+    return lookup.call(this,name,o);
+  };
+  // Chrome reserves .crswap. Model the transient listing while a real
+  // exclusive OPFS stream is open, including its AppleDouble companion.
+  const keys=dp.keys,get=dp.getFileHandle;
+  let swap;
+  dp.keys=async function*(){
+    const seen=new Set();
+    for await(const name of keys.call(this)){seen.add(name);yield name}
+    if(this.name==='7M3N'&&swap){
+      if(!seen.has(swap))yield swap;
+      if(!seen.has('._'+swap))yield '._'+swap;
+    }
+  };
+  dp.getFileHandle=function(k,o){
+    if(swap&&k==='._'+swap){
+      const bytes=new Uint8Array(4096);bytes.set([0,5,22,7,0,2,0,0]);
+      return {getFile:()=>new File([bytes],k)};
+    }
+    return get.call(this,k,o);
+  };
+  const fp=FileSystemFileHandle.prototype,open=fp.createWritable;
+  fp.createWritable=async function(options){
+    const n=names.indexOf(this.name)+1;
+    if(!n)return open.call(this,options);
+    if(!options.keepExistingData||options.mode!=='exclusive')throw Error('Unexpected stream');
+    const stream=await open.call(this,options);
+    let leaf=await window.showDirectoryPicker({id:'a7iii-card',mode:'readwrite'});
+    for(const name of ['private','SONY','SETTING','7M3N'])leaf=await leaf.getDirectoryHandle(name);
+    const temp=this.name+'.crswap';
+    const side=new Uint8Array(4096);
+    side.set([0,5,22,7,0,2,0,0]);
+    swap=temp;
+    for(const key of ['._'+this.name]){
+      const metadata=await open.call(await leaf.getFileHandle(key,{create:true}));
+      if(key!==temp)await metadata.write(side);
+      await metadata.close();
+    }
+    return {write:b=>stream.write(b),abort:()=>stream.abort(),async close(){
+      await stream.close();
+      swap=null;
+      sessionStorage.writes=(sessionStorage.writes||'')+n;
+      if(window.halt===n)await new Promise(()=>{});
+    }};
+  };
+}
+(async()=>{
+  const data=await require('./setup.cjs').inputs();
+  const browser=await chromium.launch({channel:'chrome'});
+  const server=await preview(47834,null,new Set(),build.integrated(data).assets);
+  const ctx=await browser.newContext({viewport:{width:1480,height:1000}});
+  const url='http://127.0.0.1:47834/',errors=[];
+  ctx.on('request',r=>{if(!r.url().startsWith(url))errors.push('Unexpected request')});
+  await ctx.addInitScript(fixture,{names:M.slots.map(M.filename),files:data.files});
+  const p=await ctx.newPage();
+  p.setDefaultTimeout(10000);p.on('pageerror',e=>errors.push(e.message));
+  const act=k=>p.locator('[data-a="'+k+'"]').first().click();
+  const expect=s=>p.locator('dialog[open]').filter({hasText:s}).waitFor();
+  const step=s=>p.locator('dialog [data-a="confirm"]').filter({hasText:s}).click();
+  const check=k=>p.locator('dialog input[name="'+k+'"]').check();
+  const ready=()=>p.getByText('● Offline ready').waitFor();
+  const inventory=()=>p.evaluate(()=>window.inventory());
+  const reset=k=>p.evaluate(async k=>{await window.reset();await window.seed(k)},k);
+  const connect=async()=>{await act('pickSource');await expect('Sony α7 III detected')};
+  const confirm=async()=>{
+    await step('Review setup');await expect('Verified Mac snapshot');
+    assert.ok(await p.locator('dialog [data-a=confirm]').isDisabled());
+    await check('setupConfirm');await step('Create memories');
+  };
+  const base='private/SONY/SETTING/7M3N/';
+  try{
+    await p.goto(url);await ready();await ctx.setOffline(true);await p.reload();await ready();
+    for(const kind of ['wrong','marker','ambiguous','unknown','corrupt']){
+      await p.evaluate(k=>window.seed(k),kind);
+      const before=await inventory();
+      await act('pickSource');await expect('Card needs attention');await act('close');
+      assert.deepEqual(await inventory(),before);
+      await p.evaluate(()=>window.reset());
+    }
+    console.log('Model, marker, alias, unknown entries and corruption blocked offline.');
+    await p.evaluate(()=>window.seed());
+    const initial=await inventory();
+    await act('newColumn:1');
+    const i=data.looks.length>1?2:0;
+    for(const action of ['close','confirm']){
+      await act('look:1');await act('look:1:'+i);await expect('Draft only');await act(action);
+    }
+    await p.waitForFunction(v=>document.querySelector('#cell1-ab1').value===String(v),data.looks[i].settings.ab1);
+    await act('undo');await p.waitForFunction(()=>document.querySelector('#cell1-ab1').value==='0');await act('redo');
+    const indices=data.looks.length===9?[2,4,7,8]:[i];
+    for(const n of [2,3,4].slice(0,indices.length-1)){
+      await act('newColumn:'+n);await act('look:'+n);await act('look:'+n+':'+indices[n-1]);
+      await step('Apply to draft');
+    }
+    await act('storeColumn:1');await p.fill('#columnName','Test saved look');await act('confirm');
+    await connect();await step('Verify Mac folder');await expect('Eject the card');
+    await check('removed');await step('Check separation');await expect('still accessible');await act('close');
+    await connect();await step('Verify Mac folder');await expect('Eject the card');
+    await p.evaluate(()=>window.unmounted=true);await check('removed');await step('Check separation');
+    await step('Choose Mac folder');await step('Enable backup');await expect('Backup verified');await act('close');
+    await p.evaluate(()=>window.unmounted=false);
+    await connect();await step('Review setup');await expect('Verified Mac snapshot');await act('close');
+    assert.deepEqual(await inventory(),initial);
+    console.log('Look preview, undo, Mac separation, snapshot and cancellation passed.');
+    await connect();await step('Review setup');await expect('Verified Mac snapshot');
+    await p.evaluate(()=>window.seed('wrong'));
+    await check('setupConfirm');await step('Create memories');await expect('Operation stopped');await act('close');
+    await reset('empty');assert.deepEqual(await inventory(),initial);
+    await connect();await p.evaluate(()=>window.halt='7M3N');await confirm();
+    await expect('Operation stopped');await act('close');await p.reload();await ready();
+    await act('pickSource');await expect('Check interrupted setup');await step('Keep verified files');
+    await expect('Sony α7 III detected');await p.evaluate(()=>window.halt=2);await confirm();
+    await p.waitForFunction(()=>sessionStorage.writes==='12');
+    await p.reload();await ready();await act('pickSource');await expect('Check interrupted setup');
+    await step('Keep verified files');await expect('Sony α7 III detected');
+    await confirm();await p.locator('.location').waitFor();
+    assert.equal(await p.evaluate(()=>sessionStorage.writes),'1234');
+    const full=await inventory();
+    for(const [key,val] of Object.entries(initial))assert.equal(full[key],val);
+    for(const n of M.slots){
+      const output=full[base+M.filename(n)];
+      M.original(M.unpack(output),n);
+      if(n>indices.length)assert.equal(output,data.files[n]);
+      else{
+        const s=C.decoded(M.unpack(output),n).s;
+        for(const [k,v] of Object.entries(data.looks[indices[n-1]].settings))assert.equal(s[k],v);
+      }
+    }
+    await act('sd:remember');await p.fill('#cardName','Test card');await step('Register card');
+    await p.locator('.cardMenu').filter({hasText:'Test card'}).waitFor();
+    assert.ok((await inventory())['PROFILE-MANAGER.TXT']);
+    await p.reload();await ready();await p.locator('.location').waitFor();
+    await p.locator('.cardMenu').filter({hasText:'Test card'}).waitFor();
+    await p.selectOption('#cell1-gm1','2');
+    await act('cardReview:1');await step('Prepare review');await expect('Write M1');
+    await step('Write M1');await expect('Readback verified');await act('close');
+    const written=await inventory();
+    assert.notEqual(written[base+M.filename(1)],full[base+M.filename(1)]);
+    for(const n of [2,3,4])assert.equal(written[base+M.filename(n)],full[base+M.filename(n)]);
+    console.log('Changed card, folder and slot interruption, Mac metadata, registration, recognition and ordinary write passed.');
+    await act('dropSource');await reset('partial');const partial=await inventory();
+    await connect();await expect('No ID');
+    await p.selectOption('#setupSource',{index:1});await confirm();
+    await p.locator('.location').waitFor();
+    const final=await inventory();
+    for(const [key,val] of Object.entries(partial))assert.equal(final[key],val);
+    for(const n of [1,3])assert.equal(final[base+M.filename(n)],full[base+M.filename(n)]);
+    assert.equal(await p.evaluate(()=>sessionStorage.writes),'13');
+    assert.ok(!final['PROFILE-MANAGER.TXT']);
+    await act('dropSource');await reset('empty');await connect();await step('Review setup');
+    await expect('Verified Mac snapshot');
+    await p.evaluate(async()=>{
+      const vault=await (await navigator.storage.getDirectory()).getDirectoryHandle('Vault');
+      for await(const file of vault.values()){
+        const writer=await file.createWritable();await writer.write('external edit');await writer.close();
+      }
+    });
+    await check('setupConfirm');await step('Create memories');await expect('Operation stopped');
+    assert.deepEqual(await inventory(),initial);
+    assert.deepEqual(errors,[]);
+    console.log('Reformatted identity, missing-only restore, preserved M2/M4 and photo decoy passed.');
+  }catch(e){
+    console.error(errors,(await p.locator('dialog').innerText().catch(()=>'' )).slice(0,460));throw e;
+  }finally{await browser.close();server.close()}
+})().catch(e=>{console.error(e);process.exitCode=1});

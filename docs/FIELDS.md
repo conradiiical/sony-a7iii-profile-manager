@@ -1,5 +1,7 @@
 # A7 III CAMPRO field notes
 
+[Round L](WRITE-TESTS.md#round-l) normalizes the private template timestamp to `20000101_120000` at byte 18 and recomputes byte 52, payload and trailer checks. A slot always starts from its own validated template or a verified original of its own number. A Creative Style patch is separate from a PP bank. Explicit zero is meaningful. Omitted settings stay in the draft. No field confidence changed.
+
 The [directory trial](WRITE-TESTS.md#directory-trial) keeps the same camera fields. Its one extra file is an optional root-level `PROFILE-MANAGER.TXT`. This fixed-format text contains recovery guidance, format version 1 and a random UUID. No nickname, color, camera serial or settings are stored in it. It is outside the Sony memory layout and is never included in CAMPRO checksums.
 
 [Round K](WRITE-TESTS.md#round-k) created the two missing directories and copied the same four validated originals. This changes no field mappings or confidence grades.

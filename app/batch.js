@@ -16,7 +16,7 @@ function initial(plan){
 }
 // Sync can fail after a successful browser commit. Reopen the independent copy,
 // including on an unchanged sync, instead of trusting either the toast or link.
-async function proof(w,store,reader,folder,plan){
+async function proof(w,store,reader,folder,plan,verify=Card.originalBackup){
   const link=folder?.state.link,saved=await store.read('folder');
   check(link&&saved&&!folder.state.saving&&!folder.state.error&&saved.name===link.name&&
     saved.hash===link.hash&&await saved.dir.isSameEntry(link.dir),
@@ -31,7 +31,7 @@ async function proof(w,store,reader,folder,plan){
   const text=await data.text();
   check(await digest(text)===link.hash&&text===JSON.stringify(await S.archive(w)),
     'The backup is stale or changed. Check Backups before continuing.');
-  await Card.originalBackup(w,plan.backup,plan.files);
+  await verify(w,plan.backup,plan.files);
   if(plan.restore)await Card.originalBackup(w,plan.restore);
   return {file,name:link.name,hash:link.hash};
 }
