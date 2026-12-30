@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Start in Memory Manager with optional guides, a first-save workspace download, browser-local tips and a visible backup status. Archive profiles and packages with Undo.
+- Continue a disconnected Read in the requested slot. Recheck backup access before card operations. Preserve form choices when permission pauses and require fresh review after reconnection. Show verified personal results in the editor and keep diagnostic records expandable.
+- Add first-use, transfer, interrupted permission and all-slot Read regressions using isolated Chrome storage. Camera mappings and write scope are unchanged.
+
 - Bring single-selection card setup, optional registration and multiple-card management to the regular personal launcher. Load validated private inputs locally. Describe unnamed drafts during setup and identify differing drafts after restore. Keep the standard manager read-only for cards.
 
 - Record the full manager trial on a disposable card, including setup from saved and unsaved profiles, registration, recognition, a reversible M1 change and successful in-camera recall after power cycling. Document draft behavior after restoring a card file.

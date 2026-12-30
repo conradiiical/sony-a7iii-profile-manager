@@ -2,7 +2,7 @@
 const data=require('./local-data'),Media=require('./setup-media'),Setup=require('./setup');
 const R=require('./registry'),D=require('./destination'),C=require('./settings');
 const {slots,check,unpack,path}=require('./media');
-function tools({w,db,folder,source,step,dialog,close,btn,table,row,detail,esc,fmt,box,checked,select,value,
+function tools({w,db,folder,source,step,needsBackup,dialog,close,btn,table,row,detail,esc,fmt,box,checked,select,value,
   time,warn,change,toast,enroll,reopen,ready,build,modal}){
   const gate=async()=>{await D.environment();await D.verifyShell(ready,build)};
   const names=ns=>ns.map(n=>'M'+n).join(', ');
@@ -30,7 +30,7 @@ function tools({w,db,folder,source,step,dialog,close,btn,table,row,detail,esc,fm
       (other.length?detail('Inactive or excluded · '+other.length,list(other)):'')+
       detail('Verified changes · '+changed.length,'<small>SHA-256 · '+esc(p.hash)+'</small>'+list(changed));
   }
-  async function choose(base){
+  async function choose(base,prior={}){
     const root=base.root,known=R.find(w,base.marker),active=R.active(w);
     const missing=names(base.missing);
     const message='<p><strong>'+esc(root.name)+'</strong> · '+(known?esc(known.name)+' · Check for a copied ID.':
@@ -56,6 +56,8 @@ function tools({w,db,folder,source,step,dialog,close,btn,table,row,detail,esc,fm
         });
       return;
     }
+    const guard=selection=>needsBackup({reader:Setup.reader(root)},()=>choose(base,selection),()=>Media.unchanged(base));
+    if(await guard(prior))return;
     const backups=w.backups.filter(b=>w.originals?.[b.id]).reverse();
     const options=[['','Initialize with current profiles'],...backups.map(b=>{
       const owner=R.list(w).find(c=>c.history.includes(b.id));
@@ -63,11 +65,12 @@ function tools({w,db,folder,source,step,dialog,close,btn,table,row,detail,esc,fm
     })];
     step('Sony α7 III detected',message+
       (active?'<p>Current draft source · '+esc(active.name)+'. Check that you intend to use these drafts here.</p>':'')+
-      '<label>Source for '+missing+select('setupSource',options,'')+'</label>'+
+      '<label>Source for '+missing+select('setupSource',options,prior.source||'')+'</label>'+
       '<p>Only complete originals captured here are eligible for restore. Check the source card before using an older backup.</p>'+
-      box('setupBanks',1,'Include all ten Picture Profiles from assigned drafts. Otherwise include only the active bank.'),
+      box('setupBanks',1,'Include all ten Picture Profiles from assigned drafts. Otherwise include only the active bank.',prior.banks),
       'Review setup',async()=>{
         await Media.unchanged(base);
+        if(await guard({source:value('setupSource'),banks:!!checked('setupBanks').length}))return;
         const plan=await Setup.plan(w,base,data,value('setupSource')||null,!!checked('setupBanks').length);
         const rows=slots.map(n=>{
           const p=plan.plans[n];
@@ -76,8 +79,8 @@ function tools({w,db,folder,source,step,dialog,close,btn,table,row,detail,esc,fm
         if(Object.values(plan.plans).some(p=>p.errors.length))return dialog('Check profile settings',rows);
         const reminder=plan.restore?require('./batch-ui').restoreNotice(w,base.missing,n=>plan.files[n]):'';
         const pending=await Setup.prepare(w,db,folder,base,data,plan,gate);
-        step('Create '+missing+'?', '<p>'+esc(root.name)+' · PRIVATE → SONY → SETTING → 7M3N</p>'+rows+
-          '<p>Verified Mac snapshot · '+esc(pending.backup)+'. Existing files and proposed new files are included.</p>'+
+        step('Create '+missing+'?', '<p>'+esc(root.name)+'</p>'+rows+
+          '<p>Verified Mac snapshot. It includes existing memories and the new settings.</p>'+detail('Show details','PRIVATE → SONY → SETTING → 7M3N · '+esc(pending.backup))+
           warn('Close other card tools. Keep the card inserted. If setup stops, some files may already exist. Never unplug during a write.')+
           box('setupConfirm',1,'I checked the physical card, sources and skipped settings. Create only '+missing+'.')+
           '<p id="setupProgress" role="status"></p>',
@@ -124,9 +127,10 @@ function tools({w,db,folder,source,step,dialog,close,btn,table,row,detail,esc,fm
     const look=data.looks[index],input=source?require('./media').pack(await source.read(n)):data.files[n];
     const plan=Setup.previewLook(w,n,look,input);
     const {before,after,unmet,errors}=plan;
+    const changed=Object.keys(look.settings).filter(k=>before[k]!==after[k]);
     const body='<p>M'+n+' · Draft only. Undo restores the previous settings.</p>'+
       (before.format===1?warn('RAW only. Choose a JPEG format to judge the rendered look.'):'')+
-      table(['Setting','Current','Look'],Object.keys(look.settings).map(k=>row([esc(C.fields[k].label),esc(fmt(k,before[k])),esc(fmt(k,after[k]))])).join(''))+
+      (changed.length?detail('See '+changed.length+' changes',table(['Setting','Current','Look'],changed.map(k=>row([esc(C.fields[k].label),esc(fmt(k,before[k])),esc(fmt(k,after[k]))])).join(''))):'This look already matches.')+
       '<p>Software preview against '+(!source?'the local template':'the connected memory')+'. Actual transfer is reviewed separately. Color matching is unverified.</p>'+
       warn(errors.join(' · '))+warn(unmet.length?'Check manually · '+unmet.map(k=>C.fields[k].label).join(', '):'');
     dialog(esc(look.name),body,errors.length?'':unmet.length?'Keep as draft':'Apply to draft',async()=>{

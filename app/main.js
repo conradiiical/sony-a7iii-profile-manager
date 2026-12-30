@@ -11,6 +11,7 @@ const Pilot=require('./pilot');
 const Source=require('./source'),Palette=require('./palette');
 const Folder=require('./folder');
 let source=null,ppClip=null,folder=null;
+const G=require('./guidance');
 const A=require('./columns'),extended='__EXTENDED__'==='true';
 const {icon}=require('./art'),{slots,check}=M,{copy,find,effective,same}=L;
 const app=document.querySelector('#app'),modal=document.querySelector('#modal'),notice=document.querySelector('#notice');
@@ -52,7 +53,10 @@ function dialog(title,body,ok='',cb=null,disabled=false,update=null){
   accept=cb;refresh=update;
   modal.innerHTML=`<div class="bar"><h2>${title}</h2>${btn('close','×','quiet',false,'Close')}</div>
     <div class="dialogbody">${body}</div><div class="bar foot"><span role="alert" id="error"></span>${btn('close',ok?'Cancel':'Close')}${ok?btn('confirm',ok,'primary',disabled):''}</div>`;
+  modal.setAttribute('aria-labelledby','questionTitle');
+  modal.querySelector('h2').id='questionTitle';
   if(!modal.open)modal.showModal();
+  else (modal.querySelector('[autofocus]')||modal.querySelector('button'))?.focus();
   modal.querySelector('.dialogbody').scrollTop=0;
 }
 function fail(e){
@@ -64,14 +68,44 @@ function enqueue(fn){
   queue=queue.then(fn).catch(fail);
   return queue;
 }
+let tips={},offer='',replay=false,result='',reading=null;
+async function remember(patch){
+  const local=G.merge(tips,patch);
+  try{tips=await db.updateGuidance(patch)||local}catch{tips=local}
+}
+async function firstSave(name){
+  if(extended||demo||tips.backupOffer||folder?.state.link&&!folder.state.error)return;
+  offer=name;
+  await remember({backupOffer:'offered',welcome:'started'});
+  draw();
+}
+function guides(){
+  if(extended||demo||unsaved||w.recovery||w.cardOperation)return '';
+  const strip=(body,actions)=>'<section class="quickGuide"><div>'+body+'</div><div class="tools">'+actions+'</div></section>';
+  let card='';
+  /* @directory */
+  if(page==='home'){
+    const c=require('./registry').active(w);
+    if(c)card=strip('<strong>Editing '+esc(c.name)+'</strong>',btn('sd:loose','Open unassigned drafts'));
+    else if(w.cards?.items?.length)card=strip('Editing unassigned drafts',btn('sd:manage','My cards'));
+    if(!offer&&!result&&!replay&&!source&&!tips.hideCardTip&&!G.empty(w))card+=strip('<small>Choose the whole SD card to remember it. Chrome can edit everything you select. The app changes only camera memories and an optional card ID file.</small>',btn('hideCardTip','Don’t show this tip again','quiet'));
+  }
+  /* @endDirectory */
+  const intro=page==='home'&&(replay||(!tips.welcome&&G.empty(w)))?
+    strip('<strong>Make your first profile</strong><small>Try a look in M1. You can edit all four slots without a card.</small>',
+      btn('beginProfile','New profile','primary')+btn('beginRead','Read from card')+btn('import','Restore a backup')+btn('dismissGuide','Dismiss','quiet')):'';
+  const protect=offer&&!intro?strip('<strong>'+esc(offer)+' saved in this browser</strong><small>Clearing site data can remove your work. Keep a backup on your Mac.</small>',
+    btn('downloadBackup','Download a backup','primary')+btn('later','Later')):'';
+  return intro+protect+card+(page==='home'?result:'');
+}
 function status(){
   const el=$('#status');
   if(!el)return;
   const backup=folder?.state;
-  const extra=backup?.error?'Backup paused':backup?.saving?'Backing up…':backup?.link?'Folder verified':'';
-  el.innerHTML=unsaved?'Not saved':busy?'Saving…':icon('check')+' Saved locally';
-  if(extra)el.innerHTML+=btn('page:backups',extra,'folderState'+(backup.error?' paused':''),false,
-    backup.error||'Automatic backup · '+backup.link.dir.name);
+  el.dataset.ready=String(!unsaved&&!busy&&!backup?.saving);
+  el.innerHTML=unsaved?'Not saved':busy?'Saving…':G.empty(w)?'No profiles yet':icon('check')+' Saved in browser';
+  if(!extended&&folder)el.innerHTML+=btn('backupStatus',esc(G.backup(backup)),'folderState'+(backup.error?' paused':''),false,
+    backup.error|| (backup.link?'Backup checked '+time(backup.link.date)+' in '+backup.link.dir.name:'Back up your work'));
 }
 async function persist(){
   busy=true;status();
@@ -81,6 +115,7 @@ async function persist(){
 }
 async function change(label,mutate){
   check(!unsaved,'Retry the unsaved change first.');
+  result='';
   const next=copy(w);
   if(label)L.action(next,label,()=>mutate(next));else mutate(next);
   w=next;close();await persist();
@@ -94,11 +129,13 @@ async function start(isDemo){
   live=false;page='home';slot=bank=1;filter='My profiles';search='';tab='Shooting';comparing=false;trialColumn=0;
   db=await S.openStore(demo?'demo':'personal');
   w=await db.read();
-  const first=!w;
+  const first=w===undefined;
+  tips=G.preferences(await db.read(G.key).catch(()=>null));offer=result='';replay=false;reading=null;
   if(first)w=L.workspace(demo);
   w.working??=null;w.packages??=demo?L.starterPackages():[];w.workbench??=null;w.packageTabs??=[];expanded.clear();differences=activeOnly=false;query='';packageOrigin=null;
   if(!extended&&!w.packages.length)w.packages=L.starterPackages();
   S.validateRecords(w);if(first)await db.commit(w);
+  if(!tips.welcome&&!G.empty(w))await remember({welcome:'started'});
   folder=null;
   /* @withFolder */if(!extended&&navigator.locks){
     const store=db;
@@ -117,10 +154,50 @@ function heading(title,sub,actions=''){
   return `<div class="heading"><div><h1>${title}</h1><p>${sub}</p></div><div class="tools">${actions}</div></div>`;
 }
 /* @directory */
+// Only preflight may return to an unfinished form. Never resume a commit.
+async function needsBackup(session,resume,validate){
+  const issue=await folder.readiness(w,session.reader);
+  if(!issue)return false;
+  const link=folder.state.link;
+  if(!link||issue.reason==='blocked'){
+    dialog('Check your backup folder',warn(issue.message)+'<p>Your card hasn’t changed. Check the original folder before trying again.</p>'+btn('page:backups','View backups'));
+    return true;
+  }
+  const original=validate?null:await Card.inspect(session.reader);
+  const version=w.version;
+  const retry=async()=>{
+    const confirm=modal.querySelector('[data-a="confirm"]');
+    if(confirm.disabled)return;
+    confirm.disabled=true;
+    try{
+      await Folder.grant(link.dir);
+      if(!modal.open||accept!==retry)return;
+      check(w.version===version&&(await db.read()).version===version,'Your library changed. Reload before continuing.');
+      if(validate)await validate();
+      else{
+        check(source===session.reader,'Reconnect the original card.');
+        await session.verifyRoot();
+        await Card.current(w,db,session.reader,original);
+      }
+      // Recheck destination identity and overlap after the permission prompt.
+      const next=await folder.readiness(w,session.reader);
+      if(next&&next.reason!=='retry')throw Error(next.message);
+      await folder.sync(w);
+      check(!folder.state.error&&folder.state.link?.name===link.name,folder.state.error||'Check your original backup folder.');
+      if(!modal.open||accept!==retry)return;
+      close();draw();await resume();
+    }finally{confirm.disabled=false}
+  };
+  dialog(issue.reason==='permission'?'Reconnect your backup folder':'Check your backup',
+    '<p>'+esc(issue.reason==='permission'?'Chrome needs your permission to use '+link.dir.name+' again.':issue.message)+
+    ' Your card hasn’t changed.</p><p>You’ll return to your choices before anything is written.</p>'+
+    detail('Show details',esc(link.name)), 'Reconnect backup',retry);
+  return true;
+}
 /* @integrated */function setupTools(){
-  return require('./setup-ui').tools({w,db,folder,source,step:batchStep,dialog,close,btn,table,row,detail,esc,fmt,box,checked,select,value,
+  return require('./setup-ui').tools({w,db,folder,source,step:batchStep,needsBackup,dialog,close,btn,table,row,detail,esc,fmt,box,checked,select,value,
     time,warn,change,toast,enroll:snapshotBeforeRemoval,reopen:root=>pickSource({root}),ready:()=>offline&&!updateReady,build:buildID,modal});
-}/* @endIntegrated */function cardTools(){
+}/* @endIntegrated */function cardTools(afterConnect){
   const attach=session=>{
     source=session.reader;sessions.set(source,session);live=false;draw();
   };
@@ -136,14 +213,14 @@ function heading(title,sub,actions=''){
     }finally{busy=false;draw()}
   };
   return require('./card-ui').tools({w,session:sessions.get(source),esc,btn,dialog,close,time,change,paint:paintSwatches,
-    attach,disconnect,notice:toast,redraw:draw,home:()=>{page='home';draw()},value,modal,step,folder,store:db});
+    attach,afterConnect,needsBackup,disconnect,notice:toast,redraw:draw,home:()=>{page='home';draw()},value,modal,step,folder,store:db});
 }
 /* @endDirectory */function sourceBar(){
   const path=esc(source?.location),count=source?4-Object.keys(source.errors).length:0;
-  let empty='No card selected',disconnect='Disconnect folder';
+  let empty='No card selected',disconnect='Disconnect card';
   /* @lab */ empty='Simulated SD card';disconnect='Disconnect folder and return to simulation'; /* @end */
   return '<div class="sourceBar">'+btn('pickSource',icon('sd')+/* @native */(destination.onePicker?'Connect SD card':'Select card')/* @elseNative */'Select card'/* @endNative */,'pickSource',!!w.recovery,/* @native */destination.onePicker?'Allow Chrome to edit the selected card or memory folder':/* @endNative */'Select card or memory folder · Choose PRIVATE for narrower read access')+
-    /* @directory */cardTools().toolbar()+/* @endDirectory */(source?'<span class="location" title="'+path+'">'+path+'</span><span class="readOnly">/* @native */'+(sessions.get(source)?.paired?'Review required':'Read only')+'/* @elseNative */Read only/* @endNative */'+(count<4?' · '+count+'/4':'')+'</span>'+
+    /* @directory */cardTools().toolbar()+/* @endDirectory */(source?'<span class="location" title="'+path+'">'+path+'</span><span class="readOnly">/* @native */'+(sessions.get(source)?.paired?'Connected':'Read only')+'/* @elseNative */Read only/* @endNative */'+(count<4?' · '+count+'/4':'')+'</span>'+
       btn('dropSource','×','quiet',false,disconnect):'<span class="simStatus">'+empty+'</span>')+'</div>';
 }
 /* @native */
@@ -162,7 +239,32 @@ function matchFolder(error){
     });
 }
 /* @endNative */
-async function pickSource(/* @native */matched/* @endNative */){
+function requestRead(n){
+  if(source){page='home';replay=false;draw();return transferColumn(n,false)}
+  if(reading)return;
+  const request={n,version:w.version,group:w.cards?.active};
+  reading=request;
+  return pickSource(request).finally(()=>{reading=null});
+}
+async function pickSource(request,/* @native */matched=request?.root?request:null/* @endNative */){
+  result='';
+  const target=request?.n;
+  let consumed=false;
+  async function resume(loaded=[]){
+    if(!target||consumed)return;
+    consumed=true;
+    if(!source||source.errors[target]||w.cardOperation||w.recovery)return;
+    if((await db.read()).version!==w.version)return toast('Your library changed in another tab. Reload before reading.');
+    replay=false;page='home';draw();
+    if(loaded.includes(target))return toast('M'+target+' loaded with the changed memories.');
+    if((request.group??null)!==(w.cards?.active??null)){
+      const group=w.cards?.items.find(c=>c.id===w.cards.active)?.name||'Unassigned drafts';
+      return dialog('Read M'+target+' into '+esc(group)+'?',
+        '<p>You switched draft groups. Your earlier drafts are still available in My cards.</p>',
+        'Continue',()=>{close();return transferColumn(target,false)});
+    }
+    return transferColumn(target,false);
+  }
   check(!w.recovery,'Resolve the interrupted operation in the original workspace first.');
   /* @normal */if(!window.showDirectoryPicker)return dialog('Folder access unavailable','Open this local app in desktop Chrome and choose your SD card or its PRIVATE folder.');/* @defaultEnd */
   try{
@@ -170,6 +272,7 @@ async function pickSource(/* @native */matched/* @endNative */){
     /* @round *//* @native */
     const dir=matched?.root||await window.showDirectoryPicker(destination.onePicker?
       {mode:'readwrite',id:'a7iii-card'}:{mode:'read',id:'sony-private'});
+    if(target&&request.version!==w.version)return;
     /* @directory */source=null;draw();/* @integrated */if(await setupTools().connect(dir,matched?.remembered))return;/* @endIntegrated *//* @endDirectory */const session=destination.onePicker||['PRIVATE','private'].includes(dir.name)?
       await destination.open(dir,db,()=>offline&&!updateReady,buildID,matched):null;
     const selected=session?session.reader:await Source.connect(dir);
@@ -177,11 +280,12 @@ async function pickSource(/* @native */matched/* @endNative */){
     /* @elseNative */const session=await Batch.connect(destination),selected=session.reader;
     sessions.set(selected,session);/* @endNative *//* @endRound *//* @trial */const selected=await Pilot.select();/* @done *//* @normal */const selected=await Source.connect(dir);/* @defaultEnd */
     if(folder?.state.link)check(!await selected.overlaps(folder.state.link.dir),'Disconnect the overlapping backup folder before selecting this source.');
-    /* @directory */if(!Object.keys(selected.errors).length)return await cardTools().connect(session,matched?.remembered);
+    /* @directory */if(!Object.keys(selected.errors).length)return await cardTools(resume).connect(session,matched?.remembered);
     if(matched?.remembered)return;
     if(w.cards?.active||w.cardOperation)throw Error('The four memories are incomplete. Check the card in your camera.');
     /* @endDirectory */source=selected;live=false;draw();
     const failed=Object.entries(source.errors);
+    if(target&&!source.errors[target])return await resume();
     if(failed.length)return dialog('Read-only folder · '+(4-failed.length)+' of 4 available',
       each(failed,([n,error])=>warn('M'+n+' · '+error))+
       (failed.some(([,error])=>error==='Missing file')?'<p>Register missing slots using Camera Settings 1 → Memory on the camera.</p>':'')+
@@ -202,7 +306,7 @@ function draw(focus){
   if(!w)return;
   if(page==='studio'&&!w.studio)page='library';
   const old=document.activeElement,restore=focus||old?.id,oldA=old?.dataset?.a;
-  const scroll=$('.matrix,.sheet'),pos=[scroll?.scrollLeft||0,scroll?.scrollTop||0],details=[...app.querySelectorAll('details[open]')].map(d=>d.firstElementChild.textContent);
+  const scroll=$('.matrix,.sheet'),pos=[scroll?.scrollLeft||0,scroll?.scrollTop||0],details=new Set([...app.querySelectorAll('details')].map((d,i)=>d.open?i+'|'+d.firstElementChild.textContent:null));
   const screens={home,packages,library,sets,grid,trials,backups,settings,help,studio};
   let switcher='',interrupted=w.recovery||w.cardOperation?warn('Interrupted operation. Keep your original files and review recovery before proceeding.'):'';
   /* @lab */
@@ -214,23 +318,24 @@ function draw(focus){
   if(w.cardOperation)interrupted='<div class="alert">M4 needs verification. Reconnect the same source. '+btn('verifyM4','Review recovery','',!source)+'</div>';
   /* @done *//* @round */
   switcher='<strong>'+esc(destination.label)+'</strong>';
-  /* @native */if(destination.onePicker&&page==='home'&&!sessions.get(source)?.paired)
-    interrupted='<div class="alert">'+(source?'Open Backups → Verify Mac folder once before writing.':'Connect SD card and choose the card or 7M3N. Chrome can edit everything in the selected folder. Registration adds one ID file. Memory writes edit only M1–M4.')+'</div>';/* @endNative */
+  /* @native */if(destination.onePicker&&page==='home'&&source&&!sessions.get(source)?.paired)
+    interrupted='<div class="quickGuide">You can read this card. Before changing it, verify your backup folder. '+btn('page:backups','Set up backups')+'</div>';/* @endNative */
   /* @directory */if(page==='home'&&sessions.get(source)?.paired)interrupted=cardTools().prompt();/* @endDirectory */if(w.cardOperation)interrupted='<div class="alert">Reconnect the same source to check progress. '+btn('batchRecovery','Review recovery','',!source)+'</div>';
   /* @integrated */if(w.cardOperation?.schema==='setup-1')interrupted='<div class="alert">Setup interrupted. Keep the card and backup. '+btn('pickSource','Check original card')+'</div>';/* @endIntegrated *//* @endRound */app.innerHTML=`<header><div class="brand">${btn('collapse',icon('menu'),'quiet',false,'Toggle navigation')}<strong>α7 <b>III</b></strong><span>Profile Manager</span></div>${extended?'':sourceBar()}
    <div class="tools"><span id="status"></span>${switcher}${/* @lab */extended?btn('connect',icon('camera')+(live?'Simulated card':'Connect demo'),'primary'):/* @end */''}</div></header>
    <div class="layout ${extended?'':'simple'} ${w.prefs.collapsed?'mini':''}"><aside><nav>${each(Object.entries(nav),([k,[ic,title]])=>btn('page:'+k,icon(ic)+'<span>'+title+'</span>',page===k||k==='library'&&page==='studio'?'active':'',false,title))}</nav>
    <div class="lower"><div class="history">${each(['undo','redo'],k=>btn(k,icon(k), 'quiet',!w[k].length,k+' '+(w[k].at(-1)?.label||'')))}</div>
    <small><span id="cache">${/* @shared *//* @native *//* @elseNative */'Test session'/* @endNative *//* @endShared *//* @offline */offline?'● Offline ready':'Preparing offline cache'/* @endOffline */}</span><br>Build ${buildID}</small></div></aside>
-   <main><div id="update" class="alert" ${updateReady?'':'hidden'}>Update ready. Wait for Saved locally, close all manager tabs and installed windows, then reopen at this address. Keep site data.</div>${unsaved?'<div class="alert">Not saved. Storage failed or another window has newer data. '+btn('retry','Retry')+btn('pending','Export edits')+'</div>':''}
+   <main><div id="update" class="alert" ${updateReady?'':'hidden'}>Update ready. Wait until saving finishes, close all manager tabs and installed windows, then reopen at this address. Keep site data.</div>${unsaved?'<div class="alert">Not saved. Storage failed or another window has newer data. '+btn('retry','Retry')+btn('pending','Export edits')+'</div>':''}
    ${interrupted}
+   ${guides()}
    ${screens[page]()}</main></div>`;
   status();
   paintSwatches(app);
   const currentTab=$('.packageTabs [aria-selected="true"]');
   if(currentTab)currentTab.scrollIntoView({block:'nearest',inline:'nearest'});
   if(search)for(const el of app.querySelectorAll('[data-search]'))el.hidden=!el.dataset.search.includes(search.toLowerCase());
-  for(const d of app.querySelectorAll('details'))if(details.includes(d.firstElementChild.textContent))d.open=true;
+  app.querySelectorAll('details').forEach((d,i)=>{if(details.has(i+'|'+d.firstElementChild.textContent))d.open=true});
   const viewport=$('.matrix,.sheet');
   if(viewport&&scroll&&viewport.className===scroll.className){viewport.scrollLeft=pos[0];viewport.scrollTop=pos[1]}
   const target=restore&&document.getElementById(restore)||oldA&&app.querySelector('[data-a="'+CSS.escape(oldA)+'"]');
@@ -360,15 +465,10 @@ function packageSelect(ctx,p){
   return select('package'+ctx,[['',packageTitle(p)+(modified?' · Edited':'')],...packagePairs().filter(([id])=>id!==p?.id||modified),
     ['edit','Edit this package…']],'','data-package="'+ctx+'" aria-label="Picture Profile package '+ctx+'"');
 }
-function archiveShootingProfile(n){
+async function archiveShootingProfile(n){
   const r=rev(w.drafts[n]),latest=L.latest(w,r.profile);
-  const assigned=slots.filter(i=>rev(w.drafts[i])?.profile===r.profile).map(i=>'M'+i).join(', ');
-  dialog('Archive shooting profile?', '<p class="archiveConfirm">Hide <strong>'+esc(latest.name)+
-    '</strong> from new assignments. '+assigned+' will keep the current settings and edits. Restore this profile and its saved versions from Archived.</p>',
-    'Archive',async()=>{
-      await change(null,x=>L.setProfileArchived(x,r.profile,true));
-      toast('Shooting profile archived · Undo available');
-    });
+  await change(null,x=>L.setProfileArchived(x,r.profile,true));
+  toast(latest.name+' archived. Current assignments stay in place. Undo available.');
 }
 async function restoreShootingProfile(profile){
   await change(null,x=>L.setProfileArchived(x,profile,false));
@@ -636,7 +736,8 @@ function home(){
       if(k==='assign')return '<td>'+(s?select('assign'+n,[[r.id,revLabel(r)],...currentProfiles().filter(x=>x.id!==r.id).map(x=>[x.id,revLabel(x)]),['choose','All revisions…']],r.id,'data-assign="'+n+'" aria-label="M'+n+' shooting profile"'):emptySlot(n))+'</td>';
       if(!s)return '<td class="vacant">—</td>';
       if(basicOnly&&!basicAvailable(k,s))return unavailable;
-      if(k==='package')return '<td>'+packageSelect(n,packageOf(d))+'</td>';
+      if(k==='package')return '<td>'+packageSelect(n,packageOf(d))+
+        (!extended&&packageOf(d)&&!s.pp&&!s.effect?'<small>Choose an active look to use this package.</small>':'')+'</td>';
       const key=rowKey(k,s),reason=C.fields[key]&&editorLock(key,s,'cell'+n);
       const mp=k==='size'&&s.crop?C.mp({...s,crop:0,manualCrop:0})+' MP full · '+C.mp({...s,crop:0,manualCrop:1})+' MP APS-C':'';
       const preset=f?.wb||(k==='kelvin'?14:k==='priority'?1:null);
@@ -644,7 +745,7 @@ function home(){
       const i=C.fields[key]&&storedSection(key);
       const activeOption=!extended&&i!=null&&editInactive.has(i)&&!storedReason(key,s);
       return '<td class="'+(activeWB?'activeWB':activeOption?'activeOption':reason?'inactive':'')+'">'+(level?.cell?.(n)||'')+(C.fields[key]?control(key,s,d,'cell'+n,true,basicOnly):'—')+
-        (activeWB?'<small class="wbActive">Active</small>':'')+(extended&&k==='pp'?quickLooks(n,s,r,packageOf(d)):'')+(mp?'<small>'+mp+'</small>':'')+(k==='format'&&d.exception?'<small>Temporary · JPEG only</small>':'')+'</td>';
+        (k==='effect'&&s.effect?'<small>Turn off this effect to use Creative Style, DRO or a Picture Profile.</small>':'')+(activeWB?'<small class="wbActive">Active</small>':'')+(extended&&k==='pp'?quickLooks(n,s,r,packageOf(d)):'')+(mp?'<small>'+mp+'</small>':'')+(k==='format'&&d.exception?'<small>Temporary · JPEG only</small>':'')+'</td>';
     })}</tr>`;
   }
   const rows=each(sections,([name,basic],i)=>{
@@ -768,13 +869,10 @@ function tabBar(p,errors){
     label('Name ',input('packName',p.name,'placeholder="Package name"'))+'</div><div class="tools">'+
     btn('archivePackage','Archive','quiet')+btn('copyPackage','Create a copy','',!!errors.length)+btn('savePackage','Save','primary',!!errors.length||!p.name.trim()||!active?.dirty)+'</div></div>';
 }
-function archivePackage(){
+async function archivePackage(){
   const p=bench();
-  dialog('Archive package?', '<p class="archiveConfirm">Hide <strong>'+esc(p.name.trim()||'Untitled package')+'</strong> from the tabs and new assignments. Existing memories keep their looks. Restore the package and any draft edits from Archived.</p>',
-    'Archive',async()=>{
-      await change('Archive package',x=>A.setArchived(x,p.family,true));
-      toast('Package archived · Undo or restore from Archived');
-    });
+  await change('Archive package',x=>A.setArchived(x,p.family,true));
+  toast((p.name.trim()||'Package')+' archived. Your drafts are safe. Undo available.');
 }
 function archiveList(title,entries){
   dialog(title,each(entries,({name,color,action,note})=>
@@ -816,7 +914,7 @@ function copyPackage(){
       await change(null,x=>{saved=A.duplicatePackage(x,p,name)});
       await verifyStored(saved,'packages');
       $('#tab-'+saved.family)?.focus({preventScroll:true});
-      toast(saved.name+' saved · Checksums verified');
+      toast(saved.name+' saved');
     });
   $('#copyName').select();
 }
@@ -938,14 +1036,14 @@ function packageAction(a,n,more){
     case 'savePackage':{
       if(!extended&&A.packages(w).some(x=>same(x,p))){
         C.verifySave(p.values);
-        return verifyStored(p,'packages').then(()=>toast('Already saved · Checksums verified'));
+        return verifyStored(p,'packages').then(()=>toast('Already saved'));
       }
       if(!extended)check(!A.packages(w).some(x=>x.family!==p.family&&x.name.toLowerCase()===p.name.trim().toLowerCase())&&
         !A.tabs(w,true).some(t=>t.archived&&t.p.name.trim().toLowerCase()===p.name.trim().toLowerCase()),'Choose a different package name. Check Archived for hidden packages.');
       const commit=async()=>{
         await change(null,x=>{x.workbench=copy(P.save(x,p))});
         await verifyStored(w.workbench,'packages');
-        toast('Package saved · Checksums verified');
+        ppClip=null;await firstSave(bench().name);draw();toast('Package saved');
       };
       if(!extended&&A.packages(w).some(x=>x.family===p.family&&x.number>p.number))
         return dialog('Update the saved package?','This draft comes from an earlier save. Existing memory columns will keep their current looks.','Save package',commit);
@@ -1029,7 +1127,7 @@ function overridePanel(d){
     btn('resetAll','Reset all overrides')+btn('resetShooting','Reset shooting'):'<p>No overrides on this revision.</p>';
 }
 function diff(a,b,all=false){
-  const ks=C.keys.filter(k=>all||a[k]!==b[k]||C.locked(k,a)!==C.locked(k,b));
+  const ks=C.keys.filter(k=>all||a[k]!==b[k]);
   return ks.length?table(['Setting','Before','Proposed','Availability'],each(ks,k=>row([esc(keyName(k)),esc(fmt(k,a[k])),esc(fmt(k,b[k])),esc(C.locked(k,b)||'Available')],a[k]!==b[k]?'changed':''))):'<small>Same settings</small>';
 }
 /* @lab */
@@ -1144,18 +1242,18 @@ function folderPanel(){
   /* @trial */return '';/* @done */if(extended)return '';
   const {link,error}=folder?.state||{},space=demo?'Demo':'Local';
   const supported=folder&&typeof window.showDirectoryPicker==='function';
-  const actions=link?btn('folderSync',error?'Reconnect and retry':'Back up now',error?'primary':'')+btn('folderOff','Disconnect'):
-    supported?btn('folderPick',/* @native */'Verify Mac folder'/* @elseNative */'Choose folder'/* @endNative */,'primary'):'';
+  const actions=link?btn('folderSync',error?'Reconnect and retry':'Back up now',error?'primary':'')+btn('folderOff','Disconnect backup folder'):
+    supported?/* @directory */(!sessions.get(source)||!canReview())?btn('pickSource','Connect SD card'):/* @endDirectory */btn('folderPick',/* @native */'Verify Mac folder'/* @elseNative */'Choose folder'/* @endNative */,'primary'):'';
   return '<section class="panel folderPanel"><div class="bar"><h2>Automatic folder backup</h2><div class="tools">'+actions+'</div></div>'+
-    (link?'<div class="folderFile">'+icon('file')+'<div><strong>'+esc(link.dir.name)+'</strong> / '+esc(link.name)+
-      '<small>Last verified '+esc(time(link.date))+' · '+space+' workspace</small></div></div>':
+    (link?'<div class="folderFile">'+icon('file')+'<div><strong>'+esc(link.dir.name)+'</strong>'+detail('Show details',esc(link.name))+
+      '<small>Last checked '+esc(time(link.date))+' · '+space+' workspace</small></div></div>':
       '<p>Save a copy of your '+space+' workspace outside the browser. Choose a dedicated folder on your computer, away from SD cards.</p>')+
-    /* @native */(link?.binding?'<p>Mac folder checked with the card removed. '+(destination.onePicker?'Connect the same card to review changes.':'Select PRIVATE again before each new write.')+'</p>':
-      '<p>Use '+(destination.personal?'your α7 III':'a disposable')+' card in the Mac reader. Connect the card and verify all four files. Choose Verify Mac folder, then follow the ejection instructions once.</p>')+
+    /* @native */(link?.binding?'<p>Mac folder checked with the card removed. '+(destination.onePicker?(sessions.get(source)?.paired?'This card is connected.':'Connect the same card to review changes.'):'Select PRIVATE again before each new write.')+'</p>':
+      '<p>Download a backup now, even without a card. To set up automatic backups, connect the card first. We’ll check that your Mac folder is separate from it.</p>')+
     /* @endNative */(error?warn('Backup paused · '+error+' Your edits are still saved in this browser.'):
       !supported?warn('Use desktop Chrome for automatic backups. Export workspace is still available.'):'')+
-    '<p>One unencrypted JSON file updates after changes to profiles, looks, drafts, preferences and memory snapshots. Use Export workspace for a dated copy.</p>'+
-    '<small>To recover after clearing browser data, open the same workspace and choose Import archive. Select the JSON file and review the import before reconnecting.</small></section>';
+    '<p>The automatic copy includes your profiles, drafts, looks and memory snapshots. Anyone who can open that folder can read it.</p>'+
+    '<small>To recover after clearing browser data, open the same workspace and choose Restore a backup. Select your backup file and review the import before reconnecting.</small></section>';
 }
 /* @native */
 async function setupCardBackup(){
@@ -1177,8 +1275,8 @@ async function snapshotBeforeRemoval(session){
   const enrollment=await session.enroll(w,db);
   source=null;draw();
   batchStep('Eject the card in Finder',
-    /* @integrated */(enrollment.setup?'<p>Existing memories and setup templates saved locally. Snapshot · ':/* @endIntegrated */'<p>All four originals are saved in this browser. Snapshot · '/* @integrated */)/* @endIntegrated */+esc(enrollment.backup)+'</p>'+
-    '<p>Eject the SD card in Finder and take it out of the reader. Leave it out until the backup check finishes. Chrome must still have permission to view the folder.</p>'+
+    /* @integrated */(enrollment.setup?'<p>Existing memories and setup templates saved locally. ':/* @endIntegrated */'<p>All four originals are saved in this browser. '/* @integrated */)/* @endIntegrated */+'</p>'+detail('Show details',esc(enrollment.backup))+
+    '<p>Eject the SD card in Finder. Wait until it disappears, then take it out of the reader. Leave it out until the backup check finishes. Chrome must still have permission to view the folder.</p>'+
     box('removed',1,'The card is out. My Chrome profile and backup folder are on this Mac.'),
     'Check separation',async()=>{
       await enrollment.unavailable();
@@ -1209,14 +1307,15 @@ async function snapshotBeforeRemoval(session){
 function settings(){
   return heading('Settings','Workspace preferences stay on this computer.')+(extended?panel('Default Picture Profile names',
     '<p>Fallback labels for unpackaged profiles. Named packages and local copies retain their own labels.</p><div class="fields">'+each(C.banks,b=>label('PP'+b,input('name'+b,w.prefs.names[b-1],'data-name="'+b+'"')))+'</div>'):panel('Profile colors','<p>Select the circle beside a memory number or a package name in Picture Profiles. Package and shooting colors are independent. A saved profile keeps the same color everywhere you load it. Only the local workspace and its exports contain that color.</p>'))+
-    folderPanel()+panel('Workspace',/* @lab */btn('workspace',demo?'Open personal workspace':'Open demo workspace')+/* @end */btn('export','Export workspace')+btn('import','Import archive')+
-      '<p>Choose the SD card or its PRIVATE folder to read memories. Keep portable exports on your computer, away from camera media.</p>');
+    panel('Backups and setup',btn('page:backups','Manage backups')+btn('resetTips','Show setup tips again'))+panel('Workspace',/* @lab */btn('workspace',demo?'Open personal workspace':'Open demo workspace')+/* @end */btn('export','Export workspace')+btn('import','Import archive')+
+      '<p>Keep your backup on your computer, away from camera media. To move your library, export it here and restore it in the other browser.</p>');
 }
 function registration(reason){
   return reason==='Missing file'?'<p>For a confirmed missing memory, safely eject, insert in the camera and choose Select Media. Set up stills, then MENU → Camera Settings 1 → Memory. Select only the missing M position, avoiding internal 1 and 2. Press the center wheel. Wait for saving to finish. Recheck all four memories before proceeding.</p>':'';
 }
 function help(){
   if(!extended)return heading('Help','Profile Manager · Build '+buildID)+
+    panel('Getting started','<p>Your work stays in this Chrome profile at this address. Clearing site data can remove it. To move to another computer, download a backup here and restore it there. Reconnect folders on the new computer.</p><div class="tools">'+btn('resetTips','Show setup tips again')+btn('page:backups','Set up backups')+btn('beginRead','Read from card')+btn('import','Restore a backup')+'</div>')+
     panel('Create a profile','<p>Choose a saved shooting profile or click New profile in an empty column. For a named profile, open the three-line menu next to the color to start a new profile, rename, copy, archive or restore. Column actions stay at the top as you scroll. New profiles start in aperture priority with JPEG and the factory looks switched off. Click the color circle on a profile or package to choose one of 12 colors or 12 gradients. A check marks your selection. Dots mark colors already in use. Colors are saved locally and travel with your workspace export.</p>'+
       '<p>Basic shows only settings you can change in each memory. Blank cells keep the columns aligned. Choose Advanced in a section to see stored values. A blue + marks a setting that only appears in Advanced. A + in one memory applies to that column. Choose Edit inactive settings to adjust stored alternatives. All basic and All advanced switch all sections together.</p>'+
       '<p>The app keeps your working changes locally as you edit. Save updates the local library. Rename changes the name across all versions and slots without saving edits. Create a copy saves a named profile and its current edits under a new name in the same column. Archive hides a saved shooting profile from new assignments. Existing columns keep their settings. Choose Archived in Memory Manager to restore it. Saving checks the Sony file structure in memory and verifies the saved record against local storage. The final slot is checked again at write time. These checks do not test camera recall. Other columns keep their own settings until you select the saved profile again. Undo can recover a replaced draft.</p>')+
@@ -1563,13 +1662,15 @@ function checklist(plans,status=null){
         return (k==='shutter'?'Set ':'Set '+keyName(k)+' ')+fmt(k,r.request)+' on camera. File retains '+fmt(k,r.result)+'.';
       });
       const included=p.included||[],kept=C.banks.filter(b=>!included.includes(b));
-      const info=p.included?'<small>'+esc(p.look)+' · Included '+esc(included.map(b=>'PP'+b).join(', ')||'none')+' · Retain '+(kept.map(b=>'PP'+b).join(', ')||'none')+'</small>':'';
+      const info=p.included?'<small>'+(included.length?'Active look · '+esc(p.look)+' · Include '+included.map(b=>'PP'+b).join(', ')+(kept.length?' · Other looks unchanged':''):'Picture Profile off · Saved looks stay on the card')+'</small>':'';
       const outcome=status?status[n]:p.errors.length?'Blocked':p.changes.length?'Planned':keys.length?'No writable changes':Object.values(p.rows).some(r=>r.state==='Unknown')?'All specified values match · some readings unknown':'File already matches requested active values';
       return '<div class="checkline"><strong>M'+n+' · '+esc(p.name||p.draft&&'Profile'||'Restore')+'</strong>'+
         (steps.length?'<b class="accent">'+esc(steps[0])+'</b>':'')+
         (steps.length>1?detail((steps.length-1)+' more camera checks','<ol>'+each(steps.slice(1),s=>'<li>'+esc(s)+'</li>')+'</ol>'):'')+
-        '<small>'+esc(p.setName||'Snapshot')+' · '+esc(outcome)+'</small>'+
-        (changed.length?detail(changed.length+(changed.length===1?' change':' changes')+' with verified mappings',each(changed,k=>'<p>'+esc(keyName(k)+' · '+fmt(k,p.rows[k].old)+' → '+fmt(k,p.rows[k].result))+'</p>')):'')+info+
+        '<small>'+esc(p.draft&&p.setName==='Local draft'?
+          (A.modified(w,p.draft)?'Unsaved draft · ':'')+short(state(p.draft),packageOf(p.draft)):
+          p.setName&&Number.isFinite(Date.parse(p.setName))?time(p.setName):p.setName||'Snapshot')+' · '+esc(outcome)+'</small>'+
+        (changed.length?detail('See '+changed.length+(changed.length===1?' change':' changes'),each(changed,k=>'<p>'+esc(keyName(k)+' · '+fmt(k,p.rows[k].old)+' → '+fmt(k,p.rows[k].result))+'</p>')):'')+info+
         warn(p.errors.join(' · '))+'</div>';
     })+(rest.length?'<p>Untouched · '+rest.map(n=>'M'+n).join(', ')+'</p>':'')+'</section>';
 }
@@ -1603,14 +1704,15 @@ function backups(){
   const originals=w.backups.filter(b=>Object.hasOwn(w.originals||{},b.id)).reverse();
   const ready=canReview();
   return heading('Backups','Your library and the original files from the selected memory folder.',
-    btn('export','Export workspace','primary')+btn('import','Import archive'))+
+    '')+
+    panel('Your library','<p>Download a copy before clearing site data or moving to another computer. Restore it before linking a new folder.</p>'+btn('export','Download a backup')+btn('import','Restore a backup'))+
     /* @directory */cardTools().panel()+/* @endDirectory */folderPanel()+
     /* @integrated */detail('Setup snapshots · Included in workspace exports',each(w.backups.filter(b=>w.setupReceipts?.[b.id]).reverse(),b=>'<p>'+esc(time(b.date))+' · '+esc(b.label)+'</p>')||'No setup snapshots yet.')+
     /* @endIntegrated */'<section class="panel"><div class="bar"><h2>Camera originals · '+originals.length+'</h2><div class="tools">'+
     btn('cardBackup','Back up M1–M4','',!ready)+btn('exportOriginals','Export originals','',!originals.length)+'</div></div>'+
     '<p>'+(ready?'All four memories were found. Each backup rechecks the files.':'Connect a card or folder with four valid memories to make a backup or review a restore.')+
     ' Original files are saved in this browser and included in workspace backups. Keep exports off camera media.</p>'+
-    each(originals,b=>'<div class="bar itemline"><div>'+esc(b.label)+'<small>'+esc(time(b.date))+' · '+esc(b.id.slice(0,8))+' · All four memories</small></div>'+
+    each(originals,b=>'<div class="bar itemline"><div>'+esc(b.label)+'<small>'+esc(time(b.date))+' · All four memories</small>'+detail('Show details',esc(b.id))+'</div>'+
       /* @native */(sessions.get(source)?.paired&&!sessions.get(source).owns(w,b.id)?
         '<small>Previous or unpaired capture · Export only</small>':
         btn('cardRestore:'+b.id,'Review restore','',!ready))/* @elseNative */btn('cardRestore:'+b.id,'Review restore','',!ready)/* @endNative */+'</div>')+
@@ -1648,14 +1750,17 @@ function batchStep(title,body,action,fn,required){
       const progress=w.cardOperation;
       dialog('Operation stopped',warn(e.name==='QuotaExceededError'?'Storage is full. Check the SD card and the Mac backup drive.':e.name==='AbortError'?'Selection cancelled. No automatic retry will run.':e.message)+
         (progress?.schema==='batch-1'?'<p>Last recorded · Verify these against the files before continuing.</p>'+
-          each(slots,n=>'<p>M'+n+' · '+esc(progress.status?.[n])+'</p>')+'<p>Snapshot · '+esc(progress.backup)+'</p>':'')+
+          each(slots,n=>'<p>M'+n+' · '+esc(progress.status?.[n])+'</p>')+detail('Show details',esc(progress.backup)):'')+
         '<p>Check Backups and reconnect the same destination. No automatic retry or rollback will run.</p>');
     }finally{busy=false;draw()}
   },!!required,required?()=>{modal.querySelector('[data-a="confirm"]').disabled=![].concat(required).every(name=>checked(name).length)}:null);
 }
 function batchUI(){
   check(sessions.has(source),'Reconnect the destination.');
-  return BatchUI.workflow(sessions.get(source),w,db,folder,{step:batchStep,dialog,report,box,checked,detail,esc,warn,table,row,disconnect:()=>{source=null},reconnect:fresh=>{source=fresh.reader;sessions.set(source,fresh)}});
+  return BatchUI.workflow(sessions.get(source),w,db,folder,{step:batchStep,/* @directory */needsBackup,complete:html=>{
+    close();result='<section class="quickGuide outcome" role="status"><div>'+html+'</div>'+btn('dismissResult','Dismiss')+'</section>';
+    page='home';draw();
+  },/* @endDirectory */dialog,report,box,checked,detail,esc,warn,table,row,disconnect:()=>{source=null},reconnect:fresh=>{source=fresh.reader;sessions.set(source,fresh)}});
 }
 /* @endRound */function chooseReview(n,restore){
   check(canReview(),'Reconnect the card with all four memories.');
@@ -1680,12 +1785,12 @@ async function cardTask(n,restore,extra){
     }
     const plan=await Card.review(w,db,reader,[n],{restore,extras:{[n]:extra}});
     const p=plan.plans[n];
-    const result=plan.backup?'Verified M1–M4 backup · '+plan.backup.slice(0,8):
+    const result=plan.backup?'Verified M1–M4 backup':
       p.errors.length?'Blocked · no backup created':'No changes · no new backup needed';
     /* @trial */
     if(!extra.length&&Pilot.eligible(reader,plan))return await pilotDialog(reader,plan);
     /* @done */dialog((restore?'Restore preview':'Change preview')+' · M'+n,
-      '<p>'+esc(reader.location)+'/'+M.filename(n)+'</p><p>'+result+'</p>'+
+      '<p>'+result+'</p>'+detail('File details',esc(reader.location)+'/'+M.filename(n)+' · '+esc(plan.backup))+
       warn('Read only. Physical writes and restores are disabled.')+memoryWarning(plan)+
       (folder?.state.error?warn('Automatic folder backup paused. Check Backups before continuing.'):'')+
       report(plan)+detail('Original SHA-256','<small>'+esc(p.before)+'</small>'),
@@ -1765,7 +1870,7 @@ async function previewImport(bundle){
         each(slots,n=>'<p>M'+n+' · '+esc(out.drafts[n]?L.baseRevision(out,out.drafts[n]).name:'Unassigned')+'</p>'),
         replace?'Back up and replace':'Merge locally',async()=>{
           if(replace)out.safety.push(await S.safeguard(db,w));
-          /* @directory */check(!w.cardOperation,'Resolve the interrupted operation before importing.');source=null;/* @endDirectory */await db.commit(out);w=out;ppClip=null;live=false;page='home';close();draw();toast('Local import complete');
+          /* @directory */check(!w.cardOperation,'Resolve the interrupted operation before importing.');source=null;/* @endDirectory */await db.commit(out);w=out;ppClip=null;live=false;page='home';close();replay=false;offer='';await remember({welcome:'started'});draw();toast('Local import complete');
         });
     });
 }
@@ -1803,8 +1908,8 @@ function targets(source){
     });
 }
 /* @end */
-function report(plan,status){
-  return checklist(plan.plans,status)+detail('Technical report',each(slots,n=>{
+function report(plan,status,diagnostic=''){
+  return checklist(plan.plans,status)+detail('Show details',diagnostic+each(slots,n=>{
     const p=plan.plans[n];if(!p)return '<p>M'+n+' · Leave unchanged</p>';
     const ks=Object.keys(p.rows),d=p.draft,manual=W.manualKeys(p),changed=ks.filter(k=>p.rows[k].state==='Change');
     const group=items=>table(['Setting','Current','Assigned','Requested','Result','Decision'],each(items,k=>{
@@ -1858,6 +1963,7 @@ function replaceColumn(n,title,getDraft){
     const next=await getDraft();
     slot=n;
     await change(title+' · M'+n,x=>{x.working=null;x.drafts[n]=next});
+    if(!tips.welcome||replay){replay=false;await remember({welcome:'started'});draw()}
   };
   if(A.modified(w,w.drafts[n])){
     draw();
@@ -1874,6 +1980,7 @@ async function saveColumn(n,name,asCopy=false){
   let saved;
   await change((asCopy?'Copy':'Save')+' M'+n+' profile',x=>{x.working=null;saved=A.save(x,n,name,{asCopy})});
   await verifyStored(saved,'revisions');
+  await firstSave(saved.name);
   return saved;
 }
 function renameShootingProfile(n){
@@ -1896,7 +2003,7 @@ function copyShootingProfile(n){
     'Save',async()=>{
       const saved=await saveColumn(n,value('copyName'),true);
       $('#assign'+n)?.focus({preventScroll:true});
-      toast(saved.name+' saved · M'+n+' · Checksums verified');
+      toast(saved.name+' saved · M'+n);
     });
   $('#copyName').select();
 }
@@ -1904,11 +2011,11 @@ function storeColumn(n){
   const d=w.drafts[n],r=rev(d);
   if(!A.modified(w,d)&&r.id===L.latest(w,r.profile)?.id){
     C.verifySave(state(d),n);
-    return verifyStored(r,'revisions').then(()=>toast(r.name+' · Already saved · Checksums verified'));
+    return verifyStored(r,'revisions').then(()=>toast(r.name+' · Already saved'));
   }
   const commit=async name=>{
     await saveColumn(n,name);
-    toast('Saved '+rev(w.drafts[n]).name+' · M'+n+(w.prefs.archived.includes(r.profile)?' · Still archived':'')+' · Checksums verified');
+    toast('Saved '+rev(w.drafts[n]).name+' · M'+n+(w.prefs.archived.includes(r.profile)?' · Still archived':''));
   };
   if(d.local)return dialog('Save M'+n+' profile',label('Profile name',input('columnName','','placeholder="e.g. Indoor family" autofocus'))+
     '<p>This saves your settings, package, active look and color to the local library.</p>','Save profile',()=>commit(value('columnName')));
@@ -1928,7 +2035,7 @@ async function readColumn(n){
     return dialog('M'+n+' unavailable',warn(e.message)+'<p>The column is unchanged. Check the card and reconnect it.</p>');
   }
   const actual=C.decoded(bytes,n).s;
-  if(source)source.loaded[n]=actual;
+
   const next=A.read(w,actual);
   slot=n;
   await change('Read memory · M'+n,x=>{
@@ -1936,9 +2043,13 @@ async function readColumn(n){
     if(source){if(x.transfers)delete x.transfers[n]}
     /* @lab */ else (x.transfers??={})[n]={kind:'read',file:x.card[n],actual}; /* @end */
   });
+  if(source===reader&&source){source.loaded[n]=actual;draw()}
   const unverified=Object.values(C.fields).some(f=>f.wb&&!Number.isInteger(actual[f.key])&&!C.testedShift(f.offset,actual[f.key]));
-  if(source&&unverified)return dialog('M'+n+' · Check white balance','Check inferred shifts on the camera. Check unknown values on camera.');
-  toast('M'+n+' · '+(next.local?'No unique match. Use Save to name it.':'Matched '+rev(next).name));
+  if(source&&unverified)return dialog('Check white balance in M'+n,
+    '<p>We loaded this memory. Please confirm these white balance shifts on your camera before using it.</p>'+
+    each(Object.values(C.fields).filter(f=>f.wb&&!Number.isInteger(actual[f.key])&&!C.testedShift(f.offset,actual[f.key])),
+      f=>'<p>'+esc(f.label)+' · '+esc(fmt(f.key,actual[f.key]))+'</p>'));
+  toast('M'+n+' · '+(next.local?'Loaded. Save to give it a name.':'Matched '+rev(next).name));
 }
 function transferColumn(n,write){
   check(!w.recovery,'Resolve the interrupted operation in the original workspace first.');
@@ -1985,8 +2096,9 @@ async function writeColumn(n){
   return prepare([n]);
 }
 /* @end */
-function handleClick(action){
+async function handleClick(action){
   const [a,arg,more]=action.split(':'),n=+arg,d=draft(),r=rev(d),item=find(w,arg);
+  if(a==='dismissResult'){result='';draw();return}
   if(a==='close'){close();if(page==='backups')draw();return}
   if(a==='confirm')return accept?.();
   if(a==='retry')return persist();
@@ -2005,7 +2117,7 @@ function handleClick(action){
       /* @native */check(!w.cardOperation,'Finish recovery before disconnecting its backup.');/* @endNative */return dialog('Disconnect backup folder?', '<p>Automatic copies will stop. The existing file will stay on your computer and edits will still save in this browser.</p>',
         'Disconnect',async()=>{await folder.disconnect();close();draw()});
     /* @directory *//* @integrated */case 'look':return setupTools().looks(n,more);/* @endIntegrated */case 'sd':return cardTools().handle(arg,more);/* @endDirectory */case 'pickSource':return pickSource();
-    case 'dropSource':source=null;live=false;break;
+    case 'dropSource':result='';source=null;live=false;break;
     case 'packageTab':return openTab(arg);
     case 'archiveProfile':return archiveShootingProfile(n);
     case 'archivedProfiles':return archivedShootingProfiles();
@@ -2030,13 +2142,30 @@ function handleClick(action){
     }
     case 'returnPackage':return returnPackage();
     case 'localPackage':return applyPackage(packageOrigin,null,copy(bench()));
+    case 'hideCardTip':await remember({hideCardTip:true});break;
+    case 'backupStatus':page='backups';break;
+    case 'dismissGuide':replay=false;await remember({welcome:'dismissed'});break;
+    case 'resetTips':await remember(null);page='home';replay=true;break;
+    case 'later':offer='';await remember({backupOffer:'later'});break;
+    case 'downloadBackup':{
+      const bundle=await S.archive(w);
+      await S.openArchive(bundle);download(bundle);
+      offer='';await remember({backupOffer:'download'});
+      toast('Check Downloads for your backup. Keep it on your Mac.');break;
+    }
+    case 'beginRead':return dialog('Which memory would you like to read?',
+      '<p>Choose the slot to load into the editor. Reading leaves the card unchanged.</p>'+
+      /* @directory */(!source?'<p>Choose the whole card to register it later. Chrome can edit everything you select. For narrower access, choose the 7M3N memory folder.</p>':'')+/* @endDirectory */
+      '<div class="tools">'+
+      each(slots,i=>btn('readColumn:'+i,'Read M'+i))+'</div>');
+    case 'beginProfile':return replaceColumn(slots.find(i=>!w.drafts[i])||slot,'New profile',A.fresh);
     case 'newColumn':return replaceColumn(n,'New profile',A.fresh);
     case 'storeColumn':return storeColumn(n);
     case 'renameProfile':return renameShootingProfile(n);
     case 'copyProfile':return copyShootingProfile(n);
     case 'readColumn':
       /* @lab */ return transferColumn(n,false); /* @end */
-      return source?transferColumn(n,false):pickSource();
+      return requestRead(n);
     case 'skipSave':
       /* @lab */ if(more==='Write')return writeColumn(n); /* @end */
       return readColumn(n);
@@ -2159,7 +2288,12 @@ function handleClick(action){
     })();
     case 'remove':return dialog('Remove local snapshot?',esc(w.backups.find(b=>b.id===arg).label)+' · '+arg+'<p>This removes the local restore point only. Exported copies remain.</p>','Remove snapshot',()=>change(null,x=>T.remove(x,[arg])));
 /* @end */
-    case 'exportOne':case 'export':case 'exportAll':return S.archive(w,a==='exportOne'?'profile':a==='exportAll'?'backups':'workspace',arg).then(download);
+    case 'exportOne':case 'export':case 'exportAll':{
+      const bundle=await S.archive(w,a==='exportOne'?'profile':a==='exportAll'?'backups':'workspace',arg);
+      await S.openArchive(bundle);download(bundle);toast('Check Downloads for your backup.');
+      if(a==='export'&&offer){offer='';await remember({backupOffer:'download'});draw()}
+      return;
+    }
     case 'safety':return db.read(arg).then(previewImport);
     case 'importFor':case 'import':return dialog('Import a local archive','<p>Select a manager JSON export from your computer. No camera files or photos.</p><input type="file" accept=".json,application/json" id="bundle">','Validate archive',async()=>{
       const file=$('#bundle').files[0];check(file&&/\.json$/i.test(file.name)&&file.size<100000000,'Choose a JSON archive under 100 MB');
@@ -2187,6 +2321,7 @@ document.addEventListener('click',e=>{
     actions.hidePopover();
     actions.previousElementSibling.focus({preventScroll:true});
   }
+  if(button?.dataset.a.startsWith('readColumn:')&&(reading||e.detail>1))return;
   if(button&&editingName())document.activeElement.blur();
   /* @shared */
   if(button?.dataset.a==='confirm'){
@@ -2198,7 +2333,8 @@ document.addEventListener('click',e=>{
 });
 /* @shared */
 modal.addEventListener('cancel',e=>{if(busy)e.preventDefault();else close()});
-/* @endShared */modal.addEventListener('change',e=>{if(refresh)enqueue(()=>refresh(e.target))});
+/* @endShared */modal.addEventListener('input',()=>{if(!busy&&$('#error'))$('#error').textContent=''});
+modal.addEventListener('change',e=>{if(refresh)enqueue(()=>refresh(e.target))});
 app.addEventListener('input',e=>{
   if(editingName()){
     const save=$('[data-a="savePackage"]');
@@ -2297,6 +2433,11 @@ document.addEventListener('keydown',e=>{
     e.preventDefault();const dir=e.shiftKey?'redo':'undo';if(w[dir].length)enqueue(()=>handleClick(dir));
   }
 });
+window.addEventListener('focus',()=>enqueue(async()=>{
+  if(!db||!w||busy||modal.open)return;
+  const raw=await db.read(G.key).catch(()=>undefined);
+  if(raw&&!same(tips,G.preferences(raw))){tips=G.preferences(raw);if(tips.backupOffer==='later'||tips.backupOffer==='download')offer='';draw()}
+}));
 window.addEventListener('beforeunload',e=>{if(unsaved||busy||folder?.state.saving){e.preventDefault();e.returnValue=true}});
 (async()=>{
   try{
@@ -2333,5 +2474,9 @@ window.addEventListener('beforeunload',e=>{if(unsaved||busy||folder?.state.savin
       };
       registration.active.postMessage('verify',[channel.port2]);
     }/* @endOffline */
-  }catch(e){if(!w)app.textContent='Cannot open the local workspace. '+e.message;else fail(e)}
+  }catch(e){
+    if(!app.querySelector('main')){
+      app.innerHTML='<main><h1>We couldn’t open your saved work</h1><p>Keep your site data. Check that Chrome can save data for this site, then reopen the app. If you have a backup, you can restore it in a separate Chrome profile.</p>'+detail('Show details',esc(e.message))+'</main>';
+    }else fail(e);
+  }
 })();

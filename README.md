@@ -4,6 +4,8 @@ Inspect and compare the four M1–M4 shooting memories saved by a Sony α7 III (
 
 **Available now** · [Download the offline viewer](https://github.com/conradiiical/sony-a7iii-profile-manager/raw/refs/heads/main/viewer.html) · [Memory file format](docs/FORMAT.md) · [Field map](docs/FIELDS.md) · [Development journal](JOURNAL.md)
 
+**Start without a card** · Open Memory Manager, choose **New profile** and save your first look. Choose **Download a backup** for a portable copy. [First visit and recovery](docs/MANAGER.md#first-visit-and-recovery) covers returning to the app, moving to another computer and reconnecting a paused backup.
+
 **Personal SD writer** · Run `npm run personal` on the tested Mac configuration and follow the [pairing and recovery guide](docs/MANAGER.md#personal-sd-writer). Select the card once, review M1–M4 together and optionally [register cards](docs/MANAGER.md#registered-cards) for separate drafts and backup histories. [Setup with private templates](docs/MANAGER.md#set-up-missing-memories) creates only missing memories. Existing memories require a separate reviewed write or restore. The viewer and standard manager remain read-only for cards.
 
 **Directory trial** · Run `npm run test:directory` to rehearse one folder selection, opt-in [card registration](docs/MANAGER.md#registered-cards) and multiple cards in isolated Chrome storage. [Scope and hardware gates](docs/WRITE-TESTS.md#directory-trial). Stop the personal launcher before running `npm run test:personal` to rehearse the regular workflow with generated files.
@@ -49,7 +51,7 @@ Basic shows only settings you can change in each column. A blank cell means the 
 
 Basic includes **Metering mode** under Exposure, **RAW file type** and **Aspect ratio** under Image quality, and **Temperature** under White balance. Select RAW or RAW + JPEG to see RAW file type. Select Temperature / Filter to see Kelvin. In Advanced, choose **Spot** to set the size and metering point, or **Multi** to set face priority. The other options stay visible and inactive. Rebuild with `npm run build`, reload and re-read any earlier Spot or Entire Screen Avg. imports to recover the camera values.
 
-Rebuild with `npm run build` and reload the local app after updating. Use the updated build for automatic folder backups, the fixed column controls and version 8 exports containing gradients. If an update is waiting, close all manager tabs after **Saved locally**, then reopen the local address. Focus modes include the full name and abbreviation. A camera read shows **Check on camera** for unmapped Face/Eye AF settings and exposure compensation. Manual entries stay local. Under **Focus & drive**, choose Wide, Zone, Center, Flexible Spot S/M/L or Expand Flexible Spot. Round 55 confirmed Small. All three sizes work in the preview. Shooting profiles ignore focus point position and proposed changes preserve destination coordinates. The [field map](docs/FIELDS.md) explains which bytes are preserved.
+Rebuild with `npm run build` and reload the local app after updating. Use the updated build for automatic folder backups, the fixed column controls and version 8 exports containing gradients. If an update is waiting, close all manager tabs after **Saved in browser**, then reopen the local address. Focus modes include the full name and abbreviation. A camera read shows **Check on camera** for unmapped Face/Eye AF settings and exposure compensation. Manual entries stay local. Under **Focus & drive**, choose Wide, Zone, Center, Flexible Spot S/M/L or Expand Flexible Spot. Round 55 confirmed Small. All three sizes work in the preview. Shooting profiles ignore focus point position and proposed changes preserve destination coordinates. The [field map](docs/FIELDS.md) explains which bytes are preserved.
 
 Save checks the Sony checksums in a scratch file in memory, then verifies local storage by reading back the complete saved record. Reading can replace an unsaved draft. The app offers a chance to save it first. **Loaded** reflects the last read. The standalone viewer remains read-only.
 
@@ -86,7 +88,7 @@ The parser throws on an unexpected layout. Always inspect `issues` for integrity
 ### Rebuild and test
 
 - Run `python3 tools/build.py` to regenerate the public viewer using only the files here. No private data or dependencies are needed for this step.
-- Run `npm test` for 12 Node suites, including a disposable local-file exercise. With Playwright and desktop Chrome available, `npm run test:chrome` rebuilds the manager and runs 11 browser suites across the release, viewer and isolated test previews.
+- Run `npm test` for 16 Node suites, including a disposable local-file exercise. With Playwright and desktop Chrome available, `npm run test:chrome` rebuilds the manager and runs 16 browser suites across the release, viewer and isolated test previews.
 - Run `node tests/decoder.cjs` with Node 22+ for the synthetic decoder suite.
 - With Playwright available to Node and desktop Chrome installed, run `node tests/viewer.cjs` to exercise the viewer offline.
 

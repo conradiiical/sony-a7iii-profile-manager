@@ -60,6 +60,9 @@ const preview=require('../tools/preview.cjs');
     await check(/No card selected/);await check(/0 of 4 assigned/);
     assert.equal(await p.locator('[data-a="workspace"],[data-a^="writeColumn"]').count(),0);
     await act('readColumn:4');await check(/0 of 4 assigned/);
+    await mode('root');await act('readColumn:1');
+    await p.waitForFunction(()=>document.querySelector('[data-a="readColumn:1"]').innerText.trim()==='Loaded');
+    await act('dropSource');await check(/No card selected/);
     for(const start of ['root','SONY','SETTING','7M3N']){
       await mode(start);await act('pickSource');await check(/Four memories verified/);
       const path='Untitled/PRIVATE/SONY/SETTING/7M3N';
@@ -99,7 +102,7 @@ const preview=require('../tools/preview.cjs');
     await act('confirm');await check(/No changes · no new backup/);await act('close');
     await mode('gone');await act('cardBackup');await check(/Review stopped/);await act('close');
     await check(/No card selected/);await check(/Camera originals · 2/);
-    await act('folderPick');await act('confirm');await check(/Folder verified/);
+    await act('folderPick');await act('confirm');await check(/Last checked/);
     const saved=await p.evaluate(async()=>{
       const d=await (await navigator.storage.getDirectory()).getDirectoryHandle('Library');
       for await(const file of d.values())return (await file.getFile()).text();

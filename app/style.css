@@ -482,3 +482,21 @@ dialog:has(.archiveItem),dialog:has(.archiveConfirm){max-width:min(94vw,500px)}
 .folderFile .icon{color:#9fbbdb;flex:none;width:23px;height:23px}
 .folderFile small{margin-top:3px}
 .folderPanel .warn{color:#ffbd83}
+
+/* Keep setup in the workspace so that all four columns stay available. */
+.quickGuide{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:14px 16px;margin:0 0 16px;border:1px solid #424852;border-radius:9px;background:#1c2027}
+.quickGuide>div:first-child{min-width:0;flex:1 1 290px;overflow-wrap:anywhere}
+.quickGuide strong{font-size:1.02rem}
+.quickGuide small{display:block;margin-top:3px;color:#c1c7d1;font-size:.9rem}
+.quickGuide .tools{flex-wrap:wrap}
+.quickGuide.outcome{border-color:#426556;background:#16241f;align-items:flex-start}
+.quickGuide.outcome strong{color:#b0ebcc}
+.quickGuide.outcome:has(details[open])>div{flex-basis:100%}
+.folderFile details{overflow-wrap:anywhere}
+.folderFile summary, .quickGuide summary{cursor:pointer}
+#status .folderState:not(.paused){color:#c3cfdf}
+@media(max-width:1120px){
+  header:has(.sourceBar){position:relative;flex-wrap:wrap}
+  .quickGuide{gap:10px;padding:12px}
+  .quickGuide .tools{justify-content:flex-start}
+}

@@ -7,7 +7,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),prev
   p.setDefaultTimeout(7000);
   p.on('pageerror',e=>errors.push(e.message));
   ctx.on('request',r=>{if(!r.url().startsWith(url))errors.push(r.url())});
-  const wait=async()=>{await p.waitForTimeout(80);await p.waitForFunction(()=>document.querySelector('#status')?.textContent.includes('Saved locally'))};
+  const wait=async()=>{await p.waitForTimeout(80);await p.waitForFunction(()=>document.querySelector('#status')?.dataset.ready==='true')};
   const act=async a=>{step=a;await p.locator('[data-a="'+a+'"]').first().click();await wait()};
   const pick=async(id,v)=>{step=id;await p.selectOption('#'+id,String(v));await wait()};
   const fill=async(id,v)=>{step=id;await p.fill('#'+id,v);await p.keyboard.press('Tab');await wait()};

@@ -111,6 +111,29 @@ function manager(db,space,notify,source=()=>null){
     }catch(e){state.error=message(e)}
     finally{state.saving=false;notify()}
   }
+  // Inspect the existing copy without creating a file or prompting on startup.
+  async function readiness(w,reader){
+    const link=state.link;
+    if(!link)return {reason:'missing',message:'Set up a separate backup folder on your computer first.'};
+    try{
+      await locked(async()=>{
+        await current(w);
+        const saved=await db.read('folder');
+        check(saved&&saved.name===link.name&&saved.hash===link.hash&&await link.dir.isSameEntry(saved.dir),
+          'Your backup folder changed in another tab. Reload to check it.');
+        if(await link.dir.queryPermission(access)!=='granted')throw new DOMException(permission,'NotAllowedError');
+        await separate(link.dir,reader);
+        const file=await link.dir.getFileHandle(link.name,{create:false});
+        check(await file.isSameEntry(saved.file)&&await file.isSameEntry(link.file),conflict);
+        check(await digest(await contents(file,link.name))===link.hash,conflict);
+      });
+      if(state.error)return {reason:'retry',message:state.error};
+      return null;
+    }catch(e){
+      state.error=message(e);notify();
+      return {reason:state.error===permission?'permission':'blocked',message:state.error};
+    }
+  }
   async function disconnect(){
     await locked(async()=>{
       const saved=await db.read('folder');
@@ -119,6 +142,6 @@ function manager(db,space,notify,source=()=>null){
       state.link=null;state.error='';
     });
   }
-  return {state,enable,sync,disconnect};
+  return {state,enable,sync,readiness,disconnect};
 }
-module.exports={choose,manager,message};
+module.exports={choose,manager,message,grant};

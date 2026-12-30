@@ -16,32 +16,45 @@ function restoreNotice(w,ns,file){
     '. The restored settings differ from your local '+(changed.length===1?'draft.':'drafts.')+
     ' To load the card settings, save any edits you want to keep, then use Read in the listed '+(changed.length===1?'column.':'columns.');
 }
-function workflow(session,w,db,folder,{step,dialog,report,box,checked,detail,esc,warn,table,row,disconnect,reconnect}){
+function workflow(session,w,db,folder,{step,needsBackup,complete,dialog,report,box,checked,detail,esc,warn,table,row,disconnect,reconnect}){
   const reader=session.requiresReader?box('reader',1,'I’m using the same '+(session.personal?'':'disposable ')+'SD card in my Mac’s card reader.'):'';
   const names=ns=>ns.map(n=>'M'+n).join(', ');
   const selected=name=>checked(name).map(Number);
   const note=id=>'<p>Verified M1–M4 backup · '+esc(new Date(w.backups.find(b=>b.id===id).date).toLocaleString())+
-    ' · '+esc(id)+'</p>';
+    '</p>'+detail('Show details',esc(id));
+  function destinationName(){
+    /* @directory */
+    if(session.reader.cardId){
+      const card=require('./registry').active(w);
+      const ambiguous=w.cards.items.some(c=>c.id!==card.id&&c.name===card.name);
+      return esc(card.name)+(ambiguous?' · '+esc(card.id.slice(0,8)):'');
+    }
+    /* @endDirectory */
+    return esc(session.reader.location.split('/')[0]);
+  }
   function show(plan){
-    const {changed,targets}=plan;
-    const unchanged=targets.filter(n=>!changed.includes(n));
-    const skip=slots.filter(n=>!targets.includes(n));
-    const backup=folder?.state.link;
-    return '<p>Destination · '+/* @directory */(session.reader.cardId?esc(require('./registry').active(w).name)+' · α7 III · '+esc(session.reader.cardId.slice(0,8))+' · ':'Use once · ')+/* @endDirectory */esc(session.reader.location)+'</p><p>In order · '+(names(changed)||'None')+(unchanged.length?' · Already matches '+names(unchanged):'')+'</p>'+
-      (skip.length?'<p>Leave unchanged · '+names(skip)+'</p>':'')+
-      (backup&&plan.backup?'<p>Backup · '+esc(backup.dir.name)+' / '+esc(backup.name)+'</p>':'')+
-      (plan.backup?note(plan.backup):warn('No write available. Check for conflicts or unchanged files.'))+report(plan);
+    const unchanged=plan.targets.filter(n=>!plan.changed.includes(n)),link=folder?.state.link;
+    const backup=plan.backup&&w.backups.find(b=>b.id===plan.backup);
+    const diagnostic=backup?'<p>'+esc(session.reader.location)+'<br>'+plan.changed.map(M.filename).join(', ')+
+      '<br>'+esc(link?.name)+'<br>'+esc(plan.backup)+'</p>':'';
+    const checked=backup?'<p>Originals verified in <strong>'+esc(link?.dir.name)+'</strong> · '+
+      esc(new Date(backup.date).toLocaleString())+'</p>':warn('No files will change. Check the settings below.');
+    return (unchanged.length?'<p>Already matches '+names(unchanged)+'</p>':'')+checked+report(plan,null,diagnostic);
   }
   async function review(ns,options){
+    const resume=()=>choose(null,options.restore,{ns,extras:options.extras});
+    const paused=()=>session.onePicker&&!options.view&&needsBackup(session,resume);
+    if(await paused())return;
     const test=await session.prepare(w,db,folder,ns,{...options,readerConfirmed:!!checked('reader').length});
     const {plan}=test;
     if(!plan.backup)return dialog('Review only',show(plan));
     const summary=show(plan),files=names(plan.changed);
-    const confirm=()=>step(plan.kind+' · '+files,
-      warn('Close other memory editors. Concurrent saves can overwrite changes. Earlier files can stay changed if a later write fails.')+
-      '<p>Files · '+plan.changed.map(M.filename).join(', ')+'</p>'+
+    const confirm=()=>step((plan.kind==='Restore'?'Restore ':'Write ')+files+' on '+destinationName()+'?',
+      warn('Close other card editors and leave the card in the reader until the check finishes.'+
+        (plan.changed.length>1?' If a write stops, earlier slots may already have changed.':''))+
       (session.onePicker?'':box('approved',1,'I checked the destination, separate backup, changes and manual steps.'))+
       summary,(plan.kind==='Restore'?'Restore ':'Write ')+files,async()=>{
+        if(await paused())return;
         const status=await test.commit(session.onePicker||checked('approved').length===1);
         let refreshed=false;
         disconnect();
@@ -51,11 +64,14 @@ function workflow(session,w,db,folder,{step,dialog,report,box,checked,detail,esc
           reconnect(fresh);refreshed=true;
         }catch{ /* A verified write remains successful even if the card was removed afterward. */ }
         const reminder=plan.kind==='Restore'||plan.restore?restoreNotice(w,plan.changed,n=>plan.plans[n].output):'';
+        if(session.onePicker)return complete('<strong>'+files+(plan.kind==='Restore'?' restored':' saved')+' and checked on '+destinationName()+'.</strong> '+
+          (refreshed?'Eject the card in Finder before removing it.':'Reconnect for another operation.')+warn(reminder)+
+          (Object.values(plan.plans).some(p=>p&&require('./workflow').manualKeys(p).length)?report(plan,status):detail('Review saved settings',report(plan,status))));
         dialog('Readback verified',warn(reminder)+note(plan.backup)+
           '<p>All four files were checked. '+(refreshed?'Card connected.':'Reconnect for another operation.')+' Verify recall in the camera separately.</p>'+
           report(plan,status));
       },session.onePicker?null:'approved');
-    function choose(i){
+    function chooseFile(i){
       if(i===plan.changed.length)return confirm();
       const n=plan.changed[i],file=M.filename(n);
       step(i?'Select M'+n:'Review · '+files,
@@ -66,7 +82,7 @@ function workflow(session,w,db,folder,{step,dialog,report,box,checked,detail,esc
             '<p>'+file+' matches the reviewed original. '+
             (retained?'Chrome remembers access to this file. Confirm its use for this review only.':'Grant file access only.')+
             ' You can cancel before the final confirmation.</p>',
-            (retained?'Use M':'Allow M')+n+' only',async()=>{await test.grant(n,retained);choose(i+1)});
+            (retained?'Use M':'Allow M')+n+' only',async()=>{await test.grant(n,retained);chooseFile(i+1)});
         });
     }
     if(session.onePicker){
@@ -76,22 +92,23 @@ function workflow(session,w,db,folder,{step,dialog,report,box,checked,detail,esc
       }
       return confirm();
     }
-    choose(0);
+    chooseFile(0);
   }
-  function choose(n,restore){
+  async function choose(n,restore,prior){
+    if(session.onePicker&&await needsBackup(session,()=>choose(n,restore,prior)))return;
     const body=slots.map(i=>{
       const d=w.drafts[i];
-      return box('destinations',i,'M'+i+(restore?' · Original slot':!d?' · No assignment':''),i===n,!restore&&!d)+
-        (restore||!d?'':detail('Additional Picture Profiles for M'+i,C.banks.map(b=>box('more'+i,b,'PP'+b)).join('')));
+      return box('destinations',i,'M'+i+(restore?' · Original slot':!d?' · No assignment':require('./columns').modified(w,d)?' · Unsaved draft':''),prior?prior.ns.includes(i):i===n,!restore&&!d)+
+        (restore||!d?'':detail('Additional Picture Profiles for M'+i,C.banks.map(b=>box('more'+i,b,'PP'+b,prior?.extras?.[i]?.includes(b))).join('')));
     }).join('');
     step(restore?'Restore original slots':'Select memory slots',
-      '<p>Review changes in M1–M4 order. You need a verified automatic folder backup. No files are edited during review.</p>'+reader+body,
+      '<p>Review changes in M1–M4 order. You need a verified automatic folder backup. Preparing this review saves a backup. Your card stays unchanged until you confirm.</p>'+reader+body,
       'Prepare review',()=>review(selected('destinations'),{restore,extras:Object.fromEntries(slots.map(i=>[i,selected('more'+i)]))}),reader?'reader':null);
   }
   async function recover(){
     const view=await session.inspect(w,db);
     const body=table(['Slot','Last recorded','Current readback'],slots.map(n=>row(['M'+n,esc(view.status[n]),esc(view.states[n])])).join(''))+
-      '<p>Original snapshot · '+esc(view.backup)+'</p>';
+      detail('Show details','Original snapshot · '+esc(view.backup));
     if(!view.safe)return dialog('Recovery paused',body+warn('The destination or files do not match the operation. Reconnect the original card, check all four memories and keep your backup export. No retry or restore will run.'));
     const choice=(key,title)=>'<label class="box"><input type="radio" name="resolution" value="'+key+'">'+title+'</label>';
     step('Review interrupted operation',body+

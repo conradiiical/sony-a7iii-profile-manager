@@ -3,7 +3,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),prev
   const server=await preview(),url='http://127.0.0.1:'+server.address().port+'/',browser=await chromium.launch({channel:'chrome'});
   const p=await browser.newPage(),errors=[];
   p.setDefaultTimeout(4500);p.on('pageerror',e=>errors.push(e.message));
-  const wait=async()=>{await p.waitForTimeout(80);await p.waitForFunction(()=>document.querySelector('#status').textContent.includes('Saved locally'))};
+  const wait=async()=>{await p.waitForTimeout(80);await p.waitForFunction(()=>document.querySelector('#status').dataset.ready==='true')};
   const act=async a=>{await p.locator('[data-a="'+a+'"]').first().click();await wait()};
   const pick=async(k,v)=>{await p.selectOption('#'+k,String(v));await wait()};
   const check=async(name,v)=>p.check('dialog input[name="'+name+'"][value="'+v+'"]');

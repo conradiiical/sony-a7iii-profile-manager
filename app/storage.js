@@ -325,7 +325,22 @@ async function openStore(name){
       tx.objectStore('local').put(link,'folder');
     });
   }
-  return {read,commit,stage,setFolder,close:()=>db.close()};
+  // Independent of workspace versioning, undo, exports and automatic folder writes.
+  function updateGuidance(patch){
+    const guide=require('./guidance');
+    return new Promise((resolve,reject)=>{
+      const tx=db.transaction('local','readwrite'),store=tx.objectStore('local');
+      let next;
+      tx.onabort=()=>reject(tx.error||Error('Unable to remember tips'));
+      tx.oncomplete=()=>resolve(next);
+      const r=store.get(guide.key);
+      r.onsuccess=()=>{
+        next=guide.merge(r.result,patch);
+        if(next)store.put(next,guide.key);
+      };
+    });
+  }
+  return {read,commit,stage,setFolder,updateGuidance,close:()=>db.close()};
 }
 async function safeguard(store,w){
   const backup=await archive(w),key='safety-'+id();

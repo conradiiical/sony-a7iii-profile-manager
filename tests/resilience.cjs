@@ -12,7 +12,7 @@ const preview=require('../tools/preview.cjs');
     await page.waitForFunction(()=>document.querySelector('#cache')?.textContent.includes('Offline ready'));
   }
   const act=(page,a)=>page.locator('[data-a="'+a+'"]').first().click();
-  const wait=async()=>{await p.waitForTimeout(90);await p.waitForFunction(()=>document.querySelector('#status').textContent.includes('Saved locally'))};
+  const wait=async()=>{await p.waitForTimeout(90);await p.waitForFunction(()=>document.querySelector('#status').dataset.ready==='true')};
   try{
     await ready(p);
     for(const n of [1,2,3,4]){await act(p,"newColumn:"+n);await wait()}

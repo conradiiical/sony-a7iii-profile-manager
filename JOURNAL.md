@@ -393,3 +393,11 @@ The owner then recalled all four memories, turned the camera off and tried again
 Three identical labels made it hard to tell which draft would go into which slot. The setup screen now checks the current values against the local recipe pack. An exact, unique match gets the recipe name. Change the white balance and the description follows the new settings. This also works when someone entered the same recipe by hand.
 
 We brought the tested card workflow into the personal manager. The result of a restore now calls out the columns whose settings still differ. In Chrome we restored M1, checked the original bytes and saw the temporary adjustment still in the editor. That leaves the photographer free to save the edit or read the restored memory back. This rehearsal used browser storage. The physical card evidence comes from Round M.
+
+## 29 December 2026 · When Read only connected the card
+
+With the card disconnected, I clicked Read M1, picked a card and saw the same old settings. The picker had done its job. The app had forgotten which slot I wanted. We now carry the requested slot through card selection and check the receiving draft before replacing it.
+
+The other clue came from a backup prompt. Chrome could ask for access again even though the app knew the folder. In a controlled browser test we let that happen halfway through registration, denied access and compared every test file. The card was unchanged. After permission returned, the form still had its name and draft choice. Registering still took a separate click.
+
+New users can now edit and download a library before touching a card. The personal writer still needs an independently verified backup. This iteration used isolated browser files. The earlier camera test remains the hardware evidence.

@@ -47,6 +47,18 @@ function fixture({names,files}){
   };
   if(!window.FileSystemDirectoryHandle)return;
   const dp=FileSystemDirectoryHandle.prototype,lookup=dp.getDirectoryHandle;
+  const query=dp.queryPermission,grant=dp.requestPermission;
+  dp.queryPermission=function(o){
+    if(this.name==='Vault'&&window.pauseMac)return Promise.resolve('prompt');
+    return query.call(this,o);
+  };
+  dp.requestPermission=function(o){
+    if(this.name==='Vault'&&window.pauseMac){
+      if(window.denyMac)return Promise.resolve('denied');
+      window.pauseMac=false;
+    }
+    return grant.call(this,o);
+  };
   dp.getDirectoryHandle=function(name,o){
     if(this.name==='Card'&&window.unmounted)throw new DOMException('Missing','NotFoundError');
     if(window.halt===name&&o?.create)throw Error('Injected conflict');
@@ -200,24 +212,65 @@ function fixture({names,files}){
         for(const [k,v] of Object.entries(data.looks[indices[n-1]].settings))assert.equal(s[k],v);
       }
     }
-    await act('sd:remember');await p.fill('#cardName','Test card');await step('Register card');
+    await act('dropSource');
+    await p.evaluate(()=>window.pauseMac=true);
+    await act('pickSource');await p.locator('.location').waitFor();
+    await act('sd:remember');await expect('Reconnect your backup folder');
+    await step('Reconnect backup');await p.fill('#cardName','Test card');
+    await p.selectOption('#sdFrom','loose');
+    await p.evaluate(()=>{window.pauseMac=true;window.denyMac=true});
+    await step('Register card');await expect('Reconnect your backup folder');
+    if(process.env.MANAGER_CAPTURE&&!process.argv.includes('--local'))await p.screenshot({path:process.env.MANAGER_CAPTURE+'paused-form.png'});
+    await step('Reconnect backup');await expect('Allow folder access');
+    assert.deepEqual(await inventory(),full);
+    await p.evaluate(()=>window.denyMac=false);
+    await step('Reconnect backup');await p.locator('#cardName').waitFor();
+    assert.equal(await p.inputValue('#cardName'),'Test card');
+    assert.equal(await p.inputValue('#sdFrom'),'loose');
+    assert.deepEqual(await inventory(),full);
+    await p.selectOption('#sdFrom','');await step('Register card');
+    console.log('Paused and denied grants recovered the form, with unchanged card until explicit registration.');
     await p.locator('.cardMenu').filter({hasText:'Test card'}).waitFor();
     assert.ok((await inventory())['PROFILE-MANAGER.TXT']);
     await p.reload();await ready();await p.locator('.location').waitFor();
+    for(const n of M.slots){
+      const selector='#cell'+n+'-mode',prior=await p.inputValue(selector);
+      const alt=await p.locator(selector).evaluate(el=>Array.from(el.options).find(o=>!o.selected&&!o.disabled&&o.value!=='').value);
+      await p.selectOption(selector,alt);
+      await act('dropSource');await act('readColumn:'+n);
+      await expect('Save changes before reading M'+n);
+      await act('skipSave:'+n+':Read');
+      await p.waitForFunction(n=>document.querySelector('[data-a="readColumn:'+n+'"]').innerText.trim()==='Loaded',n);
+      assert.equal(await p.inputValue(selector),prior);
+    }
+    console.log('Disconnected M1–M4 resumed guarded reads and restored each shooting mode.');
     await p.locator('.cardMenu').filter({hasText:'Test card'}).waitFor();
     await p.selectOption('#cell1-gm1','2');
     await act('cardReview:1');await step('Prepare review');await expect('Write M1');
-    await step('Write M1');await expect('Readback verified');
-    assert.ok(!(await p.locator('dialog').innerText()).includes('Local edits kept'));
-    await act('close');
+    assert.doesNotMatch(await p.innerText('dialog[open]'),/CAMPRO0|[a-f0-9]{8}-[a-f0-9]{4}-/i);
+    if(process.env.MANAGER_CAPTURE&&!process.argv.includes('--local'))await p.screenshot({path:process.env.MANAGER_CAPTURE+'review.png'});
+    const beforePause=await inventory();
+    await p.evaluate(()=>window.pauseMac=true);
+    await step('Write M1');await expect('Reconnect your backup folder');
+    await step('Reconnect backup');await expect('Prepare review');
+    assert.equal(await p.locator('dialog input[name="destinations"]:checked').count(),1);
+    assert.equal(await p.locator('dialog input[name="destinations"]:checked').inputValue(),'1');
+    assert.deepEqual(await inventory(),beforePause);
+    console.log('Loss of permission at confirmation invalidated the prepared write and retained M1 without editing the card.');
+    await step('Prepare review');
+    await step('Write M1');await p.locator('.outcome').filter({hasText:'M1 saved and checked'}).waitFor();
+    assert.ok(!(await p.locator('.outcome').innerText()).includes('Local edits kept'));
+    assert.equal(await p.locator('dialog[open]').count(),0);
+    if(process.env.MANAGER_CAPTURE&&!process.argv.includes('--local'))await p.screenshot({path:process.env.MANAGER_CAPTURE+'verified.png'});
+    await act('dismissResult');
     const written=await inventory();
     assert.notEqual(written[base+M.filename(1)],full[base+M.filename(1)]);
     for(const n of [2,3,4])assert.equal(written[base+M.filename(n)],full[base+M.filename(n)]);
     await act('page:backups');
     await p.locator('[data-a^="cardRestore:"]').last().click();
     await p.locator('dialog input[name="destinations"][value="1"]').check();await step('Prepare review');await step('Restore M1');
-    await expect('Readback verified');await expect('Local edits kept · M1.');
-    await act('close');await act('page:home');
+    await p.locator('.outcome').filter({hasText:'Local edits kept · M1.'}).waitFor();
+    await act('dismissResult');await act('page:home');
     assert.equal(await p.locator('#cell1-gm1').inputValue(),'2');
     assert.equal((await inventory())[base+M.filename(1)],full[base+M.filename(1)]);
     console.log('Saved and unsaved descriptions, restore reminder, retained draft and exact M1 restore passed.');

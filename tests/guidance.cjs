@@ -1,0 +1,17 @@
+'use strict';
+const assert=require('node:assert/strict');
+const G=require('../app/guidance'),L=require('../app/library');
+const blank=L.workspace();blank.packages=L.starterPackages();
+assert.equal(G.empty(blank),true);
+for(const change of [{cards:{items:[{}]}},{drafts:{4:{}}},{undo:[{}]},{backups:[{}]},{workbench:{}},
+  {recovery:{}},{cardOperation:{}},{history:[{}]},{revisions:[{}]},{sets:[{}]},{packages:blank.packages.slice(1)}])
+  assert.equal(G.empty({...blank,...change}),false);
+assert.deepEqual(G.preferences({schema:1,welcome:'other',grant:true,cardId:'private'}),{schema:1});
+assert.equal(G.merge({schema:2},{}),null);
+const prev=G.merge(null,{welcome:'dismissed'});
+assert.deepEqual(G.merge(prev,{backupOffer:'later'}),{schema:1,welcome:'dismissed',backupOffer:'later'});
+assert.deepEqual(G.merge(prev,null),{schema:1});
+assert.equal(G.backup(null),'Browser only');
+assert.equal(G.backup({saving:true,link:{}}),'Backing up…');
+assert.equal(G.backup({error:'paused',link:{}}),'Backup paused');
+console.log('Seeded, existing, interruption, unknown schema, replay and backup indicators passed.');

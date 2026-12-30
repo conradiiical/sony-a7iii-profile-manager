@@ -10,8 +10,8 @@
     "test:directory": "node tests/card-directory.cjs && node tests/registration.cjs && node tests/standalone-ui.cjs --directory",
     "test:personal": "node tests/standalone-ui.cjs --personal && node tests/setup.cjs && node tests/setup-ui.cjs --personal",
     "start": "node tools/preview.cjs",
-    "test": "node tests/decoder.cjs && node tests/boundary.cjs && node tests/batch.cjs && node tests/standalone.cjs && node tests/private-path.cjs && node tests/card-disk.cjs && node tests/settings.cjs && node tests/library.cjs && node tests/packages.cjs && node tests/transaction.cjs && node tests/workflow.cjs && node tests/columns.cjs && node tests/source.cjs && node tests/folder.cjs && node tests/white-balance.cjs",
-    "test:chrome": "node tools/build-manager.cjs && node tests/viewer.cjs && node tests/offline.cjs && node tests/resilience.cjs && node tests/card-ui.cjs && node tests/m4-ui.cjs && node tests/batch-ui.cjs && node tests/standalone-ui.cjs && node tests/stream-recovery.cjs && node tests/simple.cjs && node tests/folder-ui.cjs && node tests/backup-ui.cjs && npm run test:retained",
+    "test": "node tests/decoder.cjs && node tests/boundary.cjs && node tests/batch.cjs && node tests/standalone.cjs && node tests/private-path.cjs && node tests/card-disk.cjs && node tests/settings.cjs && node tests/library.cjs && node tests/packages.cjs && node tests/transaction.cjs && node tests/workflow.cjs && node tests/columns.cjs && node tests/source.cjs && node tests/folder.cjs && node tests/white-balance.cjs && node tests/guidance.cjs",
+    "test:chrome": "node tools/build-manager.cjs && node tests/viewer.cjs && node tests/offline.cjs && node tests/resilience.cjs && node tests/card-ui.cjs && node tests/m4-ui.cjs && node tests/batch-ui.cjs && node tests/standalone-ui.cjs && node tests/stream-recovery.cjs && node tests/simple.cjs && node tests/folder-ui.cjs && node tests/backup-ui.cjs && npm run test:retained && node tests/first-use-ui.cjs",
     "test:retained": "node tests/manager.cjs && node tests/edits.cjs && node tests/worksheet.cjs && node tests/photographer.cjs"
   }
 }

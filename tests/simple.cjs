@@ -7,7 +7,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),prev
   p.setDefaultTimeout(7000);
   p.on('pageerror',e=>errors.push(e.message));
   ctx.on('request',r=>{if(!r.url().startsWith(url))errors.push(r.url())});
-  const wait=async()=>{await p.waitForTimeout(80);await p.waitForFunction(()=>document.querySelector('#status')?.textContent.includes('Saved locally'))};
+  const wait=async()=>{await p.waitForTimeout(80);await p.waitForFunction(()=>document.querySelector('#status')?.dataset.ready==='true')};
   const act=async a=>{
     step=a;
     const target=p.locator('[data-a="'+a+'"]').first();
@@ -165,7 +165,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),prev
     await act('copyProfile:1');await p.fill('#copyName','  ');await ok();assert.match(await p.innerText('#error'),/Name/);
     await p.fill('#copyName',' indoor FAMILY ');await ok();assert.match(await p.innerText('#error'),/already/);
     await p.fill('#copyName','Indoor Family (2)');await p.press('#copyName','Enter');await wait();
-    assert.match(await p.innerText('#notice'),/Checksums verified/);
+    assert.match(await p.innerText('#notice'),/saved/i);
     const copyId=await p.inputValue('#assign1');
     assert.notEqual(copyId,sourceId);assert.equal(await selected('assign1'),'Indoor Family (2)');
     assert.equal(await p.inputValue('#cell1-aperture'),'50');assert.equal(await p.inputValue('#cell2-aperture'),'40');
@@ -173,7 +173,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),prev
     await act('undo');assert.equal(await p.inputValue('#assign1'),sourceId);assert.equal(await p.inputValue('#cell1-aperture'),'50');
     await act('redo');assert.equal(await p.inputValue('#assign1'),copyId);
     await tint(1,'#ed9759');assert.equal(await colorOf('#color2'),'gradient-ocean');
-    await act('archiveProfile:1');await ok();
+    await act('archiveProfile:1');assert.equal(await p.locator('dialog[open]').count(),0);
     await act('copyProfile:2');assert.equal(await p.inputValue('#copyName'),'Indoor Family (3)');
     await p.fill('#copyName','Indoor Family (2)');await ok();assert.match(await p.innerText('#error'),/archived/);
     await p.fill('#copyName','Rainy <evening>');await ok();
@@ -203,7 +203,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),prev
     await tint(1,'#ed9759');await pick('cell1-aperture',50);
     await pick('package1',initial.packages[0].id);await pick('cell1-pp',4);
     await act('storeColumn:1');await p.fill('#columnName','Sun <warm>');await ok();
-    assert.match(await p.innerText('#notice'),/Checksums verified/);
+    assert.match(await p.innerText('#notice'),/saved/i);
     const r=(await db()).revisions[0];assert.equal(r.name,'Sun <warm>');
     assert.equal(await selected('assign1'),r.name);await pick('assign2',r.id);
     assert.equal(await colorOf('#color2'),'#ed9759');await tint(2,'#78a3ef');
@@ -231,9 +231,8 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),prev
     await pick('cell2-ab1',-1);
     const pinned=await db();
     await act('archiveProfile:2');
-    assert.match(await p.innerText('dialog'),/Sun <warm>.*M1, M2/);
-    await act('close');assert.equal(await p.locator('[data-a="archivedProfiles"]').count(),0);
-    await act('archiveProfile:2');await ok();
+    assert.match(await p.innerText('#notice'),/Sun <warm> archived/);
+    assert.equal(await p.locator('dialog[open]').count(),0);
     assert.equal(await p.innerText('[data-a="archivedProfiles"]'),'Archived (1)');
     assert.equal(await p.locator('[data-a^="restoreColumnProfile:"]').count(),2);
     assert.equal(await p.locator('#assign3 option[value="'+next.id+'"]').count(),0);
@@ -249,11 +248,11 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),prev
     await act('restoreProfile:'+r.profile);
     assert.equal(await selected('assign1'),r.name);assert.match(await selected('assign2'),/Earlier save/);
     assert.equal(await p.locator('#assign3 option[value="'+next.id+'"]').count(),1);
-    await act('archiveProfile:1');await ok();await act('restoreColumnProfile:2');
+    await act('archiveProfile:1');assert.equal(await p.locator('dialog[open]').count(),0);await act('restoreColumnProfile:2');
     await act('undo');assert.match(await selected('assign1'),/Archived/);await act('redo');
     const restoredProfiles=await db();
     for(const key of ['drafts','card','revisions','packageTabs','packages','prefs'])assert.deepEqual(restoredProfiles[key],pinned[key]);
-    console.log('Shooting profile archive, cancel, shared versions, edits, reload, restore, undo and redo passed');
+    console.log('Shooting profile archive without a modal, shared versions, edits, reload, restore, undo and redo passed');
     await pick('cell2-ab1',0);
     await pick('assign2',next.id);assert.equal(await p.inputValue('#cell2-ab1'),'3');
     await pick('cell2-ab1',-2);await act('newColumn:2');await act('close');assert.equal(await p.inputValue('#cell2-ab1'),'-2');
@@ -277,7 +276,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),prev
     assert.equal(await colorOf('#packageColor'),'gradient-ocean');
     assert.equal((await db()).packages.length,2);
     await pick('package-p2_10',-3);await act('savePackage');
-    assert.match(await p.innerText('#notice'),/Checksums verified/);
+    assert.match(await p.innerText('#notice'),/saved/i);
     const pkg=(await db()).packages.at(-1);
     await act('page:home');await pick('package2',pkg.id);
     assert.match(await gradient('#package2 selectedcontent'),/linear-gradient/);
@@ -288,8 +287,8 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),prev
     assert.match(await selected('cell2-pp'),/Warm light/);assert.equal(await p.inputValue('#cell2-ab1'),'3');
     await act('page:packages');await fill('ppname2','Amber');
     const assignedBefore=await db();
-    await act('archivePackage');await act('close');assert.equal(await tabs.count(),3);
-    await act('archivePackage');await ok();assert.equal(await tabs.count(),2);
+    assert.equal(await tabs.count(),3);
+    await act('archivePackage');assert.equal(await p.locator('dialog[open]').count(),0);assert.equal(await tabs.count(),2);
     await act('undo');assert.equal(await p.inputValue('#ppname2'),'Amber');
     await act('redo');assert.equal(await tabs.count(),2);
     await p.reload();await p.waitForSelector('#assign1');
@@ -380,7 +379,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),prev
     await act('copyPackage');await p.fill('#copyName','  ');await ok();assert.match(await p.innerText('#error'),/Name/);
     await p.fill('#copyName','Indoor Film');await ok();assert.match(await p.innerText('#error'),/already/);
     await p.fill('#copyName','Everyday Film (2)');await ok();
-    assert.equal(await tabs.count(),4);assert.match(await p.innerText('#notice'),/Checksums verified/);
+    assert.equal(await tabs.count(),4);assert.match(await p.innerText('#notice'),/saved/i);
     assert.equal(await p.inputValue('#packName'),'Everyday Film (2)');
     assert.equal(await p.inputValue('#ppname1'),'Unfinished');
     assert.equal(await p.inputValue('#package-p1_10'),'-8');
@@ -425,7 +424,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),prev
     assert.equal(await p.locator('.ppActions .pasted').count(),0);
     await act('undo');await act('undo');assert.equal(await p.inputValue('#ppname2'),priorTwo);
     await act('clearPP');assert.equal(await p.locator('.ppActions [data-a^="copyPP:"]').count(),10);
-    await act('savePackage');assert.match(await p.innerText('#notice'),/Checksums verified/);
+    await act('savePackage');assert.match(await p.innerText('#notice'),/saved/i);
     await tabs.first().click();await wait();assert.equal(await p.inputValue('#package-p1_10'),'-8');
     await act('copyPP:1');await p.reload();await p.waitForSelector('#assign1');await act('page:packages');
     assert.equal(await p.locator('.ppActions [data-a^="copyPP:"]').count(),10);
@@ -440,7 +439,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),prev
     const freshFamily=(await db()).workbench.family;
     for(let i=6;i>0;i--){
       assert.equal(await tabs.count(),i);
-      await act('archivePackage');await ok();
+      await act('archivePackage');assert.equal(await p.locator('dialog[open]').count(),0);
     }
     assert.equal(await tabs.count(),0);assert.equal(await p.locator('.packageGrid').count(),0);
     await p.reload();await p.waitForSelector('#assign1');await act('page:packages');

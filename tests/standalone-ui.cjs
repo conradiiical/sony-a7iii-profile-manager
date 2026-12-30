@@ -268,12 +268,12 @@ function fixtures({names,path,before,personal}){
       assert.deepEqual(await files(),expected.slice(0,2).concat(before.slice(2)));
       await p.close();p=await ctx.newPage();await p.goto(url);await ready();await connect();
       await act('batchRecovery');await check('resolution','remaining');await step('Continue');
-      await step('Write M3, M4');await expect('Readback verified');assert.deepEqual(await files(),expected);
-      await act('close');await act('page:backups');
+      await step('Write M3, M4');await p.locator('.outcome').filter({hasText:'M3, M4 saved and checked'}).waitFor();assert.deepEqual(await files(),expected);
+      await act('dismissResult');await act('page:backups');
       await p.locator('[data-a^="cardRestore:"]').last().click();
       for(const n of M.slots)await check('destinations',n);
-      await step('Prepare review');await step('Restore M1, M2, M3, M4');await expect('Readback verified');
-      await expect('Local edits kept · M1, M2, M3, M4.');
+      await step('Prepare review');await step('Restore M1, M2, M3, M4');
+      await p.locator('.outcome').filter({hasText:'Local edits kept · M1, M2, M3, M4.'}).waitFor();
       assert.deepEqual(await files(),before);
       assert.deepEqual(await p.evaluate(async()=>{
         const root=await (await navigator.storage.getDirectory()).getDirectoryHandle('Untitled');
