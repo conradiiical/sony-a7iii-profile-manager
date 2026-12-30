@@ -2,7 +2,9 @@
 
 ## Unreleased
 
-- Add a separate Round J browser trial for a card containing only M1. Check the original and three Mac templates before review, create only absent M2–M4 files, and verify all four. Record the physical file checks and keep camera recall pending.
+- Add isolated Round K initialization for an already camera-formatted card. Check the observed Sony layout, create only the two missing memory folders and four slot files, and verify readback. Record the successful return of Round J.
+
+- Add a separate Round J browser trial for a card containing only M1. Check the original and three Mac templates before review, create only absent M2–M4 files, and verify all four. Record the physical file checks.
 
 - Add optional PROFILE-MANAGER.TXT registration to the isolated directory trial. Provide card names, colors, offline drafts, verified history and device-specific recovery checks. Include saved cards in version 9 workspace archives. Keep registration out of both existing launchers.
 

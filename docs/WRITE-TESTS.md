@@ -2,6 +2,18 @@
 
 **Status on 29 December 2026** · The personal loopback build supports guarded writes and restores. Standard builds keep both disabled. A second local program can update a file after the last comparison and lose its changes when Chrome commits. This happened in two tests. An exact match after saving cannot rule out that conflict.
 
+## Round K
+
+**Experimental, disposable media only.** The owner formatted the card in the camera. The same initial paths and sizes appeared as in the previous format. The new media XML had different contents and still reported ILCE-7M3. The Mac picker displayed lowercase private. Selecting the root resolved the actual path.
+
+The short-lived loopback tool has a separate `--round-k` mode for a verified Mac folder of four originals and the SHA-256 digest of the freshly inventoried MEDIAPRO.XML. A browser review checks the observed root layout, camera model, digest, empty Sony indicator, separate backup and absence of an existing memory tree. It cannot identify physical hardware by itself. The operator must establish the destination independently. No settings or card IDs ship with the project.
+
+After confirmation the tool creates only SETTING and 7M3N beneath the existing PRIVATE/SONY path, then creates each missing slot in order from the original of that number. It checks the card between operations and verifies the exact files against independent copies. No format, registration, deletion, rollback or automatic retry is offered. Other applications can race file creation. A stopped run may require manual inspection of a partial tree. Keep other editors closed.
+
+Run `npm run test:initialize` with Node, Chrome and Playwright. Chrome exercises both trial modes on browser-private storage. Round K includes cancellation, wrong card metadata, unexpected entries, changed sources, directory conflicts, interruption, macOS companions and both observed folder spellings.
+
+The hardware trial created both directories and all four memories. Each 4,608-byte file matched the verified Round J copy. No pre-existing Sony file contents changed. macOS added metadata companions for both folders and all four files. No browser swap files remained. The card was safely ejected. In-camera verification is pending.
+
 ## Round J
 
 **Experimental, disposable media only.** Round I established the starting condition. After an in-camera format, saving M1 created `SETTING/7M3N/CAMPRO01.DAT` under `PRIVATE/SONY`. No other Sony file contents changed. On this card the app marker and DCIM were absent. A volume name or file match cannot prove hardware identity.
@@ -10,7 +22,7 @@ The standalone trial in `tools/initialize-trial.cjs` serves a separate page on a
 
 Run `npm run test:initialize` with Node, Playwright and Chrome. The tests cover unexpected siblings, wrong or conflicting originals, permission loss, cancellation, a competing file, interruption, readback failure and separation from the ordinary builds. Chrome uses browser-private storage for the automated checks.
 
-On one disposable card, Chrome verified all four files. A second reader verified each byte and checksum, including unchanged M1 metadata. Only three new memories and their macOS metadata companions remained in the folder. The card was safely ejected. Camera recall of this newly populated set is pending. Creating the directory tree on a freshly formatted card is a separate, untested operation.
+On one disposable card, Chrome verified all four files. A second reader verified each byte and checksum, including unchanged M1 metadata. Only three new memories and their macOS metadata companions remained in the folder. The owner confirmed all four camera checks passed, including power cycling. All four returned files matched their originals. Round K covers creating the missing directories.
 
 Close other editors. Chrome cannot atomically reserve a previously absent filename. An external process can race the checks, especially for an empty file. A failed run can leave empty or completed files. Inspect the card and backups independently before any recovery. The personal and ordinary builds do not expose this function.
 
