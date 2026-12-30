@@ -2,7 +2,9 @@
 
 ## Unreleased
 
-- **Read** loads one column and checks for unsaved changes before replacing it. Matching settings keep their local names, colors and package assignments. White balance checks appear inline.
+- Show **Written** on matching card slots and **Check** when only manual adjustments remain. Move write and restore results to a 12-second bottom notification with **Details** and **×**.
+
+- **Read** loads one column and checks for unsaved changes before replacing it. Matching settings keep their local names, colors and package assignments. White balance reminders appear in the bottom notification.
 
 - Each personal **Write** button now targets only its own memory. A single prompt names the card and slot. Choose **Don’t show this message again** for one-click writes after a verified save. Matching slots need no prompt. Backups, readback and separate restore and recovery reviews stay in place.
 

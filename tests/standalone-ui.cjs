@@ -357,13 +357,26 @@ function fixtures({names,path,before,personal}){
       await p.evaluate(()=>window.decline=false);
       console.log('View-only connect and backup, cancellation, registration denial, grant, revocation and column write denial passed.');
       const verified=async n=>{
-        await p.locator('.outcome').filter({hasText:'M'+n+' saved and checked'}).waitFor();
+        const notice=p.locator('#notice.verified').filter({hasText:'M'+n+' written and verified'});
+        await notice.waitFor();
+        assert.ok((await notice.boundingBox()).y>p.viewportSize().height/2);
+        assert.equal(await p.locator('.quickGuide.outcome').count(),0);
+        const written=p.locator('[data-a="cardReview:'+n+'"]');
+        assert.equal(await written.innerText(),'Written');
+        assert.ok(await written.isDisabled());
         assert.equal(await p.locator('dialog[open]').count(),0);
         assert.deepEqual(await files(),expected.slice(0,n).concat(before.slice(n)));
-        await act('dismissResult');
+        if(n===1){
+          await p.locator('#noticeDetails').click();await expect('Readback verified');await act('close');
+        }else await p.locator('#noticeDismiss').click();
+        assert.ok(await notice.isHidden());
       };
       await prompt();await check('skipWritePrompt');await step('Write M1');await verified(1);
-      await act('cardReview:1');await p.locator('#notice').filter({hasText:'already matches'}).waitFor();
+      const write1=p.locator('[data-a="cardReview:1"]');
+      await p.selectOption('#cell1-gm1','0');await write1.filter({hasText:/^Write$/}).waitFor();
+      assert.ok(await write1.isEnabled());
+      await act('undo');await write1.filter({hasText:'Written'}).waitFor();
+      assert.ok(await write1.isDisabled());
       assert.equal(await p.locator('dialog[open]').count(),0);
       await fault('halt2');await act('cardReview:2');
       await p.waitForFunction(()=>sessionStorage.trace?.includes('close2'));
@@ -372,8 +385,9 @@ function fixtures({names,path,before,personal}){
       await fault('');
       await act('batchRecovery');await check('resolution','restore');await check('undoSlots',2);
       await step('Continue');await step('Restore M2');
-      await p.locator('.outcome').filter({hasText:'M2 restored and checked'}).waitFor();
-      await act('dismissResult');await act('page:home');
+      await p.locator('#notice.verified').filter({hasText:'M2 restored and verified'}).waitFor();
+      await p.locator('#noticeDismiss').click();await act('page:home');
+      assert.ok(await p.locator('[data-a="cardReview:2"]').isEnabled());
       assert.deepEqual(await files(),expected.slice(0,1).concat(before.slice(1)));
       for(const n of [2,3,4]){
         await act('cardReview:'+n);await verified(n);
@@ -386,7 +400,8 @@ function fixtures({names,path,before,personal}){
       await step('Prepare review');await expect('Restore M1, M2, M3, M4');
       assert.deepEqual(await requests(),[]);
       await step('Restore M1, M2, M3, M4');
-      await p.locator('.outcome').filter({hasText:'Local edits kept · M1, M2, M3, M4.'}).waitFor();
+      await p.locator('#notice.verified').filter({hasText:'Local edits kept'}).waitFor();
+      await p.locator('#noticeDetails').click();await expect('Local edits kept · M1, M2, M3, M4.');await act('close');
       assert.deepEqual(await files(),before);
       assert.deepEqual(await requests(),['Untitled']);
       await status('Connected · Editing allowed');

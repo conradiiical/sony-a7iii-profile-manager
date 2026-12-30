@@ -27,10 +27,10 @@ function workflow(session,w,db,folder,{step,needsBackup,complete,run,skipPrompt,
     if(session.reader.cardId){
       const card=require('./registry').active(w);
       const ambiguous=w.cards.items.some(c=>c.id!==card.id&&c.name===card.name);
-      return esc(card.name)+(ambiguous?' · '+esc(card.id.slice(0,8)):'');
+      return card.name+(ambiguous?' · '+card.id.slice(0,8):'');
     }
     /* @endDirectory */
-    return esc(session.reader.location.split('/')[0]);
+    return session.reader.location.split('/')[0];
   }
   function show(plan){
     const unchanged=plan.targets.filter(n=>!plan.changed.includes(n)),link=folder?.state.link;
@@ -55,7 +55,7 @@ function workflow(session,w,db,folder,{step,needsBackup,complete,run,skipPrompt,
       const p=plan.plans[single];
       if(p.errors.length)return dialog('Couldn’t write M'+single,warn(p.errors.join(' · '))+detail('Show details',report(plan)));
       if(!plan.changed.length){
-        if(require('./workflow').manualKeys(p).length)return complete('<strong>M'+single+' has no changes the app can write.</strong>'+report(plan));
+        if(require('./workflow').manualKeys(p).length)return complete('Check M'+single+' on your camera. No files changed.',report(plan));
         return toast('M'+single+' already matches the card.');
       }
       check(plan.backup,'A verified backup is required.');
@@ -83,22 +83,27 @@ function workflow(session,w,db,folder,{step,needsBackup,complete,run,skipPrompt,
         reconnect(fresh);refreshed=true;
       }catch{ /* A verified write remains successful even if the card was removed afterward. */ }
       const reminder=plan.kind==='Restore'||plan.restore?restoreNotice(w,plan.changed,n=>plan.plans[n].output):'';
-      if(session.onePicker)return complete('<strong>'+files+(plan.kind==='Restore'?' restored':' saved')+' and checked on '+destinationName()+'.</strong> '+
-        (refreshed?'Eject the card in Finder before removing it.':'Reconnect for another operation.')+warn(reminder)+
-        (Object.values(plan.plans).some(p=>p&&require('./workflow').manualKeys(p).length)?report(plan,status):detail('Review saved settings',report(plan,status))));
+      if(session.onePicker){
+        const manual=Object.values(plan.plans).some(p=>p&&require('./workflow').manualKeys(p).length);
+        const message=files+(plan.kind==='Restore'?' restored':' written')+' and verified on '+destinationName()+'.';
+        const hint=!refreshed?' Reconnect the card.':manual?' Check the manual settings.':reminder?' Local edits kept.':'';
+        return complete(message+hint,
+          '<p>Eject the card in Finder before removing it.</p>'+warn(reminder)+note(plan.backup)+report(plan,status),
+          refreshed&&!manual);
+      }
       dialog('Readback verified',warn(reminder)+note(plan.backup)+
         '<p>All four files were checked. '+(refreshed?'Card connected.':'Reconnect for another operation.')+' Verify recall in the camera separately.</p>'+
         report(plan,status));
     }
     /* @directory */if(single){
       if(!askAgain&&await skipPrompt())return apply();
-      return step('Write '+files+' to '+destinationName()+'?',
+      return step('Write '+files+' to '+esc(destinationName())+'?',
         '<p>Only '+files+' will change. We’ve backed up your original settings. Leave the card in the reader until verification finishes.</p>'+
         box('skipWritePrompt',1,'Don’t show this message again'),
         'Write '+files,()=>apply(checked('skipWritePrompt').length===1));
     }/* @endDirectory */
     const summary=show(plan);
-    const confirm=()=>step((plan.kind==='Restore'?'Restore ':'Write ')+files+' on '+destinationName()+'?',
+    const confirm=()=>step((plan.kind==='Restore'?'Restore ':'Write ')+files+' on '+esc(destinationName())+'?',
       warn('Close other card editors and leave the card in the reader until the check finishes.'+
         (plan.changed.length>1?' If a write stops, earlier slots may already have changed.':''))+
       (session.onePicker?'':box('approved',1,'I checked the destination, separate backup, changes and manual steps.'))+

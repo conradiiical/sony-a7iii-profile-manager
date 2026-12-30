@@ -5,6 +5,25 @@ const {copy,now}=require('./library'),A=require('./columns');
 // Only keep registered card locations the user opened in this tab. Never reuse
 // a prepared review, a write session or an unregistered card as a shortcut.
 const available=new Map();
+// Each connection, card switch and verified write creates a new reader.
+// Cache only its last comparison per column, never a plan the writer can commit.
+const comparisons=new WeakMap();
+function slotMatch(reader,n,settings){
+  if(!reader?.baseline||!settings)return null;
+  if(!comparisons.has(reader))comparisons.set(reader,{});
+  const cache=comparisons.get(reader),last=cache[n];
+  if(last&&A.sameSettings(last.settings,settings))return last.match;
+  let match=null;
+  try{
+    const plan=require('./compiler').review(reader.baseline(n),n,settings);
+    if(!plan.errors.length&&!plan.changes.length){
+      const manual=require('./workflow').manualKeys(plan);
+      match=manual.length?{manual:manual.map(key=>({key,...plan.rows[key]}))}:{written:true};
+    }
+  }catch{ /* Leave the normal checked action available for an unsupported file. */ }
+  cache[n]={settings,match};
+  return match;
+}
 const names=new Intl.Collator('en',{sensitivity:'base',numeric:true});
 const byName=(a,b)=>names.compare(a.name,b.name)||a.id.localeCompare(b.id);
 function park(session){
@@ -245,4 +264,4 @@ function tools({w,session,handoff,esc,btn,dialog,close,time,change,paint,attach,
   }
   return {toolbar,updateToolbar,quick,prompt,connect,handle};
 }
-module.exports={tools,park,clear};
+module.exports={tools,park,clear,slotMatch};

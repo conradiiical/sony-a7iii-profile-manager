@@ -140,6 +140,11 @@ dialog>.bar{padding:13px 20px;background:#21242a}
 #notice:not([hidden]){position:fixed;bottom:max(16px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);z-index:10;
  display:flex;align-items:center;gap:12px;width:max-content;max-width:min(480px,92vw);padding:8px 8px 8px 16px;
  background:#fbe1bd;color:#2b1f12;border-radius:10px;box-shadow:0 5px 20px #000a;pointer-events:none}
+#notice:not([hidden]):has(#noticeDetails:not([hidden])){max-width:min(680px,94vw);pointer-events:auto}
+#notice.verified:not([hidden]){color:#c9f7de;background:#173b30;border:1px solid #448565}
+#notice.verified button{color:inherit}
+#notice.verified button:is(:hover,:focus-visible){background:#c9f7de1c;outline-color:currentColor}
+#notice #noticeDetails{color:inherit;width:auto;font-size:.9rem;font-weight:600;padding:0 6px;text-decoration:underline;text-underline-offset:3px}
 #notice span{min-width:0;overflow-wrap:anywhere}
 #notice button{pointer-events:auto;flex:none;min-height:30px;width:30px;padding:0;border:0;background:none;font-size:1.35rem;line-height:1}
 #notice button:hover,#notice button:focus-visible{background:#4224071a;outline-color:#684218}
@@ -538,9 +543,6 @@ dialog:has(.archiveItem),dialog:has(.archiveConfirm){max-width:min(94vw,500px)}
 .quickGuide strong{font-size:1.02rem}
 .quickGuide small{display:block;margin-top:3px;color:#c1c7d1;font-size:.9rem}
 .quickGuide .tools{flex-wrap:wrap}
-.quickGuide.outcome{border-color:#426556;background:#16241f;align-items:flex-start}
-.quickGuide.outcome strong{color:#b0ebcc}
-.quickGuide.outcome:has(details[open])>div{flex-basis:100%}
 .folderFile details{overflow-wrap:anywhere}
 .folderFile summary, .quickGuide summary{cursor:pointer}
 @media(max-width:1120px){

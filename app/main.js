@@ -45,16 +45,28 @@ const short=(s,p)=>[fmt('mode',s.mode).split(' · ')[0],fmt('format',s.format),p
 const currentProfiles=()=>A.profiles(w);
 const revPairs=()=>w.revisions.slice().reverse().map(r=>[r.id,revLabel(r)]);
 const pinLabel=d=>d?esc(describe(d))+'<small>'+esc(short(state(d),packageOf(d)))+'</small>':'Unassigned';
+const noticeDetails=$('#noticeDetails');
 function dismissNotice(){
   clearTimeout(timer);
   notice.hidden=true;
+  noticeDetails.onclick=null;
 }
-notice.querySelector('button').addEventListener('click',dismissNotice);
-function toast(message,duration=4500){
+$('#noticeDismiss').addEventListener('click',dismissNotice);
+function toast(message,duration=4500,details=null,verified=false){
   clearTimeout(timer);
+  notice.classList.toggle('verified',verified);
+  noticeDetails.hidden=!details;
+  noticeDetails.onclick=details?()=>{
+    if(busy||modal.open)return;
+    dismissNotice();
+    dialog(esc(message),details);
+  }:null;
   notice.hidden=false;
   notice.querySelector('span').textContent=message;
   timer=duration?setTimeout(dismissNotice,duration):null;
+}
+function cardNotice(message,details,verified=false){
+  toast(message,12000,details,verified);
 }
 function close(){modal.close();modal.innerHTML='';accept=refresh=null}
 function dialog(title,body,ok='',cb=null,disabled=false,update=null){
@@ -76,7 +88,7 @@ function enqueue(fn){
   queue=queue.then(fn).catch(fail);
   return queue;
 }
-let tips={},offer='',replay=false,result='',reading=null;
+let tips={},offer='',replay=false,reading=null;
 async function remember(patch){
   const local=G.merge(tips,patch);
   try{tips=await db.updateGuidance(patch)||local}catch{tips=local}
@@ -95,7 +107,7 @@ function guides(){
       btn('beginProfile','New profile','primary')+btn('beginRead','Read from card')+btn('import','Restore a backup')+btn('dismissGuide','Dismiss','quiet')):'';
   const protect=offer&&!intro?strip('<strong>'+esc(offer)+' saved in this browser</strong><small>Clearing site data can remove your work. Keep a backup on your Mac.</small>',
     btn('downloadBackup','Download a backup','primary')+btn('later','Later')):'';
-  return intro+protect+(page==='home'?result:'');
+  return intro+protect;
 }
 // Keep each progress label legible without holding up controls, writes or errors.
 function progress(){
@@ -141,7 +153,6 @@ async function persist(){
 }
 async function change(label,mutate){
   check(!unsaved,'Retry the unsaved change first.');
-  result='';
   const next=copy(w);
   if(label)L.action(next,label,()=>mutate(next));else mutate(next);
   w=next;close();await persist();
@@ -156,7 +167,7 @@ async function start(isDemo){
   db=await S.openStore(demo?'demo':'personal');
   w=await db.read();
   const first=w===undefined;
-  tips=G.preferences(await db.read(G.key).catch(()=>null));offer=result='';replay=false;reading=null;
+  tips=G.preferences(await db.read(G.key).catch(()=>null));offer='';replay=false;reading=null;
   if(first)w=L.workspace(demo);
   w.working??=null;w.packages??=demo?L.starterPackages():[];w.workbench??=null;w.packageTabs??=[];expanded.clear();differences=activeOnly=false;query='';packageOrigin=null;
   if(!extended&&!w.packages.length)w.packages=L.starterPackages();
@@ -310,7 +321,6 @@ function pickSource(request){
   return selectSource(request);
 }
 async function selectSource(request,/* @native */matched=request?.root?request:null/* @endNative */){
-  result='';
   const target=request?.n;
   let consumed=false;
   async function resume(){
@@ -607,8 +617,12 @@ function columnActions(n,d,s,changed){
     (t?.differences?'<small class="retained">Written with differences</small>':'');
 /* @end */
   /* @native */if(sessions.get(source)?.paired){
-    const write=btn('cardReview:'+n,icon('writeCard')+'Write','',!d||!canReview()||!!C.saveConflicts(s).length,
-      sessions.get(source).onePicker?'Write M'+n+' only':'Review changes for M'+n+' before writing');
+    const blocked=!d||!canReview()||!!C.saveConflicts(s).length;
+    /* @directory */const match=!blocked&&require('./card-ui').slotMatch(source,n,s);/* @endDirectory */
+    const write=/* @directory */match?.written?btn('cardReview:'+n,icon('check')+'Written','synced',true,'M'+n+' matches the last verified card settings'):
+      match?.manual?btn('manualSlot:'+n,'Check','partial',false,'M'+n+' · Check settings on the camera'):
+      /* @endDirectory */btn('cardReview:'+n,icon('writeCard')+'Write','',blocked,
+        sessions.get(source).onePicker?'Write M'+n+' only':'Review changes for M'+n+' before writing');
     return '<div class="cardActions">'+save+read+write+'</div>'+warn(err);
   }
   /* @endNative */const review=btn('cardReview:'+n,'Review','',!d||!canReview()||!!C.saveConflicts(s).length,
@@ -1906,7 +1920,7 @@ function batchUI(){
   check(sessions.has(source),'Reconnect the destination.');
   return BatchUI.workflow(sessions.get(source),w,db,folder,{step:batchStep,/* @directory */needsBackup,
     run:(fn,n)=>{
-      result='';
+      dismissNotice();
       const progress=setTimeout(()=>toast('Checking M'+n+'… Leave the card in the reader.',0),350);
       return batchRun(fn).finally(()=>{
         clearTimeout(progress);
@@ -1915,9 +1929,8 @@ function batchUI(){
     },
     skipPrompt:async()=>G.preferences(await db.read(G.key).catch(()=>null)).skipWritePrompt===true,
     rememberPrompt:()=>remember({skipWritePrompt:true}),toast,
-    complete:html=>{
-      close();result='<section class="quickGuide outcome" role="status"><div>'+html+'</div>'+btn('dismissResult','Dismiss')+'</section>';
-      page='home';draw();
+    complete:(message,details,verified)=>{
+      close();page='home';cardNotice(message,details,verified);
     },/* @endDirectory */dialog,report,box,checked,detail,esc,warn,table,row,disconnect:()=>{source=null},reconnect:fresh=>{source=fresh.reader;sessions.set(source,fresh)}});
 }
 /* @endRound */function chooseReview(n,restore){
@@ -2220,10 +2233,9 @@ async function readColumn(n,replace=false){
   if(source===reader&&source){
     source.loaded[n]=actual;
     const unverified=Object.values(C.fields).filter(f=>f.wb&&actual[f.key]!=null&&!Number.isInteger(actual[f.key])&&!C.testedShift(f.offset,actual[f.key]));
-    result=unverified.length?'<section class="quickGuide outcome" role="status"><div>Check white balance in M'+n+' on your camera.'+
-      detail('Show shifts',each(unverified,f=>'<p>'+esc(f.label)+' · '+esc(fmt(f.key,actual[f.key]))+'</p>'))+
-      '</div>'+btn('dismissResult','Dismiss')+'</section>':'';
     draw();
+    if(unverified.length)return cardNotice('M'+n+' loaded. Check white balance on your camera.',
+      each(unverified,f=>'<p>'+esc(f.label)+' · '+esc(fmt(f.key,actual[f.key]))+'</p>'));
   }
   toast('M'+n+' · '+(keep?'Already matches the card.':next.local?'Loaded. Save to give it a name.':'Matched '+rev(next).name));
 }
@@ -2273,7 +2285,6 @@ async function writeColumn(n){
 /* @end */
 async function handleClick(action){
   const [a,arg,more]=action.split(':'),n=+arg,d=draft(),r=rev(d),item=find(w,arg);
-  if(a==='dismissResult'){result='';draw();return}
   if(a==='close'){close();if(page==='backups')draw();return}
   if(a==='confirm')return accept?.();
   if(a==='retry')return persist();
@@ -2308,7 +2319,7 @@ async function handleClick(action){
           close();draw();
         });
     /* @directory *//* @integrated */case 'look':return setupTools().looks(n,more);/* @endIntegrated */case 'mountCard':return pickSource();case 'sd':return cardTools().handle(arg,more);/* @endDirectory */case 'pickSource':return pickSource();
-    case 'dropSource':result='';source=null;live=false;break;
+    case 'dropSource':source=null;live=false;break;
     case 'packageTab':return openTab(arg);
     case 'packageTint':await openTab(arg);return openPalette('package');
     case 'packageMenu':
@@ -2370,6 +2381,12 @@ async function handleClick(action){
       return A.modified(w,w.drafts[n])?confirmTransfer(n,true):writeColumn(n);
     case 'checkColumn':return transferDetails(n);
 /* @end */
+    /* @directory */case 'manualSlot':{
+      const match=require('./card-ui').slotMatch(source,n,state(w.drafts[n]));
+      if(!match?.manual)return draw();
+      return dialog('Check M'+n+' on your camera','<p>All settings the app can write already match. Check these on the camera.</p>'+
+        each(match.manual,({key,request,result})=>'<p><strong>'+esc(keyName(key))+'</strong> · '+esc(fmt(key,request))+'<br>On card · '+esc(fmt(key,result))+'</p>'));
+    }/* @endDirectory */
     case 'cardReview':return chooseReview(n);
     case 'exportOriginals':return exportOriginals();
     case 'cardBackup':return cardTask();

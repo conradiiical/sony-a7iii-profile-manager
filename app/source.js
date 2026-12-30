@@ -46,14 +46,17 @@ async function connect(root/* @native */,scope/* @endNative */){
   }
   for(const n of slots){
     try{
-      const {handle,hash,modified}=await load(n,originalDir);
+      const {handle,bytes,hash,modified}=await load(n,originalDir);
       for(const entry of Object.values(entries))check(!await handle.isSameEntry(entry.handle),'Duplicate file');
-      entries[n]={handle,hash,modified};
+      entries[n]={handle,hash,modified/* @directory */,baseline:require('./media').pack(bytes)/* @endDirectory */};
     }catch(e){
       errors[n]=e.name==='NotFoundError'?'Missing file':e.name==='NotAllowedError'?'Read permission denied':e.message||'Unreadable file';
     }
   }
-  return {location,errors,loaded:{},async overlaps(dir){
+  return {location,errors,loaded:{},
+    /* @directory */// Display only. All reads and writes still recheck the original handles and bytes.
+    baseline:n=>entries[n]?.baseline,/* @endDirectory */
+    async overlaps(dir){
     // Never grant backup access inside or above the whole selected tree.
     return await root.resolve(dir)!==null||await dir.resolve(root)!==null;
   },async read(n){
