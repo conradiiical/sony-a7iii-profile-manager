@@ -3,7 +3,8 @@
 ## Unreleased
 
 - Connect with view access in the personal manager. Show current card permissions separately from backup status. Request card edits at final confirmation only when needed and keep a readable card connected after a declined request.
-- Verify the previous connected backup setup on a disposable card. The new permission prompts still need a separate hardware check.
+- Verify native view and edit prompts, denial and an exact M1 write and restore on a disposable card.
+- Move the Memory Manager title and view controls into the grid. Choose a color when naming a profile. Show Saved on unchanged columns and enable Save again after an edit.
 
 - Pair a computer backup folder while the SD card stays inserted. Continue directly to the editor or missing-memory review. Keep physical separation testing optional. Preserve the verified archive requirement, existing pairings and memory file boundaries.
 - Document the personal writer’s Stage 8 disposable-card check and why backup pairing asks you to remove the card.

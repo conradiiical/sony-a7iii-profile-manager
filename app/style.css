@@ -276,6 +276,19 @@ html{scroll-padding-top:76px}
 .simple .heading{margin-bottom:18px}
 .simple .heading p{font-size:.92rem;color:var(--muted)}
 .simple .sheet{scroll-padding-top:182px}
+.simple .sheet .corner{top:0;padding:10px 12px}
+.corner h1{font-size:clamp(1rem,1.26vw,1.3rem);margin:0 0 12px}
+.corner .switch{max-width:200px}
+.corner .switch button{flex:auto;padding:4px 2px;font-size:.82rem;white-space:nowrap}
+.corner>.link{margin-top:6px;padding:2px;min-height:22px;font-size:.84rem}
+@media(max-width:1200px){
+ .simple .sheet .corner{padding-inline:7px}
+ .corner .switch button{font-size:.76rem}
+}
+@media(max-width:730px){
+ .corner .switch{flex-direction:column}
+ .corner h1{margin-bottom:6px}
+}
 .simple .sheet .memory{--tint:#858c99;padding:10px 12px 10px;
  background:linear-gradient(90deg,var(--tint),var(--end,var(--tint))) top/100% 3px no-repeat,
  linear-gradient(180deg,transparent,#202229 95%),
@@ -440,6 +453,16 @@ html{scroll-padding-top:76px}
 .simple .sheet .styleHint{padding:1px 7px 4px;font-size:.78rem;min-height:22px}
 
 dialog:has(#copyName,#renameProfileName){width:455px}
+dialog:has(#columnName):not(:has([data-a^="skipSave"])){width:510px}
+.saveColors{padding:0;border:0;margin:16px 0 8px;min-width:0}
+.saveColors legend{padding:0;margin-bottom:9px;color:#dcdee5;font-size:.9rem}
+.saveColors>div{display:grid;grid-template-columns:repeat(12,1fr);gap:9px}
+.saveColors input{appearance:none;display:grid;place-content:center;cursor:pointer;aspect-ratio:1;width:100%;max-width:40px;min-height:0;margin:0;padding:0;
+ border:1px solid #ffffff40;background:linear-gradient(135deg,var(--tint) 14%,var(--end) 86%)}
+.saveColors input:is(:hover,:checked){box-shadow:0 0 0 2px #1a1c22,0 0 0 3px white}
+.saveColors input:checked:after{content:'✓';background:#12141bcc;color:white;border-radius:50%;font:bold 13px/18px system-ui;width:18px;text-align:center}
+.saveColors input:focus-visible{outline-offset:4px}
+@media(max-width:510px){.saveColors>div{grid-template-columns:repeat(6,1fr)}}
 .packageGrid:has(.ppActions){scroll-padding-bottom:48px}
 .packageGrid .ppActions>*{position:sticky;bottom:0;background:#22252c;border-top:1px solid #444954;vertical-align:middle;z-index:2}
 .packageGrid tbody .ppActions th{z-index:3;color:var(--muted);font-weight:500}

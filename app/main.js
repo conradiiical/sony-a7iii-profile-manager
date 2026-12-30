@@ -519,13 +519,15 @@ function columnHead(n){
     ${changed?'<small>'+(d.local?'Draft':'Edited')+'</small>':''}
     ${d?colorButton(n,A.color(w,d,n)):''}${actions}</div>
     ${colorSelect('assign'+n,options,archived?'':r?.id||'','data-assign="'+n+'" aria-label="M'+n+' shooting profile" '+(r?.profile?'title="'+esc(r.name)+(archived?' · Archived':'')+'" ':'')+(!profiles.length?'disabled':''))}
-    ${columnActions(n,d,s)/* @integrated */+(d&&require('./local-data').looks.length?btn('look:'+n,'Creative Style looks','link',!!w.cardOperation):'')/* @endIntegrated */}</th>`;
+    ${columnActions(n,d,s,changed)/* @integrated */+(d&&require('./local-data').looks.length?btn('look:'+n,'Creative Style looks','link',!!w.cardOperation):'')/* @endIntegrated */}</th>`;
 }
-function columnActions(n,d,s){
+function columnActions(n,d,s,changed){
   const err=source?.errors[n];let t=null;
   /* @lab */ if(!source)t=A.transfer(w,n); /* @end */
   const loaded=source?d&&source.loaded[n]&&A.sameSettings(source.loaded[n],s):t?.loaded;
-  const save=btn('storeColumn:'+n,'Save','saveColumn',!d||!!C.saveConflicts(s).length,'Save M'+n+' profile');
+  const saved=d&&!changed&&!unsaved;
+  const save=saved?btn('storeColumn:'+n,icon('check')+'Saved','saveColumn synced',true,'M'+n+' profile saved in library'):
+    btn('storeColumn:'+n,'Save','saveColumn',!d||unsaved||!!C.saveConflicts(s).length,'Save M'+n+' profile');
   const read=btn('readColumn:'+n,loaded?icon('check')+'Loaded':icon('readCard')+'Read',loaded?'synced':'',
     !!err||!!w.recovery,'Read M'+n+(loaded?' again':''));
 /* @lab */
@@ -806,12 +808,16 @@ function home(){
     const s=states[n-1],errors=C.saveConflicts(s);
     return errors.length?warn('M'+n+' · '+errors.join(' · '))+(s.iso===0&&s.low!=null&&s.high!=null&&s.low>s.high?btn('jumpField:'+n+':low','Edit M'+n+' ISO limits'):'')+(C.jpegNeeded(s)&&s.format!==0?btn('exception:'+n,'Review temporary JPEG only · M'+n):''):'';
   });
-  if(!extended)return heading('Memory Manager',/* @lab */demo?'Exploring examples · '+btn('workspace','Switch to my workspace','link'):/* @end */'Choose a profile or start a new one. Edits stay in this browser.',
-    (w.prefs.archived.length?btn('archivedProfiles','Archived ('+A.profiles(w,true).length+')'):'')+
-    '<div class="switch">'+btn('basic','All basic',!sections.some((_,i)=>i!==4&&expanded.has(i))?'on':'')+
-    btn('advancedAll','All advanced',sections.every((_,i)=>i===4||expanded.has(i))?'on':'')+'</div>')+
-    warnings+'<div class="sheet"><table><thead><tr><th class="corner">Shooting profile<small>'+filled.length+' of 4 assigned</small></th>'+each(slots,memoryHead)+
-    '</tr></thead><tbody>'+rows+'</tbody></table></div>';
+  if(!extended){
+    const view=(action,label,on)=>`<button type="button" data-a="${action}" aria-pressed="${on}" class="${on?'on':''}">${label}</button>`;
+    const corner='<h1>Memory Manager</h1><div class="switch" role="group" aria-label="All sections">'+
+      view('basic','All basic',!sections.some((_,i)=>i!==4&&expanded.has(i)))+
+      view('advancedAll','All advanced',sections.every((_,i)=>i===4||expanded.has(i)))+'</div>'+
+      (w.prefs.archived.length?btn('archivedProfiles','Archived ('+A.profiles(w,true).length+')','link'):'');
+    const examples=/* @lab */demo?'<div class="quickGuide">Exploring examples '+btn('workspace','Switch to my workspace','link')+'</div>':/* @end */'';
+    return examples+warnings+'<div class="sheet"><table><thead><tr><th class="corner">'+corner+'</th>'+each(slots,memoryHead)+
+      '</tr></thead><tbody>'+rows+'</tbody></table></div>';
+  }
   /* @lab */
   return heading('Memory Manager',workingLine()+(w.scan?' · '+(live?'Simulated card · ':'Historical scan · ')+time(w.scan.date):''),
     btn('pair','A/S pair','',!canPair)+btn('load',icon('down')+'Load set','',!w.sets.length)+
@@ -2027,9 +2033,23 @@ async function verifyStored(record,collection){
   const stored=(await db.read())[collection].find(item=>item.id===record.id);
   check(stored&&await M.digest(stored)===await M.digest(record),'Local checksum failed. Reopen the workspace and verify this save.');
 }
+function profileFields(n,placeholder){
+  const current=Palette.describe(A.color(w,w.drafts[n],n)),used=usedColors(n);
+  const choices=Palette.choices.some(c=>c.id===current.id)?Palette.choices:[...Palette.choices,current];
+  return label('Profile name',input('columnName','','placeholder="'+placeholder+'" autofocus'))+
+    '<fieldset class="saveColors"><legend>Profile color</legend><div>'+each(choices,({id,name})=>{
+      const hint=esc(name+(used.has(id)?' · In use':''));
+      return `<input type="radio" name="profileColor" data-swatch="${id}" value="${id}" title="${hint}" aria-label="${hint}" ${id===current.id?'checked':''}>`;
+    })+'</div></fieldset>';
+}
 async function saveColumn(n,name,asCopy=false){
   let saved;
-  await change((asCopy?'Copy':'Save')+' M'+n+' profile',x=>{x.working=null;saved=A.save(x,n,name,{asCopy})});
+  const [tint]=checked('profileColor');
+  await change((asCopy?'Copy':'Save')+' M'+n+' profile',x=>{
+    x.working=null;
+    if(tint&&x.drafts[n].local)A.setColor(x,n,tint);
+    saved=A.save(x,n,name,{asCopy});
+  });
   await verifyStored(saved,'revisions');
   await firstSave(saved.name);
   return saved;
@@ -2060,16 +2080,15 @@ function copyShootingProfile(n){
 }
 function storeColumn(n){
   const d=w.drafts[n],r=rev(d);
-  if(!A.modified(w,d)&&r.id===L.latest(w,r.profile)?.id){
-    C.verifySave(state(d),n);
-    return verifyStored(r,'revisions').then(()=>toast(r.name+' · Already saved'));
-  }
+  if(!A.modified(w,d))return;
   const commit=async name=>{
     await saveColumn(n,name);
     toast('Saved '+rev(w.drafts[n]).name+' · M'+n+(w.prefs.archived.includes(r.profile)?' · Still archived':''));
   };
-  if(d.local)return dialog('Save M'+n+' profile',label('Profile name',input('columnName','','placeholder="e.g. Indoor family" autofocus'))+
-    '<p>This saves your settings, package, active look and color to the local library.</p>','Save profile',()=>commit(value('columnName')));
+  if(d.local){
+    dialog('Save M'+n+' profile',profileFields(n,'e.g. Indoor family'),'Save profile',()=>commit(value('columnName')));
+    return paintSwatches(modal);
+  }
   if(L.latest(w,r.profile)!==r)return dialog('Update '+esc(r.name)+'?','Another column or session saved newer settings. Use this column as the latest save? Other assignments stay unchanged.','Save profile',()=>commit());
   return commit();
 }
@@ -2112,7 +2131,7 @@ function transferColumn(n,write){
   const op=write?'Write':'Read',old=!d.local&&L.latest(w,r.profile)!==r;
   const errors=C.saveConflicts(state(d));
   dialog('Save changes before '+(write?'writing':'reading')+' M'+n+'?',
-    (d.local?label('Profile name',input('columnName','','placeholder="Required only to save" autofocus')):
+    (d.local?profileFields(n,'Required only to save'):
       '<p>Save updates <strong>'+esc(r.name)+'</strong> in your local library.</p>')+
     (old?warn('This will replace a newer save with the settings in this column.'):'')+
     (/* @lab */write?'<p>Writing without saving keeps the draft. You’ll review the simulated write next. Cancelling that review won’t undo a local save.</p>':/* @end */
@@ -2122,6 +2141,7 @@ function transferColumn(n,write){
       await saveColumn(n,name);
       await proceed();
     },!!errors.length);
+  if(d.local)paintSwatches(modal);
   modal.querySelector('[data-a="confirm"]').insertAdjacentHTML('beforebegin',btn('skipSave:'+n+':'+op,op+' without saving'));
 }
 /* @lab */

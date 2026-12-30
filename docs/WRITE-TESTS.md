@@ -6,7 +6,9 @@
 
 **30 December 2026 · Isolated tests.** The personal picker asks for view access even when connecting from a slot. Chrome automation uses generated files and substitutes permission answers. It checks denial during registration, missing-slot creation and a multi-slot write, access changes on focus, review cancellation, restore, relinking an existing ID and reconnecting without an edit grant. The test checks for a user action at each edit request. The original backup, path, ID, file and checksum checks run independently of the status indicator.
 
-**Native prompts pending.** Use the registered disposable card in a fresh Chrome session. Confirm a single card selection, view access on Read, a separate computer backup, and an existing ID link without a card edit request. Cancel a review. Decline the first confirmed edit and compare all card files. Check that reading still works. A separately authorized reversible write and restore can verify the real grant and readback. Stop on any unrelated change.
+**30 December 2026 · Native Chrome on a disposable card.** Read M1, backup to a separate Mac folder, linking the existing ID and review needed only view access to the card. Canceling review and then declining the edit request left the card readable and all 45 tracked entries unchanged.
+
+In a second session, confirming Write M1 prompted for edit access. The indicator switched to Editing allowed. The temporary Auto white balance shift to A3 matched all 4,608 predicted bytes. Restoring M1 reused that permission. All four memories matched their originals byte for byte, as did the card ID and five photos. Two hidden macOS metadata files changed, along with M1 and directory timestamps. The ID metadata changed before the edit grant. The Mac archive passed verification after ejection. This check covered files and prompts. Camera recall was outside its scope.
 
 ## Backup setup with the card inserted
 

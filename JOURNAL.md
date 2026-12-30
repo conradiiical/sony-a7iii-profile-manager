@@ -423,3 +423,9 @@ The disposable card stayed in the reader through backup setup. After ejection th
 The picker had requested both permissions up front. That saved a prompt for someone who planned to write, at the cost of asking every photographer for edit access before they could see a single setting.
 
 The personal manager now keeps the selected folder and asks to edit it only when a confirmed action needs a change. Linking an existing card ID stays local. Creating a new ID changes the card. The header reports the permission Chrome actually grants, including an earlier grant it remembers. The isolated tests covered both answers to the prompt. The next check is the native Chrome prompt with a real card.
+
+## 30 December 2026 · What does Saved mean?
+
+The browser was already keeping drafts, yet every column still offered to save the same profile again. A photographer looking at M1 needed to know whether those settings were already in the library. The column now shows **Saved** when it matches its assigned version. The first save pairs the name with a color. The view controls fit in the corner that used to count assigned slots.
+
+Chrome tests covered canceling a color change, saving a gradient, reopening offline and undoing an edit. Card status stays separate. In an earlier physical check that day, restoring M1 put the original bytes back on the disposable card while the editor kept the local A3 adjustment. A saved profile and the contents of a card can legitimately differ.

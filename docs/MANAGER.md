@@ -86,7 +86,7 @@ Each column is one memory, M1 through M4. The header keeps **Save**, **Read** an
 2. Click the circle beside M1 to open a box with 12 solid colors and 12 gradients. Click a swatch to apply it immediately. A check marks your selection. A dot means another profile or draft uses that color. You can still choose it. Use the arrow keys and Enter to select a swatch, or Escape to close the box. The other columns show the same color whenever they load that profile. Color changes on a named profile are saved immediately. On an unnamed draft the color stays with the draft until you name it.
 3. Change shooting settings directly in the column. Choose **Basic** or **Advanced** in the section header. In Advanced, a question mark explains a disabled field and takes you to its controlling setting. A conflict must be resolved before saving or reviewing proposed changes.
 4. Under **Picture Profile**, choose a package and an active look, or Off. Selecting a different package keeps the same active number, exposure and white balance. Look parameters are edited separately.
-5. Click **Save** below the profile name. Enter a name for a new profile. For a named profile this updates the saved settings. A second column using the previous save keeps its own settings until you choose the updated profile there. If you save an older copy, the app asks before replacing newer work.
+5. Click **Save** below the profile name. For a new profile, enter a name and choose a color or gradient. The current color starts selected. Cancel leaves the draft and its color unchanged. After saving, the green **Saved** button stays disabled until you edit settings. Undoing the change returns it to **Saved**. This indicator refers to the library. Writing to a card is a separate action. For a named profile this updates the saved settings. A second column using the previous save keeps its own settings until you choose the updated profile there. If you save an older copy, the app asks before replacing newer work.
 
 **Saved in browser** includes the current drafts. **Edited** means the column differs from the library. Use **Save** to make the changes available in the other dropdowns. Undo and Redo cover draft edits and replacements. They never replay a simulated installation. Profile saves retain previous revisions internally.
 
@@ -118,7 +118,7 @@ The archive list is saved locally and included in full workspace exports. Shooti
 
 Each expandable section has its own **Basic** and **Advanced** buttons. Select Advanced in Exposure to see Spot metering size without expanding the rest. Basic shows only settings you can change in each memory. Incompatible choices disappear from the menus. A control with no alternative disappears too. Blank cells keep the four columns aligned. If no memory can use a row, it disappears until a setting changes. A blue **+** by a row means the setting is only visible in Advanced. Different columns may use different formats, shooting modes or presets. A **+** inside an individual cell applies to that memory alone. Unmarked settings remain visible in Basic.
 
-**All basic** and **All advanced** change the entire page. Both views keep Picture Profile limited to the package and active look. Use the separate Picture Profiles editor for the ten looks.
+In the top-left corner of the grid, **All basic** and **All advanced** change all sections at once. Both views keep Picture Profile limited to the package and active look. Use the separate Picture Profiles editor for the ten looks.
 
 ### Edit stored alternatives
 
