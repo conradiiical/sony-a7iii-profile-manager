@@ -110,7 +110,7 @@ The controls under **Memory Manager** apply across M1–M4. The four colors foll
 - **Read all** checks M1–M4 together. If any assignment would lose unsaved edits, one prompt lists the affected slots. Cancel to keep them. If a file changes during that decision, the read stops and keeps all four drafts. Undo reverses a completed read as one action.
 - **Write all** in the personal writer requires four valid assignments and a paired card. The app verifies the backup, names the destination and lists the slots that will change. Confirm once, even if you normally skip individual write prompts. The app skips matching files and verifies the result. Keep the card inserted until verification finishes. If interrupted, earlier slots may have changed. Follow the recovery instructions before trying again.
 
-Green **Saved** tracks the local package. **Loaded** and **Written** reflect all four columns together. Manual camera adjustments still appear in the notification and beside the settings. This workflow was tested in Chrome with simulated card files.
+Green **Saved** tracks the local package. **Loaded** and **Written** reflect all four columns together. Manual camera adjustments still appear in the notification and beside the settings. Chrome passed a [four-slot write and restore](WRITE-TESTS.md#memory-package-trial) on a disposable SD card.
 
 ### Rename a shooting profile
 

@@ -2,6 +2,14 @@
 
 **Status on 29 December 2026** · The personal loopback build supports guarded writes and restores. Standard builds keep both disabled. A second local program can update a file after the last comparison and lose its changes when Chrome commits. This happened in two tests. An exact match after saving cannot rule out that conflict.
 
+## Memory package trial
+
+30 December 2026 · The personal Chrome build read four camera-created memories on a disposable card. We saved a local package, rotated the ISO values across the four slots and saved a copy. Canceling Read all preserved all four edits. Canceling Write all left the tracked inventory unchanged.
+
+Write all updated all four slots after one confirmation and a Chrome permission request. Independent comparison against predicted files found only the ISO byte at offset 401 and the corresponding checksum changes. Read all loaded the four new values. Undo returned the original drafts, and a second Write all restored the files. Another Read all confirmed the original values.
+
+All four restored files matched the independent Mac backup byte for byte after Chrome closed. File timestamps changed and macOS added one hidden AppleDouble file per slot. Other tracked entries were unchanged. The trial excluded operating system indexing and event logs. It did not test in-camera recall of the temporary values.
+
 ## View access and edit access
 
 **30 December 2026 · Isolated tests.** The personal picker asks for view access even when connecting from a slot. Chrome automation uses generated files and substitutes permission answers. It checks denial during registration, missing-slot creation and a multi-slot write, access changes on focus, review cancellation, restore, relinking an existing ID and reconnecting without an edit grant. The test checks for a user action at each edit request. The original backup, path, ID, file and checksum checks run independently of the status indicator.

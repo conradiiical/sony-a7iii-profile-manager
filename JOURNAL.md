@@ -455,3 +455,7 @@ Choosing New package used to copy whatever was already on screen. The mistake wa
 The standalone test scans the built app for file deletion calls. Closing a color picker used the same method name to remove a panel from the page. A second cleanup path exposed the weakness in an exception that covered just one line. Both paths now use the browser’s `removeChild` method, and the test scans the whole bundle.
 
 The desktop test also caught missing SD card arrows at a window width of 1,100 pixels. Smaller icons keep the direction of each transfer visible. The package copy action now lives in the Memory Manager menu under **Create a copy**.
+
+## 30 December 2026 · Checking the four-slot controls on a card
+
+We rotated four ISO values so a slot mix-up would be easy to spot. Before clicking Write all we calculated the expected files independently. Every byte matched on the card, both after the temporary write and after restoring the originals. The [trial notes](docs/WRITE-TESTS.md#memory-package-trial) explain the four extra files macOS left behind.
