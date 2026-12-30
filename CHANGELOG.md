@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- Use the profile picker for memory packages, with four slot colors per package. **New package** always starts from defaults. **Save current as…** makes a separate copy of the assigned slots.
+- Use the profile picker for memory packages, with four slot colors per package. **New package** always starts from defaults. The arrow beside **Save** or **Saved** makes a separate copy of the assigned slots.
 
 - Bring named memory sets back as **Memory packages** in the grid. Add a four-color strip, package Save and recall, Read all with one undo step, and Write all with a single confirmation in the personal writer. Global status buttons reflect the current package and card. Individual column controls remain available.
 

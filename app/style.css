@@ -575,6 +575,10 @@ dialog:has(.archiveItem),dialog:has(.archiveConfirm){max-width:min(94vw,500px)}
 .setPicker option[value="new"]{color:#ffc17d}
 .setPicker option:not(:has(.slotColors)) + option:has(.slotColors){margin-top:4px}
 .setActions button{padding:4px 3px;font-size:.85rem}
+.setSave{display:flex;flex:1 1 auto}
+.setSave .saveColumn{border-radius:6px 0 0 6px}
+.setActions .saveAsArrow{flex:0 0 23px;padding:0;border-radius:0 6px 6px 0;border-left:0}
+.setActions .saveAsArrow:hover:not(:disabled){background:#454f60;color:white}
 .setActions button .icon{color:inherit;margin:0;width:15px;height:15px}
 .simple .corner .switch{max-width:none;margin-top:8px;padding:2px;flex-direction:row}
 .simple .corner .switch button{min-height:24px;padding:2px 4px;flex:1}
