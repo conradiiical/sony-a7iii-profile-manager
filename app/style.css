@@ -588,5 +588,5 @@ dialog:has(.archiveItem),dialog:has(.archiveConfirm){max-width:min(94vw,500px)}
 }
 @container (max-width:180px){
  .cardActions button{font-size:.77rem;padding-inline:2px}
- .cardActions button .icon{display:none}
+ .memory .cardActions button:not(.synced) .icon{width:13px;height:13px}
 }

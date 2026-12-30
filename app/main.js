@@ -408,7 +408,7 @@ function draw(focus){
   // A draft edit should not recreate the card controls or restart their hover styles.
   const previous=app.querySelector(':scope > .layout');
   if(previous&&header===renderedHeader){
-    $('#swatches')?.remove();
+    detachPalette($('#swatches'));
     previous.outerHTML=layout;
   }else{
     app.innerHTML=header+layout;
@@ -483,6 +483,10 @@ function usedColors(target){
   for(const n of slots)if(n!==+target&&w.drafts[n]?.local)used.push(A.color(w,w.drafts[n],n));
   return new Set(used.map(v=>v.toLowerCase()));
 }
+function detachPalette(menu){
+  // A redraw can detach the popover before its close event arrives.
+  if(menu?.parentNode===app)app.removeChild(menu);
+}
 function openPalette(target){
   const trigger=$(target==='package'?'#packageColor':'#color'+target);
   if(trigger.popoverTargetElement?.matches(':popover-open'))return trigger.popoverTargetElement.hidePopover();
@@ -507,7 +511,7 @@ function openPalette(target){
       trigger.popoverTargetElement=null;
       trigger.setAttribute('aria-expanded','false');
     }
-    menu.remove();
+    detachPalette(menu);
   });
   menu.showPopover({source:trigger});
   const rect=trigger.getBoundingClientRect(),gap=8;

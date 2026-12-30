@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Keep the SD card arrows visible in narrow memory columns. Closing a color picker now uses a DOM-specific operation so the standalone file safety check can scan the entire bundle without an exception.
+
 - Rename, copy, archive and restore memory packages from the Memory Manager menu. Archiving keeps current edits on screen.
 
 - Use the profile picker for memory packages, with four slot colors per package. **New package** always starts from defaults.

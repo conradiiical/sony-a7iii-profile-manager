@@ -14,7 +14,7 @@ const candidate=compile({port,start,end});
 assert.deepEqual(candidate,compile({port,start,end}));
 assert.notEqual(candidate.version,compile({port,start,end,mode:'standalone'}).version);
 const code=candidate.assets['app.js'];
-assert.doesNotMatch(code.replace('menu.remove();',''),/removeEntry|\.remove\(|\.move\(|showSaveFilePicker|navigator\.usb|sessionStorage|\.\/samples|XMLHttpRequest|WebSocket/);
+assert.doesNotMatch(code,/removeEntry|\.remove\(|\.move\(|showSaveFilePicker|navigator\.usb|sessionStorage|\.\/samples|XMLHttpRequest|WebSocket/);
 assert.match(code,/showOpenFilePicker\(options\)/);
 assert.equal(code.split('.createWritable(').length,3);
 const config=JSON.parse(code.match(/module.exports=(\{"origin":[^\n]+\})/)[1]);

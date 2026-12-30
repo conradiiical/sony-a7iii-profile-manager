@@ -449,3 +449,9 @@ With simulated cards in Chrome, we changed all four slots together, then changed
 ## 30 December 2026 · Starting fresh
 
 Choosing New package used to copy whatever was already on screen. The mistake was easy to miss when testing an empty library. We now test with edited profiles in place. New package starts each slot at its defaults, while Save current as preserves an arrangement under a second name. We checked both actions in Chrome, including cancellation and Undo, with no physical card involved.
+
+## 30 December 2026 · A color picker tripped the card safety check
+
+The standalone test scans the built app for file deletion calls. Closing a color picker used the same method name to remove a panel from the page. A second cleanup path exposed the weakness in an exception that covered just one line. Both paths now use the browser’s `removeChild` method, and the test scans the whole bundle.
+
+The desktop test also caught missing SD card arrows at a window width of 1,100 pixels. Smaller icons keep the direction of each transfer visible. The package copy action now lives in the Memory Manager menu under **Create a copy**.

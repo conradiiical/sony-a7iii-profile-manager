@@ -95,6 +95,7 @@ The parser throws on an unexpected layout. Always inspect `issues` for integrity
 
 - Run `python3 tools/build.py` to regenerate the public viewer using only the files here. No private data or dependencies are needed for this step.
 - Run `npm test` for 16 Node suites, including a disposable local-file exercise. With Playwright and desktop Chrome available, `npm run test:chrome` rebuilds the manager and runs 16 browser suites across the release, viewer and isolated test previews.
+- For full coverage, also run `npm run test:initialize`, `npm run test:setup`, `npm run test:directory` and `npm run test:personal`. Stop the personal launcher before its test uses port 47832. These checks use generated files.
 - Run `node tests/decoder.cjs` with Node 22+ for the synthetic decoder suite.
 - With Playwright available to Node and desktop Chrome installed, run `node tests/viewer.cjs` to exercise the viewer offline.
 
