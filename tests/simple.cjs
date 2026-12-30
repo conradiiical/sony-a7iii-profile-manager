@@ -39,7 +39,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),prev
   try{
     await p.goto(url);await p.waitForFunction(()=>navigator.serviceWorker.controller);await ctx.setOffline(true);
     assert.equal(p.url(),url);assert.match(await p.title(),/Profile Manager/);
-    assert.deepEqual(await p.locator('nav button').allTextContents(),['Memory Manager','Picture Profiles','Backups','Settings','Help']);
+    assert.deepEqual(await p.locator('nav button').allTextContents(),['Memory Manager','Picture Profiles','Library','Backups','Settings','Help']);
     assert.equal(await p.locator('.memory').count(),4);
     const headerThemes=()=>p.locator('.memory').evaluateAll(headers=>headers.map(el=>{
       const style=getComputedStyle(el);

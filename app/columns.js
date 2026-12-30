@@ -63,13 +63,21 @@ function activate(w,selected,tint){
   }
   storeTabs(w,list,active);
 }
-function setArchived(w,family,archived){
+function updateTab(w,family,{name,color}){
+  const list=tabs(w,true),tab=list.find(t=>t.family===family);
+  check(tab,'Open an available tab.');
+  if(name){tab.p={...tab.p,name};tab.dirty=true}
+  if(color)tab.color=color;
+  storeTabs(w,list,list.find(t=>t.family===w.workbench?.family));
+}
+function setArchived(w,family,archived,keepActive=false){
   const list=tabs(w,true),tab=list.find(t=>t.family===family);
   check(tab&&tab.archived!==archived,'Package is no longer available.');
   tab.archived=archived;
   const index=list.indexOf(tab);
   const next=list.slice(index+1).find(t=>!t.archived)||list.slice(0,index).reverse().find(t=>!t.archived);
-  storeTabs(w,list,archived?next:tab);
+  const current=list.find(t=>t.family===w.workbench?.family);
+  storeTabs(w,list,keepActive&&current!==tab?current:archived?next:tab);
 }
 function color(w,d,n){
   if(!d||d.local)return d?.color||palette[n-1];
@@ -153,4 +161,4 @@ function transfer(w,n){
   return null;
 }
 /* @end */
-module.exports={profileCopyName,setArchived,packageNames,copyName,duplicatePackage,sameSettings,/* @lab */transfer,/* @end */profiles,packages,tabs,activate,color,setColor,assigned,modified,fresh,readAction,read,save,selectPackage,sameBank};
+module.exports={updateTab,profileCopyName,setArchived,packageNames,copyName,duplicatePackage,sameSettings,/* @lab */transfer,/* @end */profiles,packages,tabs,activate,color,setColor,assigned,modified,fresh,readAction,read,save,selectPackage,sameBank};

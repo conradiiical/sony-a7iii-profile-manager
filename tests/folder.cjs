@@ -5,6 +5,7 @@ if(!navigator.locks)Object.defineProperty(navigator,'locks',{value:{request:(_,f
 (async()=>{
   const root=await fs.mkdtemp(path.join(os.tmpdir(),'workspace-test-')),filePath=name=>path.join(root,name);
   const w=L.workspace(true);
+  w.catalog={stars:['factory'],recipes:[]};
   let link=null,permission='granted',opens=0,requests=0,mode='',overlap=false;
   const db={read:async key=>key==='folder'?link:w,setFolder:async next=>{link=next}};
   const manager=F.manager(db,'Demo',()=>{},()=>({overlaps:async()=>overlap}));

@@ -230,7 +230,7 @@ function tools({w,session,handoff,esc,btn,dialog,close,time,change,paint,attach,
   }
   async function handle(action,id){
     const c=R.find(w,id);
-    if(action==='manage'){await checkCards();dialog('Advanced card manager',panel());paint(modal);return}
+    if(action==='manage'||action==='localManager'){if(action==='manage')await checkCards();dialog('Advanced card manager',panel());paint(modal);return}
     if(action==='history'){
       dialog('Backups · '+esc(c.name),'<p>Only verified local captures from this card can be restored. Imported history is for reference.</p>'+
         c.history.slice().reverse().map(key=>{

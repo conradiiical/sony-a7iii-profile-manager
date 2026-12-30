@@ -590,3 +590,81 @@ dialog:has(.archiveItem),dialog:has(.archiveConfirm){max-width:min(94vw,500px)}
  .cardActions button{font-size:.77rem;padding-inline:2px}
  .memory .cardActions button:not(.synced) .icon{width:13px;height:13px}
 }
+
+/* Library shares the shell. Only the result list and inspector scroll. */
+.libPage{height:calc(100dvh - 122px);min-height:420px;display:grid;grid-template-columns:minmax(0,1fr);gap:24px}
+.libSplit{grid-template-columns:minmax(0,1fr) clamp(305px,28vw,415px)}
+.libMain{min-height:0;min-width:0;display:flex;flex-direction:column;container-type:inline-size}
+.libTop,.libTools,.libHead,.libFoot,.libFact,.libLine,.libName,.libPane h2{display:flex;align-items:center;gap:10px}
+.libTop h1{margin-right:auto;font-size:1.85rem}
+.libTop input{width:min(49%,390px);min-height:38px}
+.libTop .switch{display:flex;flex:none}
+.libTop .switch button{padding:5px 10px}
+.libTools{gap:3px;margin:12px 0 16px;flex-wrap:wrap;border-bottom:1px solid var(--line)}
+.libTools button,.libTools select{font-size:.87rem;color:#c1c6d0;min-height:33px;padding:5px 8px}
+.libTools button{border:0;border-radius:0;background:none;padding:11px 8px;border-bottom:2px solid transparent}
+.libTools button.on{color:white;border-color:var(--amber)}
+.libTools button:hover{background:#ffffff0a}
+.libTools select{margin-bottom:3px;max-width:168px}
+#libType{margin-left:auto}
+.libScroll,.libPane{overflow:auto;scrollbar-color:#444851 transparent;scrollbar-width:thin;min-height:0}
+.libScroll{flex:1;padding:1px 3px 16px 1px}
+.libGroup{border:1px solid var(--line);border-radius:9px;overflow:hidden;margin-bottom:10px;background:var(--panel)}
+.libPage :is(.libGroupBtn,.libPick,.libTwist,.libStar,.libMini,.libLink){border:none;background:none;color:inherit;text-align:left;padding:8px;min-height:39px;border-radius:0;font-weight:510;justify-content:flex-start}
+.libPage .libGroupBtn{width:100%;padding:11px 13px;background:#262930;font-weight:630;gap:10px}
+.libGroupBtn>span{width:15px;text-align:center}
+.libPage .libGroupBtn small{margin-left:auto;padding-inline:5px}
+.libLine{gap:0;padding:0 9px;border-top:1px solid #32353d}
+.libLine:hover,.libPage :is(.libMini,.libGroupBtn,.libLink,.libStar,.libTwist):hover{background:#30333b}
+.libSelected,.libPage .libSelected.libMini{background:#2e333d;box-shadow:inset 3px 0 var(--amber)}
+.libPage .libTwist{font-size:1.2rem;min-width:24px;justify-content:center}
+.libPage .libPick{flex:1;min-width:0;gap:10px;min-height:47px}
+.libName,.libMini span{min-width:0;flex:1;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.libMeta{font-size:.84rem;font-weight:430;color:#c3c8d0}
+.libChild .libLine{padding-left:53px;padding-right:52px;background:#0002}
+.libChild .libPick{min-height:39px;font-size:.91rem}
+.libDot,.libColors i{display:inline-block;flex:none;width:12px;height:12px;border-radius:50%;background:linear-gradient(125deg,var(--tint,#444851),var(--end,#444851));box-shadow:inset 0 0 0 1px #ffffff29}
+.libColors{display:flex;gap:4px}
+.libColors i{border-radius:3px}
+.libPage .libStar{color:#929bad;min-width:33px;justify-content:center}
+.libPage .starred{color:var(--amber)}
+.libPane{border-left:1px solid var(--line);padding:0 8px 30px 22px}
+.libHead,.libFoot,.libFact{justify-content:space-between}
+.libHead>div{display:flex;align-items:center}
+.libPane h2{font-size:1.45rem;margin:12px 0 4px;letter-spacing:-.02em;outline:none}
+.libPane section{border-block:1px solid var(--line);margin-top:15px;padding-block:6px}
+.libFact{padding:7px 0;font-size:.88rem;color:#b8bfcc}
+.libFact b{font-weight:520;color:var(--white);text-align:right}
+.libPane .libOpen{width:100%;color:#ffb15a;background:#312417;border:1px solid #bc7832;margin:16px 0 8px;min-height:42px}
+.libPane .libOpen:hover{background:#49321d}
+.libPane details{padding:12px 0;margin:8px 0;border-top:1px solid var(--line)}
+.libPane summary{font-weight:560;font-size:.96rem}
+.libPane .libLink{width:100%;gap:10px;border-bottom:1px solid var(--line);font-size:.93rem}
+.libLink span{flex:1;min-width:0}
+.libWelcome{padding:20px;border:1px solid var(--line);background:var(--panel);border-radius:10px;margin-bottom:16px}
+.libWelcome button{margin-right:8px}
+.libGroup:has(.libTiles){border:0;background:none}
+.libGroup:has(.libTiles) .libGroupBtn{background:none;padding-left:1px}
+.libTiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,285px),1fr));gap:14px;padding:2px 2px 8px}
+.libTile{background:#1d2026;border:1px solid #3c4049;border-radius:10px;overflow:hidden;display:flex;flex-direction:column}
+.libTile.libSelected{box-shadow:0 0 0 1px var(--amber);border-color:var(--amber)}
+.libTile .libColors{gap:0}
+.libTile .libColors i{flex:1;height:5px;border-radius:0}
+.libTile .libLine{border:none}
+.libTile .libName{font-size:1.07rem;font-weight:620}
+.libTile .libMini{border-top:1px solid var(--line);padding:8px 16px;font-size:.87rem;gap:10px;color:#aeb6c5}
+.libMini span{color:var(--white);font-size:.93rem}
+.libMini b{font-weight:500}
+.libFoot{border-top:1px solid var(--line);padding:5px 12px 5px 16px;margin-top:auto}
+.libTile p{font-size:.9rem;padding:0 16px 8px}
+.libPage button:focus-visible{outline-offset:-2px}
+@container(max-width:675px){
+ .libTools select{margin-top:5px;max-width:134px}
+ .libTools button{padding:9px 5px}
+ .libMeta,.libPick .libColors{display:none}
+}
+@media(max-width:1080px){
+ .libSplit{grid-template-columns:minmax(0,1fr)}
+ .libPane{position:fixed;right:0;top:66px;bottom:0;width:min(375px,94vw);z-index:5;background:var(--panel);padding:15px;box-shadow:-12px 0 38px #0008}
+ .libTop{flex-wrap:wrap}
+}

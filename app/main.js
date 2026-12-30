@@ -31,7 +31,7 @@ const panel=(title,html)=>`<section class="panel"><h2>${title}</h2>${html}</sect
 const includeBox=(on=true)=>box('includePP',1,'Include PP package and active Picture Profile',on);
 const positionPairs=slots.map(n=>[n,'M'+n]),blankPair=['','Choose…'];
 const nav=extended?{home:['file','Memory Manager'],library:['stack','Shooting Profiles'],sets:['grid','Memory Sets'],packages:['sliders','Picture Profiles'],trials:['compare','Compare Variations'],backups:['disk','Backups'],settings:['gear','Settings'],help:['help','Help']}:
-  {home:['file','Memory Manager'],packages:['sliders','Picture Profiles'],backups:['disk','Backups'],settings:['gear','Settings'],help:['help','Help']};
+  {home:['file','Memory Manager'],packages:['sliders','Picture Profiles'],catalog:['stack','Library'],backups:['disk','Backups'],settings:['gear','Settings'],help:['help','Help']};
 let w,db,demo=false,live=false,page='home',slot=1,bank=1,tab='Shooting',orientation='slot',gridFocus=10;
 let unsaved=false,busy=false,offline=false,accept=null,refresh=null,timer,queue=Promise.resolve(),filter='My profiles',search='';
 let comparing=false,allFields=false,trialID,trialColumn=0;
@@ -371,13 +371,182 @@ async function selectSource(request,/* @native */matched=request?.root?request:n
       '<p>Choose the SD card or a folder along PRIVATE → SONY → SETTING → 7M3N. If Chrome blocks the card itself, open PRIVATE instead. Your previous source is unchanged.</p>');
   }
 }
+const catalog=require('./catalog-ui').create({esc,icon,btn,select,fmt,detail,draw,workspace:()=>w,
+  looks:()=>{ /* @integrated */return require('./local-data').looks;/* @endIntegrated */return []},
+  connected:id=>{ /* @directory */return sessions.get(source)?.reader.cardId===id;/* @endDirectory */return false},
+  action:catalogAction});
+const Recipes=require('./recipes');
+async function catalogAction(cmd,item,recent){
+  const initial=w,version=w.version;
+  function ready(){
+    check(w===initial&&w.version===version&&!unsaved&&!w.cardOperation&&!w.recovery,'Finish recovery or reopen the item before editing.');
+  }
+  const ask=(title,body,ok,go)=>dialog(title,body,ok,()=>{ready();return go()});
+  const named=(title,name,go,extra='')=>{
+    ask(title,label('Name',input('libName',name,'autofocus'))+extra,'Save',()=>{
+      const next=value('libName').trim();
+      check(next&&next.length<=160,'Enter a name up to 160 characters.');
+      return go(next);
+    });
+    $('#libName').select();
+  };
+  const returnTo=(pageName,id)=>{
+    if(id)recent(id);page=pageName;packageOrigin=null;allFields=false;draw();window.scrollTo(0,0);
+  };
+  const chooseSlot=(title,go,extra='',occupied=false)=>{
+    const list=slots.filter(n=>!occupied||w.drafts[n]);
+    check(list.length,'Create a shooting profile in Memory Manager first.');
+    ask(title,label('Destination',select('libTarget',list.map(n=>[n,'M'+n+' · '+describe(w.drafts[n])]),item?.n||slot))+
+      extra,occupied?'Preview changes':'Continue',()=>go(+value('libTarget')));
+  };
+  const fields=(s,keys,before)=>keys.map(k=>'<p>'+esc(C.fields[k].label)+' · '+
+    (before?esc(fmt(k,before[k]))+' → ':'')+esc(fmt(k,s[k]))+(C.fields[k].wb&&!B.eligible(k,s[k])?' · Check on camera':'')+'</p>').join('');
+  if(cmd==='export'||item?.type==='legacy'){
+    const single=cmd==='export';
+    return dialog(single?'Export shooting profile?':'Export workspace?',single?esc(item.name)+' · v'+item.r.number+' includes this saved profile and its settings.':
+      'The file includes your local profiles, drafts, packages and backups.','Export',()=>handleClick(single?'exportOne:'+item.r.id:'export'));
+  }
+  if(cmd==='snapshot'){
+    const snapshot=w.backups.find(b=>b.id===item.snapshot);
+    check(snapshot,'Open Backups to check this snapshot.');
+    await S.verifySnapshot(snapshot);
+    return dialog('Last verified settings','<p>Local backup · '+esc(time(snapshot.date))+' · Current card contents may differ.</p>'+
+      each(snapshot.items,i=>detail('M'+i.slot,fields(C.decoded(M.unpack(i.data),i.slot).s,C.keys.filter(k=>!C.fields[k].bank)))));
+  }
+  if(item?.card){
+    /* @directory */
+    returnTo('backups',item.id);
+    if(cmd==='backups')return cardTools().handle('history',item.card.id);
+    return cardTools().handle('localManager',item.card.id);
+    /* @endDirectory */
+  }
+  ready();
+  if(cmd==='new'||cmd==='open'&&['slot','profile'].includes(item.type)){
+    return chooseSlot(cmd==='new'?'Start a profile':'Assign '+esc(item.name),n=>{
+      const d=cmd==='new'?A.fresh():item.d&&(!item.r||!item.edited||checked('edits').length)?copy(item.d):L.pin(item.r);
+      const errors=C.saveConflicts(effective(w,d));
+      check(!errors.length,errors.join(' · '));
+      return protectDrafts(same(d,w.drafts[n])?[]:[n],'Replace the M'+n+' draft?','Replace draft',async()=>{
+        ready();await change('Assign M'+n,x=>{x.drafts[n]=d});
+        slot=n;returnTo('home',item?.id);
+      });
+    },item?.edited?box('edits',1,'Include this slot’s adjustments',true):'');
+  }
+  const {type,id,name,r,t,p,recipe}=item;
+  if(cmd==='star'){
+    return change(null,x=>{
+      const prefs=r&&type==='profile'?x.prefs:(x.catalog??={stars:[],recipes:[]});
+      const key=type==='profile'?r.profile:item.starKey;
+      prefs.stars=prefs.stars.includes(key)?prefs.stars.filter(v=>v!==key):[...prefs.stars,key];
+    });
+  }
+  if(cmd==='color'){
+    const current=Palette.describe(item.color);
+    const choices=Palette.choices.some(c=>c.id===current.id)?Palette.choices:[...Palette.choices,current];
+    ask('Change color','<fieldset class="saveColors"><legend>'+esc(name)+'</legend><div>'+each(choices,c=>
+      '<input type="radio" name="libTint" data-swatch="'+c.id+'" value="'+c.id+'" aria-label="'+esc(c.name)+'" title="'+esc(c.name)+'" '+(c.id===current.id?'checked':'')+'>')+'</div></fieldset>',
+      'Apply',()=>change(type==='pp'?'Package color':null,x=>{
+        const [color]=checked('libTint');
+        check(Palette.valid(color),'Select a color.');
+        if(type==='pp')A.updateTab(x,p.family,{color});
+        else (x.prefs.colors??={})[r.profile]=color;
+      }));
+    return paintSwatches(modal);
+  }
+  if(cmd==='archive'||cmd==='restore'){
+    const hide=cmd==='archive';
+    if(t)return archiveMemories(t.id,hide);
+    await change(type==='pp'?'Package visibility':null,x=>{
+      if(type==='pp')A.setArchived(x,p.family,hide,true);
+      else if(type==='profile')L.setProfileArchived(x,r.profile,hide);
+      else x.catalog.recipes.find(y=>y.id===recipe.id).archived=hide;
+    });
+    return toast(name+(hide?' archived':' restored'));
+  }
+  if(cmd==='rename')return named('Rename',name,async next=>{
+    await change(t||type==='pp'?'Rename '+name:null,x=>{
+      const unique=(list,test)=>check(!list.some(y=>test(y)&&y.name.trim().toLowerCase()===next.toLowerCase()),'That name is in use.');
+      if(t){
+        unique(x.sets,y=>y.id!==t.id);
+        const i=x.sets.findIndex(y=>y.id===t.id);
+        x.sets[i]={...t,name:next};
+      }else if(type==='pp'){
+        unique([...A.packages(x),...A.tabs(x,true).map(y=>y.p)],y=>y.family!==p.family);
+        A.updateTab(x,p.family,{name:next});
+      }else if(recipe){
+        unique(x.catalog.recipes,y=>y.id!==recipe.id);
+        x.catalog.recipes.find(y=>y.id===recipe.id).name=next;
+      }else L.renameProfile(x,r.profile,next);
+    });
+    toast(type==='pp'?'Renamed draft · Save in Picture Profiles':'Renamed to '+next);
+  });
+  if(t){
+    if(cmd==='open')return chooseMemories(t.id,()=>returnTo('home'));
+    return named('Copy memory package',W.uniqueName(w.sets,name),async next=>{
+      let saved;
+      await change('Copy memory package',x=>{
+        const prior=x.working;
+        for(const n of slots)if(t.drafts[n]&&!t.draft)C.verifySave(effective(x,t.drafts[n]),n);
+        saved=W.saveSet(x,next,t.drafts,null,!!t.draft);x.working=prior;
+      });
+      await verifyStored(saved,'sets');recent('set/'+saved.id);toast(next+' saved');
+    });
+  }
+  if(cmd==='open'&&recipe)return chooseSlot('Apply '+esc(name),n=>{
+    const {before,after,draft,changes}=Recipes.preview(w,w.drafts[n],recipe.settings);
+    if(!changes.length)return dialog('Already matches','M'+n+' already uses these settings.');
+    ask('Apply to M'+n+'?',fields(after,changes,before)+(after.format===1?'<p>RAW stays selected. Choose JPEG to see the rendered look.</p>':'')+
+      '<p>Only the local draft changes. Check camera support in Memory Manager before writing.</p>','Apply to draft',async()=>{
+        await change('Apply '+name,x=>{x.drafts[n]=draft});slot=n;returnTo('home',id);toast('Applied to M'+n);
+      });
+  },'',true);
+  if(cmd==='capture'||recipe){
+    const settings=recipe?.settings||Recipes.capture(item.s);
+    Recipes.validate(settings);
+    return named('Save Creative Style look',W.uniqueName(w.catalog?.recipes||[],name),async next=>{
+      const saved={id:L.id(),name:next,settings:copy(settings),date:L.now(),number:1,archived:false};
+      await change(null,x=>{
+        const list=(x.catalog??={stars:[],recipes:[]}).recipes;
+        check(W.uniqueName(list,next)===next,'That look name is in use.');
+        list.push(saved);
+      });
+      recent('style/'+saved.id);toast(next+' saved');
+    },fields(settings,Object.keys(settings))+'<p>Only the listed settings are included. Custom white balance measurements stay on the camera.</p>');
+  }
+  if(type==='pp'||type==='bank'||id==='factory'){
+    const show=()=>{bank=item.n||1;returnTo('packages',id);$('#ppname'+bank)?.focus()};
+    if(cmd==='open'&&!item.older&&(type==='pp'||item.parent?.startsWith('pp/'))){
+      await change('Open Picture Profiles',x=>A.activate(x,p));return show();
+    }
+    return named('Copy all ten Picture Profiles',A.copyName(w,p),async next=>{
+      let saved;
+      await change('Copy Picture Profiles',x=>{
+        check(!A.packageNames(x).has(next.toLowerCase()),'That name is in use.');
+        saved=P.save(x,{...p,name:next},true);A.activate(x,saved,item.color||undefined);
+      });
+      await verifyStored(saved,'packages');show();recent('pp/'+saved.family);
+    });
+  }
+  const meta=item.index!=null?L.starter(item.index):r;
+  return named('Save shooting profile',W.uniqueName(w.revisions,name),async next=>{
+    let saved;
+    await change(null,x=>{
+      L.checkProfileName(x,next);C.verifySave(item.s);
+      const bundle=item.d?.bundle||r?.bundle;
+      saved=L.save(x,{...meta,name:next,bundle,includePP:bundle?true:meta?.includePP},item.s,null,{preserveInactive:true});
+      if(item.color)(x.prefs.colors??={})[saved.profile]=item.color;
+    });
+    await verifyStored(saved,'revisions');recent('rev/'+saved.id);toast(next+' saved');
+  });
+}
+
 let renderedHeader;
 function draw(focus){
   if(!w)return;
   if(page==='studio'&&!w.studio)page='library';
   const old=document.activeElement,restore=focus||old?.id,oldA=old?.dataset?.a;
   const scroll=$('.matrix,.sheet'),pos=[scroll?.scrollLeft||0,scroll?.scrollTop||0],details=new Set([...app.querySelectorAll('details')].map((d,i)=>d.open?i+'|'+d.firstElementChild.textContent:null));
-  const screens={home,packages,library,sets,grid,trials,backups,settings,help,studio};
+  const screens={catalog:catalog.render,home,packages,library,sets,grid,trials,backups,settings,help,studio};
   let switcher='',interrupted=w.recovery||w.cardOperation?warn('Interrupted operation. Keep your original files and review recovery before proceeding.'):'';
   /* @lab */
   switcher=btn('workspace',demo?'Demo mode':'Local workspace','badge',false,'Switch workspace · '+(demo?'Demo mode':'Local workspace'));
@@ -421,6 +590,7 @@ function draw(focus){
     if(access.textContent!==label)access.textContent=label;
   }
   status();
+  if(page==='catalog')catalog.restore();
   paintSwatches(app);
   const currentTab=$('.packageTabs [aria-selected="true"]');
   if(currentTab)currentTab.parentElement.scrollIntoView({block:'nearest',inline:'nearest'});
@@ -1750,7 +1920,7 @@ function protectDrafts(ns,title,action,go,edited){
   dialog(title,'<p>This will replace unsaved edits in '+lost.map(n=>'M'+n).join(', ')+
     '. Cancel to save them first. Saved profiles and packages stay in your library.</p>',action,go);
 }
-function chooseMemories(id){
+function chooseMemories(id,onOpen){
   draw(); // Keep the active selection if the user cancels.
   if(id==='new')return saveMemories('new');
   const next=w.sets.find(t=>t.id===id);
@@ -1761,6 +1931,7 @@ function chooseMemories(id){
       Object.assign(x.drafts,copy(next.drafts));
       W.track(x,next);
     });
+    if(!extended)catalog.remember('set/'+id);onOpen?.();
     const skipped=slots.filter(n=>!next.drafts[n]);
     toast('Loaded '+next.name+(skipped.length?' · Kept '+skipped.map(n=>'M'+n).join(', '):''));
   });
@@ -2188,7 +2359,7 @@ async function previewImport(bundle){
         each(slots,n=>'<p>M'+n+' · '+esc(out.drafts[n]?L.baseRevision(out,out.drafts[n]).name:'Unassigned')+'</p>'),
         replace?'Back up and replace':'Merge locally',async()=>{
           if(replace)out.safety.push(await S.safeguard(db,w));
-          /* @directory */check(!w.cardOperation,'Resolve the interrupted operation before importing.');source=null;require('./card-ui').clear();/* @endDirectory */await db.commit(out);w=out;ppClip=null;live=false;page='home';close();replay=false;offer='';await remember({welcome:'started'});draw();toast('Local import complete');
+          /* @directory */check(!w.cardOperation,'Resolve the interrupted operation before importing.');source=null;require('./card-ui').clear();/* @endDirectory */await db.commit(out);w=out;if(replace)catalog.clear();ppClip=null;live=false;page='home';close();replay=false;offer='';await remember({welcome:'started'});draw();toast('Local import complete');
         });
     });
 }
@@ -2293,6 +2464,7 @@ function replaceColumn(n,title,getDraft){
 async function verifyStored(record,collection){
   const stored=(await db.read())[collection].find(item=>item.id===record.id);
   check(stored&&await M.digest(stored)===await M.digest(record),'Local checksum failed. Reopen the workspace and verify this save.');
+  if(!extended)catalog.remember(collection==='sets'?'set/'+record.id:collection==='packages'?'pp/'+record.family:'rev/'+record.id);
 }
 function profileFields(n,placeholder,compact=false){
   const current=Palette.describe(A.color(w,w.drafts[n],n)),used=usedColors(n);
@@ -2572,7 +2744,8 @@ async function handleClick(action){
     case 'cardBackup':return cardTask();
     case 'cardRestore':return chooseReview(null,arg);
     case 'openPackages':packageOrigin=null;page='packages';window.scrollTo(0,0);break;
-    case 'page':packageOrigin=null;page=arg;allFields=false;window.scrollTo(0,0);break;
+    case 'cat':return catalog.handle(arg,more);
+    case 'page':if(page==='catalog')catalog.preserve();packageOrigin=null;page=arg;allFields=false;window.scrollTo(0,0);break;
     case 'slot':slot=n;comparing=false;tab='Shooting';break;
     case 'compare':comparing=slot!==n||!comparing;slot=n;allFields=false;break;
     case 'collapse':return change(null,x=>x.prefs.collapsed=!x.prefs.collapsed);
@@ -2739,6 +2912,7 @@ modal.addEventListener('cancel',e=>{if(busy)e.preventDefault();else close()});
 /* @endShared */modal.addEventListener('input',()=>{if(!busy&&$('#error'))$('#error').textContent=''});
 modal.addEventListener('change',e=>{if(refresh)enqueue(()=>refresh(e.target))});
 app.addEventListener('input',e=>{
+  if(e.target.id==='libQuery')return catalog.filter('libQuery',e.target.value);
   if(editingName()){
     // A name is committed on blur. Compare the current text without moving focus.
     const draft=copy(bench());
@@ -2758,6 +2932,7 @@ app.addEventListener('input',e=>{
 app.addEventListener('change',e=>{
   const {id,value:v,dataset:data,name,checked:on}=e.target;
   enqueue(()=>{
+    if(id==='libType'||id==='libSort')return catalog.filter(id,v);
     if(name==='inactive'){
       if(on)editInactive.add(+v);else editInactive.delete(+v);
       draw();return;
@@ -2826,6 +3001,7 @@ app.addEventListener('toggle',e=>{
   e.target.querySelector('button:enabled')?.focus({preventScroll:true});
 },true);
 document.addEventListener('keydown',e=>{
+  if(page==='catalog'&&e.key==='Escape'&&!modal.open&&!$('.profileActions:popover-open')&&$('.libPane'))return catalog.handle('close');
   const actions=e.target.closest('.profileActions');
   if(actions&&['ArrowDown','ArrowUp','Home','End'].includes(e.key)){
     e.preventDefault();

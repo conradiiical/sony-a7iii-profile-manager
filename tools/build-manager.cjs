@@ -34,7 +34,7 @@ if(typeof round!=='boolean'||(round&&(lab||trial)))throw Error('Invalid qualific
 if(typeof trial!=='boolean'||(trial&&lab))throw Error('Invalid trial build');
 if(typeof lab!=='boolean'||typeof extended!=='boolean'||(extended&&!lab))throw Error('Invalid build');
 
-const files=['guidance','palette','columns','media','source','folder','settings','packages','workflow','compiler','library','storage','card',...(lab?['transaction']:[]),'art','main'];
+const files=['recipes','catalog','catalog-ui','guidance','palette','columns','media','source','folder','settings','packages','workflow','compiler','library','storage','card',...(lab?['transaction']:[]),'art','main'];
 const sources={'../editor/web/a7iii/campro':read('editor/web/a7iii/campro.js'),'../docs/factory.json':'module.exports='+read('docs/factory.json')};
 for(const f of files)sources['./'+f]=read('app/'+f+'.js');
 // Only a scoped native build binds native file pickers. No runtime switch.

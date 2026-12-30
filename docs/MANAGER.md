@@ -2,6 +2,36 @@
 
 Run `node tools/build-manager.cjs` and `node tools/preview.cjs` from the repository root with Node 22 or later. Open http://127.0.0.1:47831/ in desktop Chrome. The manager opens the personal library with no selected card. SD card writes and direct camera control are disabled.
 
+## Unified Library
+
+Choose **Library** in the sidebar. Memory Manager remains the starting screen. List opens with memory packages expanded as a group. Use the arrow on a package to see M1–M4, or select a row to inspect it on the right. Grid shows the same collection with four position summaries on each memory package. Switch views without closing the selection. Use **Back** inside the pane to retrace a link, or Escape to close the pane.
+
+### Find a saved setup
+
+1. Search for a package, profile, look, slot or bank. The type filter can narrow a search to **Individual looks** or **Slots**. A search for PP1 excludes PP10. Use **Include archived** to search hidden items too.
+2. Select the right parent. Two packages can each have a PP2 called Vintage Warm. **Used in** follows stored references. **Same settings** is a value comparison. It cannot establish where a look came from.
+3. Check the saved version. If a slot uses v3 and v5 is available, opening the slot keeps v3. Inspect slot changes and earlier saves before deciding what to reuse. The application retains one previous memory package save when available.
+4. Choose **Open in Memory Manager** to load a package. Empty positions keep the current columns. For an individual profile, choose **Assign to a slot**, review its destination and decide whether to include any slot edits. Cancel a replacement to keep unsaved work. Undo reverses a completed load.
+5. Open a current PP bank in **Picture Profiles**. A historical or embedded bank can be copied as a new ten-bank package. Renaming a PP package edits its tab draft. Save it in Picture Profiles to make a new version.
+
+Use the item menu for the actions that apply to that selection. Archive hides a saved item. **Archived** lets you restore it without loading it. A star adds a favorite. **Recent** holds up to 30 explicit openings and saves in this browser. Clear recent removes those shortcuts. **Drafts** includes working assignments and parked edits. Older comparison and studio records can be inspected and included in a workspace export.
+
+### Keep a Creative Style look
+
+Select a shooting profile or a populated slot with Picture Profile and Picture Effect off. Choose **Save as Creative Style look** from its menu, check the listed fields and give it a name. A look stores the selected named style or box and its base, applicable adjustments, current white balance preset and shifts, temperature when applicable and the selected dynamic range settings. Custom white balance measurements remain in the camera.
+
+Choose **Apply to a slot** on a look, select a populated column and review the differences. Turning off a PP or effect appears in the preview. Only the listed values change in the local draft. RAW stays RAW. If a setting requires a manual check, use the regular transfer review before relying on it. Use Undo to reverse the application. Supplied recipes appear only when available. User copies retain their own settings.
+
+### Card evidence and backups
+
+A card entry shows local assignments, including offline edits. An available last verified view uses a linked local backup whose four hashes match the recorded card hashes. It describes a past capture. Read the card in Memory Manager to see what is there now. **Manage cards** and **View backups** lead to the existing tools. No Library action writes camera files. Physical changes still go through the personal writer.
+
+### Library backups
+
+Full workspace exports and linked computer-folder backups can include favorites and custom looks. Exports with Library additions use version 10, or 11 with a card directory. Older apps cannot open these versions. Use the current personal build for a card-bearing archive. When Library additions are empty, the existing compatible archive format is retained. View preferences, recent activity, folder permissions and search text stay out of exports.
+
+Export the full workspace to move a collection between computers. Merge keeps local assignments by default. Replacement requires confirmation and creates a safety copy. Individual shooting profile exports cover one revision. They do not carry an entire package or its history.
+
 ## First visit and recovery
 
 You can edit without a card. **New profile** opens the first available column. **Read from card** lets you choose a slot. **Restore a backup** brings in work from another browser. Canceling setup leaves your drafts alone. **Help → Show setup tips again** brings back the shortcuts.

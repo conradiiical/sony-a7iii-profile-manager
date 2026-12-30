@@ -1,0 +1,66 @@
+'use strict';
+const assert=require('node:assert/strict'),K=require('../app/catalog'),fixture=require('./catalog-fixture.cjs');
+(async()=>{
+  const {w,cards}=await fixture();w.cards=cards;
+  const before=structuredClone(w),index=K.build(w),{nodes,links}=index;
+  assert.deepEqual(w,before);
+  const first=nodes.get('set/'+w.sets[0].id+'/m1');
+  assert.equal(first.r.number,3);assert.equal(first.latest,5);
+  assert.equal(first.s.iso,0);
+  assert.equal(nodes.get('card/'+cards.active+'/m1').s.iso,17);
+  assert.equal(nodes.get('card/'+cards.active).snapshot,w.backups[0].id);
+  assert.equal(nodes.get('card/'+cards.items[1].id).snapshot,undefined);
+  assert.equal(index.roots.filter(x=>x.type==='profile').length,5);
+  assert.equal(K.query(index,{type:'set'}).length,2);
+  assert.equal(K.query(index,{type:'bank',q:'PP1'}).every(x=>x.n===1),true);
+  const banks=K.query(index,{type:'bank',q:'vintage warm'});
+  assert.equal(banks.length,3);
+  assert.ok(links.get(first.ppRef+'/pp2').some(a=>a.from===first.id&&a.reason==='Used in'));
+  assert.ok(!links.get('pp/'+w.packages[0].family+'/pp2')?.some(a=>a.from===first.id&&a.reason==='Used in'));
+  const S=require('../app/storage'),L=require('../app/library'),R=require('../app/recipes'),C=require('../app/settings'),M=require('../app/media');
+  const {w:local,cards:localCards}=await fixture();
+  const old=await S.archive(local);
+  assert.ok(old.payload.version<=8);
+  const named=R.capture({...C.defaults,pp:0,effect:0,box:255,style:1,dr:0,ab1:0.5,gm1:-0.25});
+  const boxed=R.capture({...C.defaults,pp:0,effect:0,box:1,base1:6,style:6,wb:14,kelvin:44,ab14:1.5,gm14:0.75});
+  assert.equal(boxed.base1,6);assert.equal(boxed.box1_1,undefined);
+  assert.throws(()=>R.validate({...boxed,iso:0}));
+  assert.throws(()=>R.capture({...named,pp:2}));assert.throws(()=>R.capture({...named,style1_0:null}));
+  assert.throws(()=>R.capture({...named,ab1:0.25}));
+  const d=local.drafts[1];L.edit(local,d,{format:1});
+  for(const recipe of [boxed,named]){
+    const {before,after}=R.preview(local,d,recipe);
+    assert.deepEqual(after,{...before,...recipe});assert.equal(after.format,1);
+    C.verifySave(after);
+  }
+  const look={id:L.id(),name:'Sample',settings:boxed,date:L.now(),number:1,archived:false};
+  const pid=local.revisions[0].profile;
+  local.prefs.stars=[pid];local.prefs.favorites[pid]=[1,10];
+  local.catalog={stars:['style/'+look.id,'set/'+local.sets[0].id+'/m1'],recipes:[look]};
+  const bundle=await S.archive(local);
+  assert.equal(bundle.payload.version,10);
+  assert.deepEqual((await S.openArchive(bundle)).catalog,local.catalog);
+  const other=structuredClone(local);other.catalog.recipes[0].name='Another';other.catalog.stars=[];other.sets[0].name='Another';
+  const {out}=await S.merged(other,bundle);
+  assert.equal(out.catalog.recipes.length,2);
+  assert.deepEqual(out.catalog.stars,['style/'+out.catalog.recipes[1].id,'set/'+out.sets.at(-1).id+'/m1']);
+  const twice=(await S.merged(out,bundle)).out;
+  assert.deepEqual(twice.catalog,out.catalog);assert.equal(twice.sets.length,out.sets.length);
+  assert.deepEqual((await S.merged(out,old,{replace:true})).out.catalog,undefined);
+  const replaced=(await S.merged(L.workspace(),bundle,{replace:true})).out;
+  assert.deepEqual(replaced.prefs,local.prefs);assert.deepEqual(replaced.catalog,local.catalog);
+  for(const mutate of [p=>p.version=99,p=>p.data.catalog.recipes[0].settings.iso=0,p=>p.data.catalog.extra=true,p=>p.data.catalog.stars=['bad']]){
+    const payload=structuredClone(bundle.payload);mutate(payload);
+    await assert.rejects(S.openArchive({payload,sha256:await M.digest(payload)}));
+  }
+  local.cards=localCards;
+  const full=await S.archive(local);assert.equal(full.payload.version,11);
+  assert.deepEqual((await S.openArchive(full)).catalog,local.catalog);
+  assert.equal((await S.archive(local,'profile',local.revisions[0].id)).payload.data.catalog,undefined);
+  console.log('Catalog archive v10/v11, merge twice, collisions, replacement, invalid input, fractional shifts, box and RAW passed.');
+  const big=await fixture(true);
+  const start=performance.now(),all=K.build({...big.w,cards:big.cards}),built=performance.now();
+  assert.equal(K.query(all,{q:'portrait',type:'profile'}).length,496);
+  const times=Array.from({length:30},(_,i)=>{const t=performance.now();K.query(all,{q:i%2?'portrait':'PP2'});return performance.now()-t});
+  console.log('Relationships and versions passed.',all.nodes.size,'records. Build',Math.round(built-start),'ms. Median search',times.sort((a,b)=>a-b)[15].toFixed(2),'ms.');
+})();

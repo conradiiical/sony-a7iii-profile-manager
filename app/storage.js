@@ -44,7 +44,21 @@ function validatePackage(p){
   for(const k of P.bankKeys)check(valid(k,p.values[k])||p.values[k]===null,'Invalid PP parameter');
 }
 const {valid:validColor,isGradient}=require('./palette');
+function validateCatalog(c){
+  shape(c,['stars','recipes']);
+  list(c.stars,key=>string(key)&&/^(?:(?:set|card|pp|style|trial|rev)\/[a-f0-9-]+(?:\/(?:previous|[a-f0-9-]+))?|factory|work\/current|studio|(?:builtin|starter|flash)\/\d+)(?:\/m[1-4])?(?:\/pp(?:[1-9]|10))?$/.test(key),'Library favorite');
+  unique(c.stars);
+  list(c.recipes,record,'Creative Style looks');
+  unique(c.recipes.map(x=>x.id));
+  for(const x of c.recipes){
+    shape(x,['id','name','date','number','archived','settings']);
+    check(identity(x.id)&&string(x.name)&&x.name.trim()&&x.name.length<=160&&string(x.date)&&Number.isFinite(Date.parse(x.date))&&
+      x.number===1&&typeof x.archived==='boolean','Invalid Creative Style look');
+    settings(x.settings,true);require('./recipes').validate(x.settings);
+  }
+}
 function validateRecords(w){
+  if('catalog' in w)validateCatalog(w.catalog);
   for(const p of w.packages){validatePackage(p);P.valid(p)}
   unique(w.packages.map(p=>p.id));
   if(w.workbench)validatePackage(w.workbench);
@@ -153,7 +167,8 @@ function upgradeMetering(w){
   return w;
 }
 const portable=['working','packages','workbench','packageTabs','revisions','sets','trials','studio','drafts','prefs','backups','history'];
-function colorVersion(data){/* @directory */if(data.cards)return 9;/* @endDirectory */
+function colorVersion(data){if(data.catalog)return data.cards?11:10;
+  /* @directory */if(data.cards)return 9;/* @endDirectory */
   const hasBlend=ds=>Object.values(ds||{}).some(d=>isGradient(d.color));
   if(Object.values(data.prefs.colors||{}).some(isGradient)||data.packageTabs.some(t=>isGradient(t.color))||
     hasBlend(data.drafts)||hasBlend(data.working?.outside)||
@@ -163,6 +178,10 @@ function colorVersion(data){/* @directory */if(data.cards)return 9;/* @endDirect
 async function archive(w,kind='workspace',rid){
   const data=Object.fromEntries(portable.map(k=>[k,copy(w[k])]));
   data.packageTabs??=[];
+  if(kind==='workspace'&&w.catalog){
+    validateCatalog(w.catalog);
+    if(w.catalog.recipes.length||w.catalog.stars.length)data.catalog=copy(w.catalog);
+  }
   if(kind!=='workspace'){
     const empty=workspace();
     for(const k of portable)data[k]=empty[k];
@@ -184,14 +203,19 @@ async function openArchive(bundle){
   shape(bundle,['payload','sha256']);
   const p=bundle.payload;
   shape(p,['version','kind','model','data']);
-  check([1,2,3,4,5,6,7,8/* @directory */,9/* @endDirectory */].includes(p.version)&&p.model==='ILCE-7M3'&&['workspace','profile','backups'].includes(p.kind),'Unsupported archive');
+  check([1,2,3,4,5,6,7,8,10/* @directory */,9,11/* @endDirectory */].includes(p.version)&&p.model==='ILCE-7M3'&&['workspace','profile','backups'].includes(p.kind),'Unsupported archive');
   check(await digest(p)===bundle.sha256,'Archive integrity mismatch');
   const data=copy(p.data);
   if(p.version<3)data.working=null;
   if(p.version===1){data.packages=[];data.workbench=null}
   if(p.version<5)data.packageTabs=[];
   check(Array.isArray(data.packageTabs),'Invalid package tabs');
-  shape(data,/* @directory */p.version===9&&p.kind==='workspace'?[...portable,'cards']:/* @endDirectory */portable);check(portable.every(k=>Object.hasOwn(data,k)));
+  const fields=[...portable];
+  if(p.kind==='workspace'){
+    if(p.version>=10)fields.push('catalog');
+    /* @directory */if([9,11].includes(p.version))fields.push('cards');/* @endDirectory */
+  }
+  shape(data,fields);check(portable.every(k=>Object.hasOwn(data,k)));
   if(p.version<6)upgradeMetering(data);
   validateRecords(data);
   check(Math.max(6,p.version)===colorVersion(data),'Archive version does not match package visibility or colors');
@@ -206,6 +230,7 @@ async function merged(w,bundle,{replace=false,positions=[],preferences=false}={}
   check(!replace||bundle.payload.kind==='workspace'&&!w.recovery&&!w.cardOperation,'Replacement blocked during recovery');
   if(replace){
     /* @directory */if(incoming.cards)out.cards=incoming.cards;else delete out.cards;/* @endDirectory */for(const k of portable)if(k!=='backups')out[k]=incoming[k];
+    if(incoming.catalog)out.catalog=incoming.catalog;else delete out.catalog;
     out.undo=[];out.redo=[];
   }
   async function add(a,x){
@@ -226,7 +251,7 @@ async function merged(w,bundle,{replace=false,positions=[],preferences=false}={}
   if(replace&&out.cards)for(const c of out.cards.items)c.history=c.history.map(id=>backupIDs.get(id));/* @endDirectory */
   if(!replace){
     const localFamilies=new Set([...out.packages.map(p=>p.family),out.workbench?.family]);
-    const packageIDs=new Map();
+    const packageIDs=new Map(),references=new Map();
     for(const p of incoming.packages)packageIDs.set(p.id,await add(out.packages,p));
     const remapPackage=p=>{if(p&&packageIDs.has(p.id))p.id=packageIDs.get(p.id)};
     remapPackage(incoming.workbench);
@@ -259,13 +284,26 @@ async function merged(w,bundle,{replace=false,positions=[],preferences=false}={}
     for(const set of incoming.sets){
       const active=set.id===incoming.working?.id;
       fix(set.drafts);if(set.previous)fix(set.previous.drafts);
-      const id=await add(out.sets,set);
+      const original=set.id,id=await add(out.sets,set);
+      references.set('set/'+original,'set/'+id);
       if(active&&positions.length===4){
         fix(incoming.working.outside);
         out.working={...incoming.working,id};
       }
     }
-    for(const t of incoming.trials){t.rid=map.get(t.rid);await add(out.trials,t)}
+    for(const t of incoming.trials){t.rid=map.get(t.rid);references.set('trial/'+t.id,'trial/'+await add(out.trials,t))}
+    if(incoming.catalog){
+      const c=out.catalog??={recipes:[],stars:[]};
+      for(const recipe of incoming.catalog.recipes)references.set('style/'+recipe.id,'style/'+await add(c.recipes,recipe));
+      for(const key of incoming.catalog.stars){
+        let [kind,parent,...path]=key.split('/');
+        if(kind==='rev')parent=map.get(parent)||parent;
+        if(kind==='pp'&&path.length)path[0]=packageIDs.get(path[0])||path[0];
+        const root=parent?kind+'/'+parent:kind;
+        const next=[references.get(root)||root,...path].join('/');
+        if(!c.stars.includes(next))c.stars.push(next);
+      }
+    }
     for(const h of incoming.history)await add(out.history,h);
     if(!out.studio)out.studio=incoming.studio;
     for(const r of incoming.revisions)if(!oldProfiles.has(r.profile)||preferences){

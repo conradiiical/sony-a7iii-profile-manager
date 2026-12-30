@@ -459,3 +459,11 @@ The desktop test also caught missing SD card arrows at a window width of 1,100 p
 ## 30 December 2026 · Checking the four-slot controls on a card
 
 We rotated four ISO values so a slot mix-up would be easy to spot. Before clicking Write all we calculated the expected files independently. Every byte matched on the card, both after the temporary write and after restoring the originals. The [trial notes](docs/WRITE-TESTS.md#memory-package-trial) explain the four extra files macOS left behind.
+
+## 30 December 2026 · Finding the right Vintage Warm
+
+Two PP2 banks can have the same name and different settings. A saved weekend package can also point to an earlier version of a profile that has changed several times since. Those were the first two cases we used to design the [Library](docs/MANAGER.md#unified-library).
+
+The details pane follows saved references and shows value matches separately. To test copying, we opened a package with an unsaved edit, then copied a different package with two empty slots. The copy kept the two gaps and the first edit survived. A separate test captured fractional white balance shifts, applied them to a draft and reversed the change.
+
+We ran these checks offline in isolated Chrome workspaces with generated data. They test how the software handles saved settings. Camera recall and the appearance of a JPEG still need their own evidence.

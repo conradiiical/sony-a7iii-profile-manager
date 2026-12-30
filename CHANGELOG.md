@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Browse saved memory packages, shooting profiles, card records, PP banks, Creative Style looks, starters and retained work in one Library. List and Grid share search, filters and a details pane.
+- Inspect saved revisions and local changes before opening an editor. Copy the selected snapshot, assign a profile to one slot or load a partial package while preserving other positions.
+- Save reusable Creative Style looks, preview changes and undo local applications. Full backups include custom looks and new favorites when used. See [archive compatibility](docs/MANAGER.md#library-backups).
+
 - Keep the SD card arrows visible in narrow memory columns. Closing a color picker now uses a DOM-specific operation so the standalone file safety check can scan the entire bundle without an exception.
 
 - Rename, copy, archive and restore memory packages from the Memory Manager menu. Archiving keeps current edits on screen.
