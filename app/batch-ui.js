@@ -2,7 +2,7 @@
 // Only compiled for isolated qualification. Use the manager's actual review and backup store.
 const M=require('./media'),C=require('./settings');
 const {check,slots}=M;
-function workflow(session,w,db,folder,{step,dialog,report,box,checked,detail,esc,warn,table,row,disconnect}){
+function workflow(session,w,db,folder,{step,dialog,report,box,checked,detail,esc,warn,table,row,disconnect,reconnect}){
   const reader=session.requiresReader?box('reader',1,'I’m using the same '+(session.personal?'':'disposable ')+'SD card in my Mac’s card reader.'):'';
   const names=ns=>ns.map(n=>'M'+n).join(', ');
   const selected=name=>checked(name).map(Number);
@@ -26,14 +26,20 @@ function workflow(session,w,db,folder,{step,dialog,report,box,checked,detail,esc
     const confirm=()=>step(plan.kind+' · '+files,
       warn('Close other memory editors. Concurrent saves can overwrite changes. Earlier files can stay changed if a later write fails.')+
       '<p>Files · '+plan.changed.map(M.filename).join(', ')+'</p>'+
-      box('approved',1,'I checked the destination, separate backup, changes and manual steps.')+
+      (session.onePicker?'':box('approved',1,'I checked the destination, separate backup, changes and manual steps.'))+
       summary,(plan.kind==='Restore'?'Restore ':'Write ')+files,async()=>{
-        const status=await test.commit(checked('approved').length===1);
+        const status=await test.commit(session.onePicker||checked('approved').length===1);
+        let refreshed=false;
         disconnect();
+        if(session.onePicker)try{
+          const fresh=await session.refresh();
+          check(!Object.keys(fresh.reader.errors).length);
+          reconnect(fresh);refreshed=true;
+        }catch{ /* A verified write remains successful even if the card was removed afterward. */ }
         dialog('Readback verified',note(plan.backup)+
-          '<p>All four files were checked. Reconnect for another operation. Verify recall in the camera separately.</p>'+
+          '<p>All four files were checked. '+(refreshed?'Card connected.':'Reconnect for another operation.')+' Verify recall in the camera separately.</p>'+
           report(plan,status));
-      },'approved');
+      },session.onePicker?null:'approved');
     function choose(i){
       if(i===plan.changed.length)return confirm();
       const n=plan.changed[i],file=M.filename(n);
@@ -47,6 +53,13 @@ function workflow(session,w,db,folder,{step,dialog,report,box,checked,detail,esc
             ' You can cancel before the final confirmation.</p>',
             (retained?'Use M':'Allow M')+n+' only',async()=>{await test.grant(n,retained);choose(i+1)});
         });
+    }
+    if(session.onePicker){
+      for(const n of plan.changed){
+        check(await test.pick(n)==='granted','Reconnect and allow editing the selected folder.');
+        await test.grant(n,true);
+      }
+      return confirm();
     }
     choose(0);
   }

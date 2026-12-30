@@ -120,7 +120,7 @@ function sourceBar(){
   const path=esc(source?.location),count=source?4-Object.keys(source.errors).length:0;
   let empty='No card selected',disconnect='Disconnect folder';
   /* @lab */ empty='Simulated SD card';disconnect='Disconnect folder and return to simulation'; /* @end */
-  return '<div class="sourceBar">'+btn('pickSource',icon('sd')+'Select card','pickSource',!!w.recovery,'Select card or memory folder · Choose PRIVATE for narrower read access')+
+  return '<div class="sourceBar">'+btn('pickSource',icon('sd')+/* @native */(destination.onePicker?'Connect SD card':'Select card')/* @elseNative */'Select card'/* @endNative */,'pickSource',!!w.recovery,/* @native */destination.onePicker?'Allow Chrome to edit the selected card or memory folder':/* @endNative */'Select card or memory folder · Choose PRIVATE for narrower read access')+
     (source?'<span class="location" title="'+path+'">'+path+'</span><span class="readOnly">/* @native */'+(sessions.get(source)?.paired?'Review required':'Read only')+'/* @elseNative */Read only/* @endNative */'+(count<4?' · '+count+'/4':'')+'</span>'+
       btn('dropSource','×','quiet',false,disconnect):'<span class="simStatus">'+empty+'</span>')+'</div>';
 }
@@ -146,11 +146,19 @@ async function pickSource(/* @native */matched/* @endNative */){
   try{
     /* @normal */const dir=await window.showDirectoryPicker({mode:'read',id:'sony-private'});/* @defaultEnd */
     /* @round *//* @native */
-    const dir=matched?.root||await window.showDirectoryPicker({mode:'read',id:'sony-private'});
-    const session=['PRIVATE','private'].includes(dir.name)?
+    const dir=matched?.root||await window.showDirectoryPicker(destination.onePicker?
+      {mode:'readwrite',id:'a7iii-card'}:{mode:'read',id:'sony-private'});
+    const session=destination.onePicker||['PRIVATE','private'].includes(dir.name)?
       await destination.open(dir,db,()=>offline&&!updateReady,buildID,matched):null;
     const selected=session?session.reader:await Source.connect(dir);
     if(session)sessions.set(selected,session);
+    if(destination.onePicker&&matched?.remembered){
+      if(w.cardOperation||Object.keys(selected.errors).length)return;
+      const files=await Card.inspect(selected);
+      const snapshot=w.backups.slice().reverse().find(b=>session.owns(w,b.id)&&b.items.every(i=>files[i.slot]===i.data));
+      if(!snapshot)return;
+      await Card.originalBackup(w,snapshot.id,files);
+    }
     /* @elseNative */const session=await Batch.connect(destination),selected=session.reader;
     sessions.set(selected,session);/* @endNative *//* @endRound *//* @trial */const selected=await Pilot.select();/* @done *//* @normal */const selected=await Source.connect(dir);/* @defaultEnd */
     if(folder?.state.link)check(!await selected.overlaps(folder.state.link.dir),'Disconnect the overlapping backup folder before selecting this source.');
@@ -160,12 +168,17 @@ async function pickSource(/* @native */matched/* @endNative */){
       each(failed,([n,error])=>warn('M'+n+' · '+error))+
       (failed.some(([,error])=>error==='Missing file')?'<p>Register missing slots using Camera Settings 1 → Memory on the camera.</p>':'')+
       '<p>Reconnect the card after correcting the files. Other valid slots can still be read.</p>');
-    /* @native */if(session?.paired)return toast('Four memories verified · Review required before writing.');
+    /* @native */if(session?.onePicker){
+      toast(session.paired?'M1–M4 connected · Write opens a review.':'M1–M4 connected · Open Backups to verify a Mac folder.');
+      return;
+    }
+    if(session?.paired)return toast('Four memories verified · Review required before writing.');
     if(session)return toast('Four memories verified · Open Backups to verify a Mac folder.');
     /* @endNative */toast('Four memories verified · Read only');
   }catch(e){
     if(e.name==='AbortError')return;
-    /* @native */if(e instanceof destination.PathMismatch)return matchFolder(e);/* @endNative */
+    /* @native */if(matched?.remembered)return;
+    if(e instanceof destination.PathMismatch)return matchFolder(e);/* @endNative */
     dialog('Could not open folder',warn(e.name==='NotFoundError'?'Could not find the Sony memory folder.':e.message)+
       '<p>Choose the SD card or a folder along PRIVATE → SONY → SETTING → 7M3N. If Chrome blocks the card itself, open PRIVATE instead. Your previous source is unchanged.</p>');
   }
@@ -186,8 +199,8 @@ function draw(focus){
   if(w.cardOperation)interrupted='<div class="alert">M4 needs verification. Reconnect the same source. '+btn('verifyM4','Review recovery','',!source)+'</div>';
   /* @done *//* @round */
   switcher='<strong>'+esc(destination.label)+'</strong>';
-  /* @native */if(destination.personal&&page==='home'&&!sessions.get(source)?.paired)
-    interrupted='<div class="alert">To write verified settings, select PRIVATE on your α7 III card in the Mac reader. For first use, open Backups → Verify Mac folder. Keep the card inserted until safely ejected.</div>';/* @endNative */
+  /* @native */if(destination.onePicker&&page==='home'&&!sessions.get(source)?.paired)
+    interrupted='<div class="alert">'+(source?'Open Backups → Verify Mac folder once before writing.':'Connect SD card and choose the card or 7M3N. Chrome can edit everything in the selected folder. The app writes only existing Sony memories.')+'</div>';/* @endNative */
   if(w.cardOperation)interrupted='<div class="alert">Reconnect the same source to check progress. '+btn('batchRecovery','Review recovery','',!source)+'</div>';
   /* @endRound */app.innerHTML=`<header><div class="brand">${btn('collapse',icon('menu'),'quiet',false,'Toggle navigation')}<strong>α7 <b>III</b></strong><span>Profile Manager</span></div>${extended?'':sourceBar()}
    <div class="tools"><span id="status"></span>${switcher}${/* @lab */extended?btn('connect',icon('camera')+(live?'Simulated card':'Connect demo'),'primary'):/* @end */''}</div></header>
@@ -1122,8 +1135,8 @@ function folderPanel(){
     (link?'<div class="folderFile">'+icon('file')+'<div><strong>'+esc(link.dir.name)+'</strong> / '+esc(link.name)+
       '<small>Last verified '+esc(time(link.date))+' · '+space+' workspace</small></div></div>':
       '<p>Save a copy of your '+space+' workspace outside the browser. Choose a dedicated folder on your computer, away from SD cards.</p>')+
-    /* @native */(link?.binding?'<p>Mac folder checked with the card removed. Select PRIVATE again before each new write.</p>':
-      '<p>Use '+(destination.personal?'your α7 III':'a disposable')+' card in the Mac reader. Select PRIVATE and verify all four files. Choose Verify Mac folder, then follow the ejection instructions once.</p>')+
+    /* @native */(link?.binding?'<p>Mac folder checked with the card removed. '+(destination.onePicker?'Connect the same card to review changes.':'Select PRIVATE again before each new write.')+'</p>':
+      '<p>Use '+(destination.personal?'your α7 III':'a disposable')+' card in the Mac reader. Connect the card and verify all four files. Choose Verify Mac folder, then follow the ejection instructions once.</p>')+
     /* @endNative */(error?warn('Backup paused · '+error+' Your edits are still saved in this browser.'):
       !supported?warn('Use desktop Chrome for automatic backups. Export workspace is still available.'):'')+
     '<p>One unencrypted JSON file updates after changes to profiles, looks, drafts, preferences and memory snapshots. Use Export workspace for a dated copy.</p>'+
@@ -1132,6 +1145,10 @@ function folderPanel(){
 /* @native */
 async function setupCardBackup(){
   const session=sessions.get(source);
+  if(destination.onePicker){
+    if(!session||!canReview())return dialog('Connect SD card first','<p>Choose the card or Sony memory folder and check M1–M4.</p>');
+    return snapshotBeforeRemoval(session);
+  }
   if(!session||!canReview())return dialog('Select PRIVATE first',
     '<p>Insert '+(destination.personal?'your α7 III':'the disposable')+' card in the Mac reader. Select PRIVATE with view access only. Check all four slots, then return to Backups.</p>');
   batchStep('Check folder spelling',
@@ -1168,7 +1185,7 @@ async function snapshotBeforeRemoval(session){
       busy=true;status();
       try{/* @native */await enrollment.unavailable();/* @endNative */await folder.enable(dir,w/* @native */,enrollment.unavailable/* @endNative */);/* @native */
         try{await enrollment.complete(folder)}catch(e){await folder.disconnect();throw e}
-        return dialog('Backup verified','<p>All four originals matched in the Mac folder while the card was out. Reinsert the same card, choose Select card and open PRIVATE again.</p>');
+        return dialog('Backup verified','<p>All four originals matched in the Mac folder while the card was out. Reinsert the same card and '+(destination.onePicker?'choose Connect SD card.':'select PRIVATE again.')+'</p>');
         /* @endNative */close();toast('Folder backup verified')}
       catch(e){throw Error(Folder.message(e))}
       finally{busy=false;draw()}
@@ -1189,7 +1206,7 @@ function help(){
       '<p>Basic shows only settings you can change in each memory. Blank cells keep the columns aligned. Choose Advanced in a section to see stored values. A blue + marks a setting that only appears in Advanced. A + in one memory applies to that column. Choose Edit inactive settings to adjust stored alternatives. All basic and All advanced switch all sections together.</p>'+
       '<p>The app keeps your working changes locally as you edit. Save updates the local library. Rename changes the name across all versions and slots without saving edits. Create a copy saves a named profile and its current edits under a new name in the same column. Archive hides a saved shooting profile from new assignments. Existing columns keep their settings. Choose Archived in Memory Manager to restore it. Saving checks the Sony file structure in memory and verifies the saved record against local storage. The final slot is checked again at write time. These checks do not test camera recall. Other columns keep their own settings until you select the saved profile again. Undo can recover a replaced draft.</p>')+
     panel('Choose a look','<p>Each Picture Profiles tab has its own color and ten looks. Use + for factory values or Create a copy for an independent tab. Copy parameters under a PP, then paste into one or more columns on any tab. A check mark confirms each paste. Copy another look at any time or choose Clear copy. Archive hides a tab from the editor and new assignments. Open Archived to restore it, including draft edits. Drafts stay with each tab. Choose Save, then pick it in Memory Manager and choose an active look, or Off. Package changes preserve the active number, exposure and white balance. Existing profiles keep their saved looks until you select a package again.</p>')+
-    panel('Select a source','<p>Choose Select card. Open PRIVATE for narrower access, or select the card itself, SONY, SETTING or 7M3N. Chrome can read the whole folder you select. The manager follows only the remaining memory path and opens CAMPRO01–04.DAT. It never searches photo folders. Use Read in a column to load it into this local workspace. The folder stays connected across pages until you disconnect or reload. Review compares a draft with its original and lists manual steps. Backups can capture all four originals without editing the card. /* @native */For writing, select PRIVATE, then choose Verify Mac folder under Backups. Reconnect PRIVATE and use Write to review changes. Only select the named files when asked. Check the results in camera after safe ejection./* @elseNative */Physical writes are disabled./* @endNative */</p>')+
+    panel('Select a source','<p>Choose Select card. Open PRIVATE for narrower access, or select the card itself, SONY, SETTING or 7M3N. Chrome can read the whole folder you select. The manager follows only the remaining memory path and opens CAMPRO01–04.DAT. It never searches photo folders. Use Read in a column to load it into this local workspace. The folder stays connected across pages until you disconnect or reload. Review compares a draft with its original and lists manual steps. Backups can capture all four originals without editing the card. /* @native */'+(destination.onePicker?'Connect SD card grants Chrome edit access to the whole selection. Choose 7M3N to limit access. Verify Mac folder once under Backups. Use Write to review changes.':'For writing, select PRIVATE, then choose Verify Mac folder under Backups. Reconnect PRIVATE and select the named files when asked.')+' Check the results in camera after safe ejection./* @elseNative */Physical writes are disabled./* @endNative */</p>')+
 /* @lab */
     panel('Rehearse with a simulated card','<p>Read loads one simulated memory. A single exact match across all modeled settings restores a saved name. Otherwise, save the loaded settings under a new name. Missing values are left alone.</p>'+
       '<p>Loaded means the column was read from that simulated memory. Current means every modeled setting matches. Review lists differences after a partial write. Editing a setting brings the actions back.</p><p>Write reviews one column against the simulation. Only verified changes are included. Check manual steps and the active bank before confirming. Backups retains the four original simulated files. No physical card, camera or photo is accessed.</p>')+
@@ -1620,7 +1637,7 @@ function batchStep(title,body,action,fn,required){
 }
 function batchUI(){
   check(sessions.has(source),'Reconnect the destination.');
-  return BatchUI.workflow(sessions.get(source),w,db,folder,{step:batchStep,dialog,report,box,checked,detail,esc,warn,table,row,disconnect:()=>{source=null}});
+  return BatchUI.workflow(sessions.get(source),w,db,folder,{step:batchStep,dialog,report,box,checked,detail,esc,warn,table,row,disconnect:()=>{source=null},reconnect:fresh=>{source=fresh.reader;sessions.set(source,fresh)}});
 }
 /* @endRound */function chooseReview(n,restore){
   check(canReview(),'Reconnect the card with all four memories.');
@@ -2267,7 +2284,19 @@ window.addEventListener('beforeunload',e=>{if(unsaved||busy||folder?.state.savin
   try{
     let examples=false;
     /* @lab */ examples=localStorage.getItem('workspace')!=='personal'; /* @end */
-    await start(examples);
+    await start(examples);/* @native */
+    if(destination.onePicker)window.addEventListener('focus',()=>enqueue(async()=>{
+      const session=sessions.get(source);
+      if(!session?.onePicker||busy||modal.open||!canReview())return;
+      try{await Card.inspect(source)}catch{
+        source=null;draw();toast('SD card removed or changed. Your drafts are safe. Connect again.');
+      }
+    }));
+    if(destination.onePicker&&!w.cardOperation&&folder?.state.link?.binding?.memory){
+      const root=folder.state.link.binding.root;
+      if(await root.queryPermission({mode:'readwrite'}).catch(()=>'denied')==='granted')
+        await enqueue(()=>pickSource({root,remembered:true}));
+    }/* @endNative */
     /* @offline */if('serviceWorker' in navigator){
       await navigator.serviceWorker.register('./sw.js');
       const registration=await navigator.serviceWorker.ready;

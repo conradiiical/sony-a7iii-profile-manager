@@ -15,6 +15,10 @@ This address has a separate workspace. Export the workspace under Backups on por
 
 The browser cannot exclude a last-instant external edit, power failure or identical-path media swap. Multi-slot writes can stop partway. See [test limits](WRITE-TESTS.md#round-f). To rehearse with generated files, stop the launcher and run `npm run test:personal` with Playwright and the qualified Chrome installed. The test uses a fresh browser context.
 
+## Single selection experiment
+
+The [directory trial](WRITE-TESTS.md#directory-trial) changes the first selection to **Connect SD card**. Choosing the entire card grants the site edit access throughout that selection, including photos. Selecting 7M3N limits that exposure. The application checks fixed memory names and existing files. Keep the one-time Mac backup check. Prepare one review for the selected slots and confirm once. Reconnect after a changed file, lost permission or uncertain removal. Disconnecting in the app does not revoke permission in Chrome.
+
 ## Read a memory folder
 
 1. Choose **Select card**. Select **PRIVATE** on your SD card for narrower access. Chrome can read the entire folder you choose. You can also select the card (for example, Untitled) or any folder along `PRIVATE/SONY/SETTING/7M3N`. If Chrome blocks selection of the whole volume, open PRIVATE instead. Allow viewing only. Chrome may show `PRIVATE` as `private`. When starting from the card, the reader tries the lowercase spelling only if Chrome reports the uppercase entry missing. The Sony folders and filenames below it must match exactly. The bar shows the path from your selection and **Read only**. With a subfolder, the browser cannot verify the names above it. Check the volume yourself. A copied tree can also match.

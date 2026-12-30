@@ -1,5 +1,7 @@
 # A7 III CAMPRO field notes
 
+The [directory trial](WRITE-TESTS.md#directory-trial) changes file selection only. No additional camera fields or filenames are eligible.
+
 [Round F](WRITE-TESTS.md#round-f) repeated the focus-mode change and restore across M1–M4. Personal mode uses the same verified field list. No inferred values gained write access.
 
 [Round E](WRITE-TESTS.md#round-e) repeated the focus-only test and confirmed the restored memories survived camera recall. The alternate folder paths affect file selection only. All field mappings and confidence grades are unchanged.

@@ -2,6 +2,12 @@
 
 **Status on 29 December 2026** · The personal loopback build supports guarded writes and restores. Standard builds keep both disabled. A second local program can update a file after the last comparison and lose its changes when Chrome commits. This happened in two tests. An exact match after saving cannot rule out that conflict.
 
+## Directory trial
+
+A separate build on loopback port 47833 uses a single directory grant. The generated Chrome test uses browser-private storage and replaces pickers. It covers refusal while the card is present, a verified separate backup, cancellation, an interrupted M2 close, remaining M3 and M4, exact restoration without reselecting files, unchanged photo and fifth-file decoys and offline reconnection. Node exercises the card root and all four folder levels, two spellings, decoys, duplicate paths and denied permissions.
+
+Before promotion, check native Chrome grants on disposable media, cancel after review, verify the inventory, perform a supervised write and restore and verify camera recall. The broader grant puts responsibility for photo protection in the app. No automatic card identifier is created. Paths and identical memories cannot establish physical identity.
+
 ## Round F
 
 The supervised, time-limited candidate passed cancellation, four focus changes and exact restoration on a disposable ExFAT card. An uncertain early removal prompted a filesystem check before continuing. All final selections opened directly with uppercase PRIVATE. Four camera checks passed after restoration. Two return scans matched the original four files and all four Mac snapshots verified. A spelling change during a physical commit remains untested.

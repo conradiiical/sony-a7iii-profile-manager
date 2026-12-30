@@ -349,3 +349,9 @@ The correction was to remember both verified directories during a connection. Ea
 After four successful camera checks we compared the restored memories again. All four matched their originals. The reader had returned the same uppercase folder throughout this trial, so the alternate spelling still has less evidence.
 
 We gave the personal writer its own localhost address. That keeps its file permissions and backups separate from the everyday preview. It also means an existing library needs a deliberate export and import. In the new build we interrupted a generated four-slot save at M2, reopened the workspace, finished the remaining slots and restored the originals. That rehearsal leaves the physical card untouched.
+
+## 29 December 2026 · The same folder twice
+
+A second picker expected the card root. Selecting private again caused a confusing error. Our new rehearsal starts from a single directory and follows the Sony path. This simplifies selection at a cost. Chrome can edit every file within the selected directory, so the app must enforce the four-file boundary.
+
+After restoring all four generated memories, reconnection failed. The latest backup contained the state just before restoration. Comparing the current files to paired, verified snapshots fixed the restart. It also highlighted why a saved profile and a physical card need separate identities.

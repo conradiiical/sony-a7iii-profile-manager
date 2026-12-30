@@ -6,6 +6,8 @@ Inspect and compare the four M1–M4 shooting memories saved by a Sony α7 III (
 
 **Personal SD writer** · Run `npm run personal` on the tested Mac configuration and follow the [pairing and recovery guide](docs/MANAGER.md#personal-sd-writer). This opt-in loopback build can overwrite existing camera memories. The viewer and standard manager remain read-only for cards.
 
+**Directory trial** · Run `npm run test:directory` to rehearse a single folder selection in isolated Chrome storage. [Scope and hardware gates](docs/WRITE-TESTS.md#directory-trial). The personal launcher still uses file-by-file permission.
+
 ## Open your own memories
 
 1. Use a card reader to **copy** the files from `PRIVATE/SONY/SETTING/7M3N/` to your computer. Keep the originals intact.

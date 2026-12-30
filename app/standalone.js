@@ -8,7 +8,8 @@ const {scopedPicker}=require('./qualified-picker');
 const {PathMismatch,repair,checkSample}=require('./private-path');
 const config=require('./qualification');
 const personal=config.personal===true;
-const label=personal?'Personal · SD writer':'Disposable card trial';
+const onePicker=personal&&config.onePicker===true;
+const label=onePicker?'SD card trial':personal?'Personal · SD writer':'Disposable card trial';
 const blocked=personal?'Writing disabled. Use a Chrome '+config.chrome+' tab on macOS '+config.os+' at '+config.origin+'.':'Writing disabled. Use the approved local Chrome session on your Mac.';
 const guidance='Open Backups to verify a separate Mac folder. Reconnect PRIVATE on the same card afterward.';
 const permission='Remove this site’s folder edit access in Chrome. Reconnect PRIVATE with view access only.';
@@ -21,7 +22,7 @@ async function environment(){
   const ua=await navigator.userAgentData.getHighEntropyValues(['platformVersion','fullVersionList']);
   check(!ua.mobile&&ua.platform==='macOS'&&ua.platformVersion===config.os&&
     ua.fullVersionList?.some(item=>item.brand==='Google Chrome'&&item.version===config.chrome),blocked);
-  if(personal)check(config.origin==='http://127.0.0.1:47832'&&config.mode==='browser',blocked);
+  if(personal)check(config.origin===(onePicker?'http://127.0.0.1:47833':'http://127.0.0.1:47832')&&config.mode==='browser',blocked);
   else check(Date.now()>=config.start&&Date.now()<config.end,'This qualification session expired. Keep your backups.');
 }
 async function missing(root){
@@ -32,10 +33,10 @@ async function missing(root){
   catch(e){if(e.name==='NotFoundError')return;throw e}
   throw Error('The selected card is still accessible. Eject it safely in Finder and repeat the check.');
 }
-async function enrollment(root,reader,w,store){
+async function enrollment(root,reader,w,store,scope){
   await environment();
   check(!w.cardOperation&&!w.recovery&&!await store.read('folder'),'Disconnect the previous backup folder first.');
-  await resolveFour(root);
+  if(scope)await scope.files();else await resolveFour(root);
   const files=await Card.inspect(reader);
   const backup=await Card.backUp(w,store,reader);
   await Card.originalBackup(w,backup,files);
@@ -44,7 +45,7 @@ async function enrollment(root,reader,w,store){
     await environment();
     check(w.version===version,'Workspace changed. Reconnect the card and start again.');
     await verifiedState(w,store);
-    await missing(root);
+    if(scope)await scope.missing();else await missing(root);
     await Card.originalBackup(await store.read(),backup,files);
   }
   return {backup,unavailable,async complete(folder){
@@ -60,9 +61,9 @@ async function enrollment(root,reader,w,store){
     const archive=await S.openArchive(JSON.parse(text));
     await S.verifySnapshot(archive.backups.find(b=>b.id===backup),files);
     await unavailable();
-    // The read-only folder reference is for isSameEntry only. Disconnecting
+    // Remember the directory for revalidation. Disconnecting
     // the backup forgets it. Never persist any picked memory file handle.
-    const binding={root,id:L.id(),backup,name:link.name,date:L.now()};
+    const binding={root,...(scope?{memory:scope.memory}:{}),id:L.id(),backup,name:link.name,date:L.now()};
     await navigator.locks.request('a7iii-folder-Local',async()=>{
       const current=await store.read('folder');
       check(current?.name===link.name&&current.hash===link.hash&&await current.file.isSameEntry(file),guidance);
@@ -88,11 +89,13 @@ async function verifyShell(ready,build){
   check(ok&&worker===navigator.serviceWorker.controller&&ready(),message);
 }
 async function open(root,store,ready,build,match){
-  const picker=scopedPicker((kind,options)=>kind==='directory'?root:window.showOpenFilePicker(options),match);
+  const scope=onePicker?await require('./card-directory').directory(root):null;
+  const picker=scope?{select:()=>root,pick:async n=>(await scope.files())[n-1]}:scopedPicker((kind,options)=>kind==='directory'?root:window.showOpenFilePicker(options),match);
   const initial=(await store.read('folder'))?.binding;
   const id=initial?.id||L.id();
   const owns=(w,backup)=>!!initial&&(initial.backup===backup||w.cardPairs?.[backup]===id);
   async function verifyRoot(){
+    if(scope)return scope.paired(initial);
     if(match)return match.verify(initial?.root);
     if(!initial||await root.isSameEntry(initial.root))return;
     if(initial.root.name!==root.name&&['PRIVATE','private'].includes(initial.root.name))
@@ -102,7 +105,7 @@ async function open(root,store,ready,build,match){
   const available=async()=>{
     await environment();
     check(ready(),'Wait for Offline ready. Close other Manager windows and finish any pending update first.');
-    check(await root.queryPermission({mode:'readwrite'})==='prompt'&&
+    if(!scope)check(await root.queryPermission({mode:'readwrite'})==='prompt'&&
       await root.queryPermission(readOnly)==='granted',permission);
     const link=await store.read('folder'),pair=link?.binding;
     check(initial&&pair?.id===id&&link.name===pair.name&&pair.backup===initial.backup&&
@@ -113,7 +116,7 @@ async function open(root,store,ready,build,match){
   };
   let approved=false,fingerprint;
   const session=await Batch.connect({
-    select:picker.select,
+    scope,select:picker.select,
     alternateReference:match?.reference,
     async identity(selected){
       check(root===selected,blocked);
@@ -121,7 +124,7 @@ async function open(root,store,ready,build,match){
       return id;
     },
     async preflight(readerConfirmed,w,restore){
-      check(readerConfirmed,'Confirm the card is in the Mac reader before continuing.');
+      check(scope||readerConfirmed,'Confirm the card is in the Mac reader before continuing.');
       await available();
       check(!restore||owns(w,restore),'Only originals from this paired card session can be restored.');
       await verifyShell(ready,build);
@@ -171,12 +174,14 @@ async function open(root,store,ready,build,match){
   session.enroll=async(w,db)=>{
     await environment();
     await verifyShell(ready,build);
-    return enrollment(root,session.reader,w,db);
+    return enrollment(root,session.reader,w,db,scope);
   };
   session.owns=owns;
   if(initial)session.reader.pairId=id;
   session.personal=personal;
+  session.onePicker=onePicker;
+  if(scope)session.refresh=()=>open(root,store,ready,build);
   session.paired=!!initial;
   return session;
 }
-module.exports={personal,label,open,environment,PathMismatch,repair};
+module.exports={personal,onePicker,label,open,environment,PathMismatch,repair};

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Rehearse a single directory connection for reading, writing and restoring four memories. Keep the wider browser grant isolated from the personal launcher until hardware qualification.
+
 - Add an opt-in personal SD writer on a separate loopback origin and a generated-file Chrome rehearsal. Preserve standard build isolation, per-file approval, independent backup verification and recovery. Record Round F camera results.
 
 - Keep both verified PRIVATE spellings for the current trial connection. Recheck file identity throughout review and commit. Record Round E restoration and native read-only picker results.

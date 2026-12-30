@@ -5,6 +5,7 @@
   "scripts": {
     "build": "node tools/build-manager.cjs",
     "personal": "node tools/personal.cjs",
+    "test:directory": "node tests/card-directory.cjs && node tests/standalone-ui.cjs --directory",
     "test:personal": "node tests/standalone-ui.cjs --personal",
     "start": "node tools/preview.cjs",
     "test": "node tests/decoder.cjs && node tests/boundary.cjs && node tests/batch.cjs && node tests/standalone.cjs && node tests/private-path.cjs && node tests/card-disk.cjs && node tests/settings.cjs && node tests/library.cjs && node tests/packages.cjs && node tests/transaction.cjs && node tests/workflow.cjs && node tests/columns.cjs && node tests/source.cjs && node tests/folder.cjs && node tests/white-balance.cjs",

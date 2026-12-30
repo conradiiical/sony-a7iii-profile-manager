@@ -9,14 +9,14 @@ async function readOnly(dir){
   check(dir.kind==='directory'&&['prompt','denied'].includes(await dir.queryPermission({mode:'readwrite'})),
     'Choose a folder without existing write access. Check site permissions in Chrome.');
 }
-async function connect(root){
+async function connect(root/* @native */,scope/* @endNative */){
   check(root?.kind==='directory'&&typeof root.name==='string'&&root.name.trim()&&
     !media.test(root.name.trim())&&!/[\/\x00-\x1f]/.test(root.name)&&!['.','..'].includes(root.name),
     'Choose the card or a folder on the PRIVATE memory path.');
   const start=path.findIndex(k=>root.name===k||root.name===k.toLowerCase());
-  const location=start<0?[root.name,...path].join('/') : path.slice(start).join('/');
+  const location=/* @native */scope?scope.location:/* @endNative */start<0?[root.name,...path].join('/') : path.slice(start).join('/');
   const remaining=path.slice(start+1);
-  async function descend(){
+  async function descend(){/* @native */if(scope)return scope.descend();/* @endNative */
     let dir=root;
     await readOnly(dir);
     for(const name of remaining){

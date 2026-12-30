@@ -11,7 +11,49 @@ const before=M.slots.map(n=>{
 const expected=before.map(a=>{const b=new Uint8Array(a);b[439]=2;return [...M.seal(b)]});
 // Replace the picker boundary in the automation context only. Real OPFS handles
 // exercise isSameEntry, resolve, structured clone, exclusive streams and readback.
-function fixtures({names,path,before}){
+function fixtures({names,path,before,personal}){
+  if(personal){
+    window.showOpenFilePicker=()=>{throw Error('Unexpected file picker')};
+    window.showDirectoryPicker=async o=>{
+      const fs=await navigator.storage.getDirectory();
+      if(o.id==='a7iii-backups')return fs.getDirectoryHandle('Vault',{create:true});
+      if(o.id!=='a7iii-card'||o.mode!=='readwrite')throw Error('Unexpected directory picker');
+      const root=await fs.getDirectoryHandle('Untitled',{create:true});
+      if(!localStorage.seeded){
+        let dir=root;
+        for(const name of ['private',...path.slice(1)])dir=await dir.getDirectoryHandle(name,{create:true});
+        const seed=async(d,name,data)=>{
+          const stream=await (await d.getFileHandle(name,{create:true})).createWritable();
+          await stream.write(data);await stream.close();
+        };
+        for(const [i,name] of names.entries())await seed(dir,name,Uint8Array.from(before[i]));
+        await seed(dir,'CAMPRO05.DAT','decoy');
+        await seed(await root.getDirectoryHandle('DCIM',{create:true}),'photo.JPG','untouched');
+        localStorage.seeded='1';
+      }
+      sessionStorage.picks=String(Number(sessionStorage.picks||0)+1);
+      return root;
+    };
+    if(!window.FileSystemDirectoryHandle)return;
+    const proto=FileSystemDirectoryHandle.prototype,lookup=proto.getDirectoryHandle;
+    proto.getDirectoryHandle=async function(k,opt){
+      if(this.name==='Untitled'&&window.unmounted)throw new DOMException('Gone','NotFoundError');
+      return lookup.call(this,k,opt);
+    };
+    const fp=FileSystemFileHandle.prototype,open=fp.createWritable;
+    fp.createWritable=async function(opts){
+      if(localStorage.seeded&&names.includes(this.name)){
+        if(opts?.mode!=='exclusive'||!opts.keepExistingData)throw Error('Wrong stream');
+        const stream=await open.call(this,opts),n=names.indexOf(this.name)+1;
+        return {write:b=>stream.write(b),abort:()=>stream.abort(),async close(){
+          await stream.close();sessionStorage.trace=(sessionStorage.trace||'')+'close'+n+' ';
+          if(sessionStorage.fault==='halt'+n)await new Promise(()=>{});
+        }};
+      }
+      return open.call(this,opts);
+    };
+    return;
+  }
   const trace=t=>sessionStorage.trace=(sessionStorage.trace||'')+t+' ';
   const fault=()=>sessionStorage.fault;
   const guard=x=>{if(!x)throw Error('Unexpected capability')};
@@ -102,9 +144,9 @@ function fixtures({names,path,before}){
   };
 }
 (async()=>{
-  const personal=process.argv.includes('--personal');
-  const assets={},server=await preview(personal?47832:0,[],new Set(),assets),port=server.address().port;
-  Object.assign(assets,(personal?build.personal():build.qualification({port})).assets);
+  const directory=process.argv.includes('--directory'),personal=process.argv.includes('--personal');
+  const assets={},server=await preview(directory?47833:personal?47832:0,[],new Set(),assets),port=server.address().port;
+  Object.assign(assets,(directory?build.directoryTrial():personal?build.personal():build.qualification({port})).assets);
   const url='http://127.0.0.1:'+port+'/';
   const browser=await chromium.launch({channel:'chrome'}),errors=[];
   const config=JSON.parse(assets['app.js'].match(/module.exports=(\{"origin":[^\n]+\})/)[1]);
@@ -114,7 +156,7 @@ function fixtures({names,path,before}){
     p.setDefaultTimeout(6500);
     p.on('pageerror',e=>errors.push(e.message));
   });
-  await ctx.addInitScript(fixtures,{names,path:M.path,before});
+  await ctx.addInitScript(fixtures,{names,path:M.path,before,personal:directory});
   let p=await ctx.newPage();
   // Other Chrome versions can still exercise the isolated fixture. Never
   // change the candidate or expose native pickers when modeling the platform.
@@ -122,10 +164,10 @@ function fixtures({names,path,before}){
   const host=await p.evaluate(()=>navigator.userAgentData.getHighEntropyValues(['platformVersion','fullVersionList']));
   const actual=host.platform==='macOS'&&host.platformVersion===config.os&&
     host.fullVersionList.some(v=>v.brand==='Google Chrome'&&v.version===config.chrome);
-  if(personal){
+  if(directory||personal){
     assert.equal(config.personal,true);
     assert.equal(actual,true,'Personal test requires the qualified Mac and Chrome versions');
-    await p.getByText('Personal · SD writer',{exact:true}).waitFor();
+    await p.getByText(directory?'SD card trial':'Personal · SD writer',{exact:true}).waitFor();
   }
   if(!actual)await ctx.addInitScript(({os,chrome})=>{
     navigator.userAgentData.getHighEntropyValues=async()=>({platform:'macOS',platformVersion:os,
@@ -147,7 +189,7 @@ function fixtures({names,path,before}){
     let d=await navigator.storage.getDirectory();
     for(const k of path)d=await d.getDirectoryHandle(k);
     return Promise.all(names.map(async f=>[...new Uint8Array(await (await (await d.getFileHandle(f)).getFile()).arrayBuffer())]));
-  },{names,path:M.path});
+  },{names,path:directory?['Untitled','private',...M.path.slice(1)]:M.path});
   const disabled=async()=>assert.ok(await p.locator('dialog [data-a="confirm"]').isDisabled());
   const review=async()=>{
     await act('cardReview:1');
@@ -167,6 +209,44 @@ function fixtures({names,path,before}){
   try{
     await ready();await ctx.setOffline(true);
     await p.reload();await ready();
+    if(directory){
+      const all=async()=>{
+        await act('cardReview:1');
+        for(const n of [2,3,4])await check('destinations',n);
+        await step('Prepare review');await expect('Write M1, M2, M3, M4');
+      };
+      await connect();await act('page:backups');await act('folderPick');await expect('Eject the card');
+      await check('removed');await step('Check separation');await expect('still accessible');await act('close');
+      await connect();await act('folderPick');await expect('Eject the card');
+      await p.evaluate(()=>window.unmounted=true);await check('removed');await step('Check separation');
+      await step('Choose Mac folder');await step('Enable backup');await expect('Backup verified');await act('close');
+      await p.evaluate(()=>window.unmounted=false);await act('page:home');await connect();
+      for(const n of M.slots){await act('readColumn:'+n);await p.selectOption('#cell'+n+'-gm1','2')}
+      await all();await act('close');assert.deepEqual(await files(),before);
+      await fault('halt2');await all();await step('Write M1, M2, M3, M4');
+      await p.waitForFunction(()=>sessionStorage.trace?.includes('close2'));
+      assert.deepEqual(await files(),expected.slice(0,2).concat(before.slice(2)));
+      await p.close();p=await ctx.newPage();await p.goto(url);await ready();await connect();
+      await act('batchRecovery');await check('resolution','remaining');await step('Continue');
+      await step('Write M3, M4');await expect('Readback verified');assert.deepEqual(await files(),expected);
+      await act('close');await act('page:backups');
+      await p.locator('[data-a^="cardRestore:"]').last().click();
+      for(const n of M.slots)await check('destinations',n);
+      await step('Prepare review');await step('Restore M1, M2, M3, M4');await expect('Readback verified');
+      assert.deepEqual(await files(),before);
+      assert.deepEqual(await p.evaluate(async()=>{
+        const root=await (await navigator.storage.getDirectory()).getDirectoryHandle('Untitled');
+        let d=root;
+        for(const k of ['private','SONY','SETTING','7M3N'])d=await d.getDirectoryHandle(k);
+        const read=async(dir,name)=>(await (await dir.getFileHandle(name)).getFile()).text();
+        return [sessionStorage.picks,await read(d,'CAMPRO05.DAT'),await read(await root.getDirectoryHandle('DCIM'),'photo.JPG')];
+      }),['1','decoy','untouched']);
+      assert.deepEqual(errors,[]);
+      await p.reload();await ready();await p.locator('.location').waitFor();
+      assert.equal(await p.evaluate(()=>sessionStorage.picks),'1');
+      console.log('Personal directory rehearsal passed. One connection through recovery and restore. Decoys unchanged.');
+      return;
+    }
     await act('page:backups');
     await act('folderPick');await expect('Select PRIVATE first');await act('close');
     await fault('seedLower');await connect();

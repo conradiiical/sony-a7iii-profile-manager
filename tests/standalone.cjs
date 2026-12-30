@@ -2,7 +2,7 @@
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
 const build=require('../tools/build-manager.cjs'),compile=build.qualification;
 const port=51150,start=Date.now()-5000,end=start+3600000;
-for(const bad of [{port:0},{port:47831},{port:47832},{port:65536},{port:'5000'},{mode:'other'},
+for(const bad of [{port:0},{port:47831},{port:47832},{port:47833},{port:65536},{port:'5000'},{mode:'other'},
   {start:Date.now()+60000},{end:start},{end:start+8*3600000+1},{end:NaN}]){
   assert.throws(()=>compile({port,start,end,...bad}),/Invalid qualification/);
 }
@@ -20,7 +20,11 @@ assert.equal(code.split('.createWritable(').length,3);
 const config=JSON.parse(code.match(/module.exports=(\{"origin":[^\n]+\})/)[1]);
 const local=require('node:module').createRequire(require.resolve('../app/standalone'));
 const adapter=fs.readFileSync('app/standalone.js','utf8');
+const candidateDir=build.directoryTrial();
+assert.equal(candidateDir.version,build.directoryTrial().version);
+assert.match(candidateDir.assets['app.js'],/a7iii-card/);
 const personal=build.personal();
+assert.doesNotMatch(personal.assets['app.js'],/async function directory\(root\)/);
 assert.deepEqual(personal,build.personal());
 assert.notEqual(personal.version,candidate.version);
 const fixed=JSON.parse(personal.assets['app.js'].match(/module.exports=(\{"origin":[^\n]+\})/)[1]);

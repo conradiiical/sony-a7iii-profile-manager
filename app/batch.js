@@ -51,7 +51,10 @@ async function pending(w,store){
   return {op,files};
 }
 async function connect(destination){
-  const root=await destination.select(),reader=await Source.connect(root);
+  const root=await destination.select(),scope=destination.scope;
+  const readSource=()=>Source.connect(root,scope);
+  const resolve=()=>scope?scope.files():resolveFour(root);
+  const reader=await readSource();
   const identity=await destination.identity(root);
   check(typeof identity==='string'&&identity.trim(),'Destination identity unavailable.');
   const identify=async()=>check(identity===await destination.identity(root),'Destination changed. Reconnect.');
@@ -96,7 +99,7 @@ async function connect(destination){
     check(!previous||view,'Review the interrupted operation first.');
     check(!w.recovery,'Resolve the pending operation.');
     await identify();
-    const handles=await resolveFour(root);
+    const handles=await resolve();
     let plan;
     if(view){
       const fresh=await recheck(w,store,view);
@@ -131,7 +134,7 @@ async function connect(destination){
         'Backup changed. Review again.');
       check(await destination.checkpoint(step,n,copy(expected),evidence,copy(plan))===true,
         'Independent checks failed. Stop and compare.');
-      const resolved=await resolveFour(root);
+      const resolved=await resolve();
       for(const i of slots){
         if(!await handles[i-1].isSameEntry(resolved[i-1]))throw new M.MemoryConflict(i);
         const pick=picked.get(i);
@@ -151,7 +154,7 @@ async function connect(destination){
         }
         if(after&&i!==n)await baseline.read(i);
       }
-      if(after)baseline=await Source.connect(root);
+      if(after)baseline=await readSource();
       await Card.current(w,store,baseline,expected);
       await identify();
       if(n&&picked.has(n)){
@@ -235,7 +238,7 @@ async function connect(destination){
     }
     return {plan:display,pick,grant,commit};
   }
-  return {reader,prepare,inspect,keep,requiresReader:!!destination.preflight};
+  return {reader,prepare,inspect,keep,requiresReader:!!destination.preflight&&!scope};
 }
 function originalData(w,id,n){
   return w.backups.find(b=>b.id===id).items.find(i=>i.slot===n).data;
