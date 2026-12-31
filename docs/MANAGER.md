@@ -53,7 +53,7 @@ A card entry shows local assignments, including offline edits. An available last
 
 ### Library backups
 
-Full workspace exports and linked computer-folder backups can include favorites and custom looks. Exports with Library additions use version 10, or 11 with a card directory. Older apps cannot open these versions. Use the current personal build for a card-bearing archive. When Library additions are empty, the existing compatible archive format is retained. View preferences, recent activity, folder permissions and search text stay out of exports.
+Full workspace exports and linked computer-folder backups can include favorites and custom looks. A workspace with a remembered pre-import setup uses version 12, or 13 with a card directory. Without that hint, Library additions use version 10 or 11. Simpler workspaces keep their earlier format. Older apps cannot open newer formats. Use the current personal build for a card-bearing archive. View preferences, recent activity, folder permissions and search text stay out of exports.
 
 Export the full workspace to move a collection between computers. Merge keeps local assignments by default. Replacement requires confirmation and creates a safety copy. Individual shooting setup exports cover one revision. They do not carry an entire set or its history.
 
@@ -149,7 +149,7 @@ Each column is one memory, M1 through M4. The header keeps **Save**, **Read** an
 4. Under **Picture Profile**, choose a set and an active look, or Off. Selecting a different set keeps the same active number, exposure and white balance. Look parameters are edited separately.
 5. Click **Save** below the setup name. For a new setup, enter a name and choose a color or gradient. The current color starts selected. Cancel leaves the draft and its color unchanged. After saving, the green **Saved** button stays disabled until you edit settings. Undoing the change returns it to **Saved**. This indicator refers to the library. Writing to a card is a separate action. For a named setup this updates the saved settings. A second column using the previous save keeps its own settings until you choose the updated setup there. If you save an older copy, the app asks before replacing newer work.
 
-**Saved in browser** includes the current drafts. **Edited** means the column differs from the library. Use **Save** to make the changes available in the other dropdowns. Undo and Redo cover draft edits and replacements. They never replay a simulated installation. Profile saves retain previous revisions internally.
+**Saved in browser** includes the current drafts. **Edited** means the column differs from the library. Use **Save** to make the changes available in the other dropdowns. Undo and Redo cover draft edits and replacements. They never replay a simulated installation. Open **Version history** in the setup menu to review and restore saved versions.
 
 Each header keeps the assigned color or gradient as you move between columns. Only the control in focus gets a keyboard outline. **Edited** marks a changed setup, and a reset arrow beside a setting restores the saved value.
 
@@ -172,6 +172,25 @@ The controls under **Memory Manager** apply across M1–M4. The four colors foll
 - **Write all** in the personal writer requires four valid assignments and a paired card. The app verifies the backup, names the destination and lists the slots that will change. Confirm once, even if you normally skip individual write prompts. The app skips matching files and verifies the result. Keep the card inserted until verification finishes. If interrupted, earlier slots may have changed. Follow the recovery instructions before trying again.
 
 Green **Saved** tracks the local set. **Loaded** and **Written** reflect all four columns together. Manual camera adjustments still appear in the notification and beside the settings. Chrome passed a [four-slot write and restore](WRITE-TESTS.md#memory-package-trial) on a disposable SD card.
+
+### Update a shooting setup
+
+Suppose you usually keep **Family Portrait** in M1 and you saved your adjustments to M3 in the camera.
+
+1. Choose **Read** in M3. A unique exact match can load a saved setup. A changed memory with no unique match opens as an unnamed draft. The draft keeps the slot color. Reading leaves the library and card alone.
+2. In an unnamed draft, choose **Save → Update existing setup**. The picker puts the previous setup first if it is available. Choose **Family Portrait** explicitly. You can switch back to **Save as new** without losing the name or color you entered. An empty library starts with the new setup form.
+3. If you already named your import, open its three-line menu and choose **Apply to another setup…**. Choose **Family Portrait**. To update the same setup after a local edit, use **Save** directly.
+4. Review the changed settings against the latest saved version. Expand the list of retained values if the camera left some settings unknown. Choose **Update setup** or cancel to keep editing.
+
+An update brings over known settings, including inactive banks. If the camera reports Continuous without a speed, a saved continuous speed stays in place. Shooting-only setups exclude the PP set. The destination keeps its name, color, notes, tags, favorites and Picture Profile labels. Its saved PP values can change independently of the original PP set in the library. Identical settings need no update. Archived destinations must be restored first.
+
+M3 now uses the new version of **Family Portrait**. M1 and existing memory sets keep their assigned versions. To update M1 too, select the latest **Family Portrait** there. In the personal writer, **Write** only changes the corresponding card slot. It follows the same backup, permission and verification checks as before.
+
+### Shooting setup version history
+
+Open **Version history** from a named column. Choose a dated version to see how it differs from the latest save. Save or undo pending edits first. Choose **Restore as new version** to load the older settings in that column and make them the latest library version. For example, restoring v1 while v3 is latest creates v4. The earlier saves remain available. The current name and setup color stay with the setup.
+
+Undo returns the column to its previous assignment. The new library version remains available. A full workspace backup includes the saved versions even after the 50-action undo window has passed. A single-setup export contains one version.
 
 ### Rename a shooting setup
 

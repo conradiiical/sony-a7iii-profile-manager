@@ -1,5 +1,7 @@
 # A7 III CAMPRO field notes
 
+[Setup updates and version history](MANAGER.md#update-a-shooting-setup) use the existing stills fields. A missing reading keeps the destination value during an update. If both setups use Continuous, an unknown rate keeps the saved Lo, Mid, Hi or Hi+ selection. Single and Continuous can still replace one another. A known zero or Off is a value and can replace the old setting. Restoring a version uses its saved settings, including any unknowns. Prior setup IDs, names, colors and revision numbers stay in the app and its backups. This change adds no file offsets or camera write permissions.
+
 The [slot look picker](MANAGER.md#slot-look-picker) reuses the existing Creative Style, white balance, dynamic range, Picture Effect and PP fields. A memory set groups slot settings in the app. Display names and categories add no camera bytes. See [Video memories](#video-memories) for the separate read-only interpretation. The 383-row JSON field list remains the stills layout.
 
 [Round N](WRITE-TESTS.md#round-n) leaves the camera format and write allowlist unchanged. A recipe label requires a unique match across every setting specified by the look, including zero values. Restore reminders compare known decoded settings, including inactive banks, with the corresponding draft. Neither label is stored in camera files.

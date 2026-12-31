@@ -25,7 +25,7 @@ function slotMatch(reader,n,settings){
 function readStills(w,files,ns,drafts){
   for(const n of ns){
     const {s}=decoded(unpack(files[n]),n);
-    if(s)drafts[n]=A.read(w,s);
+    if(s)drafts[n]=A.read(w,s,drafts[n]);
   }
   return drafts;
 }

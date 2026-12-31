@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Save an unnamed memory as a new shooting setup or update an existing one. Named setups can apply their settings to another setup. Preview differences, keep missing values and restore earlier settings as a new version. Only the source column follows the new save. Workspace formats 12 and 13 preserve the previous setup hint. Card writes remain separate.
+
 - Recognize the camera-saved Auto ISO ceiling of 12800 and 1/60 s threshold in the offline viewer. Allow those values and f/4.5 in eligible stills transfers. Keep fixed shutter changes manual. Add exact-byte, restore, mode and offline browser tests.
 
 - Verify six additional isolated video edits on two test cards, preserving the earlier two controls. Both browser builds still block video writes. Camera and footage checks are pending.

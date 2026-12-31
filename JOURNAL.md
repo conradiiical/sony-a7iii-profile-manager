@@ -505,3 +505,11 @@ A fixed-aperture lens gave us a useful check on three settings. A photographer l
 There were two places where 1/60 appeared. The camera stored the last exposure as a fraction and saved the automatic exposure threshold separately. We tested the [three settings](docs/FIELDS.md#indoor-exposure-check) on copies and left that fraction untouched. The camera still needs to recall a software-edited copy to confirm the result.
 
 Two memories also came back with identical settings. A matching set of colors can help a photographer recognize a setup, but matching settings alone cannot tell us which slot produced a photo.
+
+## 31 December 2026 · Bringing camera edits home
+
+The most useful clue on the first import was a colored dot. It helped the photographer remember which look had been in each slot. Two memories had the same settings, so even a perfect comparison could leave us guessing which setup to update.
+
+The [new save flow](docs/MANAGER.md#update-a-shooting-setup) puts the previous setup first and lets the photographer choose. The preview lists differences and identifies values the camera left unknown. A missing exposure compensation reading, for example, leaves the saved value intact. One preview caught a subtler case. The camera reported Continuous without a rate. We now keep a saved speed such as Mid when both setups use Continuous.
+
+We tried each of four archived memories against a different setup, then restored the earlier settings. The four comparisons found 11, 10, 11 and 8 changed settings. The other columns and the saved memory set kept their original assignments. These were local library tests with archived files. The card writer and camera file format stayed the same.

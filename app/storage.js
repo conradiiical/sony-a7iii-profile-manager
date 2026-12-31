@@ -86,8 +86,9 @@ function validateRecords(w){
   function drafts(ds){
     shape(ds,slots.map(String));
     for(const d of Object.values(ds)){
-      shape(d,['rid','over','exception','bundle','name','local','color']);
+      shape(d,['rid','over','exception','bundle','name','local','color','readFrom']);
       if('local' in d){check(d.rid===null,'Unexpected saved profile');settings(d.local)}
+      if('readFrom' in d)check(d.local&&refs.has(d.readFrom),'Missing previous setup');
       if('color' in d)check(d.local&&validColor(d.color),'Invalid draft color');
       if('name' in d)check(string(d.name),'Invalid slot name');
       if(d.bundle)validatePackage(d.bundle);
@@ -167,7 +168,11 @@ function upgradeMetering(w){
   return w;
 }
 const portable=['working','packages','workbench','packageTabs','revisions','sets','trials','studio','drafts','prefs','backups','history'];
-function colorVersion(data){if(data.catalog)return data.cards?11:10;
+function colorVersion(data){
+  const hint=ds=>Object.values(ds||{}).some(d=>d.readFrom);
+  if(hint(data.drafts)||hint(data.working?.outside)||data.sets.some(s=>hint(s.drafts)||hint(s.previous?.drafts))
+    /* @directory */||hint(data.cards?.loose)||data.cards?.items.some(c=>hint(c.drafts))/* @endDirectory */)return data.cards?13:12;
+  if(data.catalog)return data.cards?11:10;
   /* @directory */if(data.cards)return 9;/* @endDirectory */
   const hasBlend=ds=>Object.values(ds||{}).some(d=>isGradient(d.color));
   if(Object.values(data.prefs.colors||{}).some(isGradient)||data.packageTabs.some(t=>isGradient(t.color))||
@@ -203,7 +208,7 @@ async function openArchive(bundle){
   shape(bundle,['payload','sha256']);
   const p=bundle.payload;
   shape(p,['version','kind','model','data']);
-  check([1,2,3,4,5,6,7,8,10/* @directory */,9,11/* @endDirectory */].includes(p.version)&&p.model==='ILCE-7M3'&&['workspace','profile','backups'].includes(p.kind),'Unsupported archive');
+  check([1,2,3,4,5,6,7,8,10,12/* @directory */,9,11,13/* @endDirectory */].includes(p.version)&&p.model==='ILCE-7M3'&&['workspace','profile','backups'].includes(p.kind),'Unsupported archive');
   check(await digest(p)===bundle.sha256,'Archive integrity mismatch');
   const data=copy(p.data);
   if(p.version<3)data.working=null;
@@ -213,7 +218,7 @@ async function openArchive(bundle){
   const fields=[...portable];
   if(p.kind==='workspace'){
     if(p.version>=10)fields.push('catalog');
-    /* @directory */if([9,11].includes(p.version))fields.push('cards');/* @endDirectory */
+    /* @directory */if([9,11,13].includes(p.version))fields.push('cards');/* @endDirectory */
   }
   shape(data,fields);check(portable.every(k=>Object.hasOwn(data,k)));
   if(p.version<6)upgradeMetering(data);
@@ -275,7 +280,7 @@ async function merged(w,bundle,{replace=false,positions=[],preferences=false}={}
     }
     const oldProfiles=new Set(w.revisions.map(r=>r.profile));
     for(const r of incoming.revisions)map.set(r.id,await add(out.revisions,r));
-    const fix=ds=>{for(const d of Object.values(ds)){if(!d.local)d.rid=map.get(d.rid);remapPackage(d.bundle)}};
+    const fix=ds=>{for(const d of Object.values(ds)){if(!d.local)d.rid=map.get(d.rid);if(d.readFrom)d.readFrom=map.get(d.readFrom);remapPackage(d.bundle)}};
     fix(incoming.drafts);/* @directory */require('./registry').merge(out,incoming,fix,backupIDs);/* @endDirectory */
     for(const n of positions){
       if(incoming.drafts[n])out.drafts[n]=incoming.drafts[n];

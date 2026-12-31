@@ -80,7 +80,7 @@ function setArchived(w,family,archived,keepActive=false){
   storeTabs(w,list,keepActive&&current!==tab?current:archived?next:tab);
 }
 function color(w,d,n){
-  if(!d||d.local)return d?.color||palette[n-1];
+  if(!d||d.local)return d?.color||(d?.readFrom?color(w,{rid:d.readFrom},n):palette[n-1]);
   const pid=baseRevision(w,d).profile;
   return w.prefs.colors?.[pid]||palette[[...new Set(w.revisions.map(r=>r.profile))].indexOf(pid)%palette.length];
 }
@@ -119,12 +119,17 @@ function readAction(w,d,actual){
   }
   return 'load';
 }
-function read(w,s){
+function read(w,s,previous){
   check(s,'Only stills memories can become shooting setups.');
   // Match the full decoded vector, including Off, inactive banks and explicitly unknown values.
   const hits=profiles(w).filter(r=>r.includePP!==false&&sameSettings(r.settings,s));
   if(hits.length===1)return L.pin(hits[0]);
-  return {local:copy(s),rid:null,over:{},exception:false};
+  // A remembered assignment is a hint, never a binding or permission to overwrite.
+  const d={local:copy(s),rid:null,over:{},exception:false};
+  const from=previous?.rid||previous?.readFrom;
+  if(from)d.readFrom=from;
+  if(previous?.color)d.color=previous.color;
+  return d;
 }
 function profileCopyName(w,n){
   const source=baseRevision(w,w.drafts[n]);
@@ -145,6 +150,52 @@ function save(w,n,name,{asCopy=false}={}){
   setColor(w,n,tint);
   return next;
 }
+function versions(w,profile){
+  return w.revisions.filter(r=>r.profile===profile).sort((a,b)=>b.number-a.number);
+}
+// Both preview and commit use the same pinned source and destination IDs.
+function revisionPlan(w,n,targetId,restoreId=null){
+  const d=w.drafts[n],target=L.find(w,targetId);
+  check(d&&target&&L.latest(w,target.profile)===target,'The setup changed. Review its latest version again.');
+  const source=baseRevision(w,d),prior=restoreId?L.find(w,restoreId):null;
+  const kept=[],settings=copy(target.settings);
+  if(restoreId){
+    check(prior&&prior.profile===target.profile&&source.profile===target.profile,'Choose a version of this setup.');
+    Object.assign(settings,prior.settings);
+  }else{
+    check(source.profile!==target.profile,'Use Save to update this setup.');
+    const incoming=effective(w,d);
+    for(const k of C.keys){
+      // A shooting-only setup has synthetic PP defaults. Never copy them into another setup.
+      if(P.isPP(k)&&(target.includePP===false||source.includePP===false&&!d.bundle))continue;
+      // The card identifies Continuous without identifying Lo, Mid, Hi or Hi+.
+      const missingRate=k==='drive'&&incoming.drive===1&&settings.drive>1;
+      if(incoming[k]!=null&&!missingRate)settings[k]=incoming[k];
+      else if(settings[k]!=null)kept.push(k);
+    }
+  }
+  const meta={...target};
+  if(prior){meta.includePP=prior.includePP;meta.bundle=prior.bundle}
+  const changed=C.keys.filter(k=>settings[k]!==target.settings[k]);
+  const labels=r=>[r.includePP,r.bundle?.name,r.bundle?.names];
+  const labelsChanged=!L.same(labels(meta),labels(target));
+  const errors=C.saveConflicts(settings);
+  if(w.prefs.archived.includes(target.profile))errors.push('Restore this setup from the archive first.');
+  if(prior&&modified(w,d))errors.push('Save your edits or undo them before restoring a version.');
+  return {n,targetId,restoreId,meta,settings,changed,kept,labelsChanged,errors};
+}
+function commitRevision(w,plan){
+  const {n,targetId,restoreId}=plan;
+  const current=revisionPlan(w,n,targetId,restoreId);
+  check(L.same(current,plan),'The settings changed. Review them again.');
+  const {meta,settings,changed,labelsChanged,errors}=current;
+  check(!errors.length,errors.join(' · '));
+  check(changed.length||labelsChanged,'These settings already match.');
+  C.verifySave(settings,n);
+  const next=L.save(w,meta,settings,meta.profile,{preserveInactive:true});
+  w.drafts[n]=L.pin(next);
+  return next;
+}
 function selectPackage(w,n,p){
   const d=w.drafts[n];
   P.apply(d,p);
@@ -162,4 +213,4 @@ function transfer(w,n){
   return null;
 }
 /* @end */
-module.exports={updateTab,profileCopyName,setArchived,packageNames,copyName,duplicatePackage,sameSettings,/* @lab */transfer,/* @end */profiles,packages,tabs,activate,color,setColor,assigned,modified,fresh,readAction,read,save,selectPackage,sameBank};
+module.exports={versions,revisionPlan,commitRevision,updateTab,profileCopyName,setArchived,packageNames,copyName,duplicatePackage,sameSettings,/* @lab */transfer,/* @end */profiles,packages,tabs,activate,color,setColor,assigned,modified,fresh,readAction,read,save,selectPackage,sameBank};

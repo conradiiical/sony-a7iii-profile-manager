@@ -839,11 +839,13 @@ function columnHead(n){
     btn('archiveProfile:'+n,'Archive','link',false,'Archive M'+n+' shooting setup')):'';
   const rename=r?.profile?btn('renameProfile:'+n,'Rename','link',false,'Rename M'+n+' shooting setup'):'';
   const duplicate=r?.profile?btn('copyProfile:'+n,'Create a copy','link',!!C.saveConflicts(s).length,'Create a copy of M'+n+' shooting setup'):'';
+  const apply=r?.profile?btn('applyProfile:'+n,'Apply to another setup…','link',!profiles.some(x=>x.profile!==r.profile)):'';
+  const history=r?.profile?btn('profileHistory:'+n,'Version history','link'):'';
   const create=btn('newColumn:'+n,d&&!r?.profile?'+ New':'+ New setup','newProfile',false,'New setup in M'+n);
   const actions=r?.profile?`<button type="button" id="profileMenu${n}" class="profileTrigger" popovertarget="profileActions${n}"
       aria-label="M${n} setup actions" title="M${n} setup actions">${icon('menu')}</button>
     <div id="profileActions${n}" class="profileActions" popover="auto" role="group" aria-label="M${n} setup actions">
-      <div>M${n} · ${esc(r.name)}</div>${create}${rename}${duplicate}${archive}
+      <div>M${n} · ${esc(r.name)}</div>${create}${rename}${duplicate}${apply}${history}${archive}
     </div>`:create;
   const changed=A.modified(w,d);
   const summary=s?fmt('mode',s.mode).split(' · ')[0]+' / '+fmt('format',s.format):'Empty';
@@ -1826,6 +1828,8 @@ function help(){
     panel('Create a setup','<p>Choose a saved shooting setup or click New setup in an empty column. For a named setup, open the three-line menu next to the color to start a new setup, rename, copy, archive or restore. Column actions stay at the top as you scroll. New setups start in aperture priority with JPEG and the factory looks switched off. Click the color circle on a setup or set to choose one of 12 colors or 12 gradients. A check marks your selection. Dots mark colors already in use. Colors are saved locally and travel with your workspace export.</p>'+
       '<p>Basic shows only settings you can change in each memory. Blank cells keep the columns aligned. Choose Advanced in a section to see stored values. A blue + marks a setting that only appears in Advanced. A + in one memory applies to that column. Choose Edit inactive settings to adjust stored alternatives. All basic and All advanced switch all sections together.</p>'+
       '<p>The app keeps your working changes locally as you edit. Save updates the local library. Rename changes the name across all versions and slots without saving edits. Create a copy saves a named setup and its current edits under a new name in the same column. Archive hides a saved shooting setup from new assignments. Existing columns keep their settings. Choose Archived in Memory Manager to restore it. Saving checks the Sony file structure in memory and verifies the saved record against local storage. The final slot is checked again at write time. These checks do not test camera recall. Other columns keep their own settings until you select the saved setup again. Undo can recover a replaced draft.</p>')+
+    panel('Update a shooting setup','<p>Read a memory, then click Save. For an unnamed setup, choose Save as new or Update existing setup. For a named setup, Save creates a version. To send its settings to a different setup, open the three-line menu and choose Apply to another setup.</p>'+
+      '<p>Check the changes before updating. Only the current column switches to the new version. Open Version history in its menu to compare earlier saves and restore one as a new version. Write is a separate step.</p>')+
     panel('Memory sets','<p>Save in the top left keeps the assigned columns together. New set starts four fresh setups. The menu beside Memory Manager lets you rename, copy, archive or restore sets. Choosing a set only changes your local drafts.</p>'+
       '<p>Read all checks all four memories before loading them. Basic and Advanced apply to every section.</p>'+
       /* @directory */'<p>Write all needs four assigned setups. Check the card name and changed slots before confirming. Matching slots stay untouched.</p>'+/* @endDirectory */'')+
@@ -2635,6 +2639,75 @@ function copyShootingProfile(n){
     });
   $('#copyName').select();
 }
+function revisionPreview(plan){
+  const {n,meta,settings,changed,kept,restoreId,labelsChanged,errors}=plan;
+  const verb=restoreId?'Restore':'Update';
+  const count=changed.length,old=meta.settings;
+  const summary=count?count+' setting'+(count===1?'':'s')+' will change.':'The settings match.';
+  const values=(s,k)=>esc(fmt(k,s[k]));
+  const details=count?table(['Setting','Saved · v'+meta.number,restoreId?'Selected version':'From M'+n],
+    each(changed,k=>row([esc(keyName(k)),values(old,k),values(settings,k)])),'revisionChanges'):'';
+  const retained=kept.length?detail('Keeping '+kept.length+' saved values missing from M'+n,
+    table(['Setting','Kept'],each(kept,k=>row([esc(keyName(k)),values(old,k)])))):'';
+  const action=verb+' '+esc(meta.name)+' as v'+(meta.number+1)+' and load it in M'+n+'?';
+  return '<p><strong>'+summary+'</strong></p>'+details+retained+
+    (labelsChanged?'<p>The Picture Profile set and its labels will also return to this version.</p>':'')+
+    (!restoreId&&(meta.includePP===false||rev(w.drafts[n]).includePP===false&&!w.drafts[n].bundle)?
+      '<p>This update excludes Picture Profiles.</p>':'')+
+    (errors.length?warn(errors.join(' · ')):count||labelsChanged?
+      '<p>'+action+'</p><small>Earlier versions, other slots, saved memory sets and the SD card stay unchanged.</small>':'');
+}
+async function saveRevision(plan){
+  let saved;
+  await change((plan.restoreId?'Restore ':'Update ')+plan.meta.name,x=>{saved=A.commitRevision(x,plan)});
+  await verifyStored(saved,'revisions');
+  $('#assign'+plan.n)?.focus({preventScroll:true});
+  toast(saved.name+' · v'+saved.number+' saved and loaded in M'+plan.n);
+}
+function revisionDialog(n,history=false,saveNew=null){
+  const d=w.drafts[n],r=rev(d),previous=d.readFrom&&find(w,d.readFrom)?.profile;
+  const latest=r.profile&&L.latest(w,r.profile);
+  const list=history?A.versions(w,r.profile):A.profiles(w).filter(t=>t.profile!==r.profile)
+    .sort((a,b)=>Number(b.profile===previous)-Number(a.profile===previous)||a.name.localeCompare(b.name));
+  const choices=list.map(t=>{
+    const sameName=list.some(x=>x!==t&&(history?x.number===t.number:x.name===t.name));
+    const name=history?'v'+t.number+' · '+time(t.date):t.name;
+    const badge=history?[t===latest?'Latest':'',t===r?'In M'+n:''].filter(Boolean).join(' · '):
+      t.profile===previous?'Previously in M'+n:'v'+t.number;
+    return [t.id,name+(sameName?' · '+t.id.slice(0,6):''),A.color(w,{rid:t.id},n),badge];
+  });
+  if(!history)choices.unshift(['','Choose a saved setup…']);
+  const picker=colorSelect('revisionTarget',choices,history?(list[1]||latest).id:'',
+    'aria-label="'+(history?'Saved version':'Setup to update')+'"');
+  const tabs=saveNew&&list.length?'<div class="revisionTabs">'+
+    '<label><input type="radio" name="saveMode" value="new" checked>Save as new</label>'+
+    '<label><input type="radio" name="saveMode" value="update">Update existing setup</label></div>':'';
+  const form=saveNew?'<div id="newSetup">'+profileFields(n,'e.g. Indoor family')+'</div>':'';
+  const body=tabs+form+'<div id="reviseSetup" '+(saveNew?'hidden':'')+'>'+
+    label(history?'Compare with the latest save · v'+latest.number:'Setup to update',picker)+
+    (history?'':'<small>Use the settings from M'+n+'. Keep the selected setup’s name, color, notes and Picture Profile labels.</small>')+
+    '<div id="revisionPreview" aria-live="polite"></div></div>';
+  const title=history?'Version history · '+esc(r.name):saveNew?'Save M'+n+' setup':'Apply M'+n+' to another setup';
+  let plan;
+  function update(){
+    const fresh=!!saveNew&&(!list.length||checked('saveMode')[0]==='new');
+    const confirm=modal.querySelector('[data-a="confirm"]'),id=value('revisionTarget');
+    if(saveNew)$('#newSetup').hidden=!fresh;
+    $('#reviseSetup').hidden=fresh;
+    plan=!fresh&&id?A.revisionPlan(w,n,history?latest.id:id,history?id:null):null;
+    $('#revisionPreview').innerHTML=plan?revisionPreview(plan):'';
+    confirm.textContent=fresh?'Save setup':history?'Restore as new version':'Update setup';
+    confirm.disabled=!fresh&&(!plan||!!plan.errors.length||!plan.changed.length&&!plan.labelsChanged);
+  }
+  dialog(title,body,'Save setup',()=>{
+    if(plan){
+      check(value('revisionTarget')===(plan.restoreId||plan.targetId),'Review the selected setup again.');
+      return saveRevision(plan);
+    }
+    if(saveNew&&!$('#newSetup').hidden)return saveNew();
+  },true,update);
+  update();paintSwatches(modal);
+}
 function storeColumn(n){
   const d=w.drafts[n],r=rev(d);
   if(!A.modified(w,d))return;
@@ -2643,8 +2716,7 @@ function storeColumn(n){
     toast('Saved '+rev(w.drafts[n]).name+' · M'+n+(w.prefs.archived.includes(r.profile)?' · Still archived':''));
   };
   if(d.local){
-    dialog('Save M'+n+' setup',profileFields(n,'e.g. Indoor family'),'Save setup',()=>commit(value('columnName')));
-    return paintSwatches(modal);
+    return revisionDialog(n,false,()=>commit(value('columnName')));
   }
   if(L.latest(w,r.profile)!==r)return dialog('Update '+esc(r.name)+'?','Another column or session saved newer settings. Use this column as the latest save? Other assignments stay unchanged.','Save setup',()=>commit());
   return commit();
@@ -2665,7 +2737,7 @@ async function readMemories(){
     try{await Card.current(w,db,reader,files)}
     catch(e){close();return stopCardReview(e,'Read stopped')}
     if(changed.length)await change('Read all memories',x=>{
-      for(const n of changed)x.drafts[n]=A.read(x,settings[n]);
+      for(const n of changed)x.drafts[n]=A.read(x,settings[n],x.drafts[n]);
       x.transfers={};
     });
     for(const n of stills)reader.loaded[n]=settings[n];
@@ -2711,7 +2783,7 @@ async function readColumn(n,replace=false){
   }
   const action=A.readAction(w,w.drafts[n],actual);
   if(!replace&&action==='confirm')return confirmTransfer(n,false);
-  const keep=action==='keep',next=keep?w.drafts[n]:A.read(w,actual);
+  const keep=action==='keep',next=keep?w.drafts[n]:A.read(w,actual,w.drafts[n]);
   slot=n;
   if(!keep||!source)await change('Read memory · M'+n,x=>{
     if(!keep){if(extended)x.working=null;x.drafts[n]=next}
@@ -2724,7 +2796,7 @@ async function readColumn(n,replace=false){
     draw();
     if(notes)return cardNotice('M'+n+' loaded. Check white balance on your camera.',notes);
   }
-  toast('M'+n+' · '+(keep?'Already matches the card.':next.local?'Loaded. Save to give it a name.':'Matched '+rev(next).name));
+  toast('M'+n+' · '+(keep?'Already matches the card.':next.local?(A.profiles(w).length?'Loaded. Save as new or update an existing setup.':'Loaded. Save to give it a name.'):'Matched '+rev(next).name));
 }
 function confirmTransfer(n,write){
   const d=w.drafts[n],r=rev(d);
@@ -2880,6 +2952,8 @@ async function handleClick(action){
     case 'storeColumn':return storeColumn(n);
     case 'renameProfile':return renameShootingProfile(n);
     case 'copyProfile':return copyShootingProfile(n);
+    case 'applyProfile':return revisionDialog(n);
+    case 'profileHistory':return revisionDialog(n,true);
     case 'readColumn':
       /* @lab */ return readColumn(n); /* @end */
       return requestRead(n);

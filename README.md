@@ -6,6 +6,8 @@ Inspect and compare the four M1–M4 shooting memories saved by a Sony α7 III (
 
 **Start without a card** · Open Memory Manager, choose **New setup** and save your first setup with a name and color. A green **Saved** button means the column matches its saved version. Edit a setting to enable **Save** again. Choose **Download a backup** for a portable copy. [First visit and recovery](docs/MANAGER.md#first-visit-and-recovery) covers returning to the app, moving to another computer and reconnecting a paused backup.
 
+**[Update a setup after a shoot](docs/MANAGER.md#update-a-shooting-setup)** · Read the slot you changed on the camera. For an unnamed draft, choose **Save → Update existing setup**. Pick the destination by name and color, then check the differences. Open **Version history** in a setup’s menu to bring back an earlier save.
+
 **[Library](docs/MANAGER.md#unified-library)** · Find a saved set, expand its slots and see which version of a shooting setup each slot uses. Search for a look, check where it appears, then open it in the appropriate editor. You can do this offline without connecting a card.
 
 **[Choose a look](docs/MANAGER.md#slot-look-picker)** · Each column has a shooting setup and a look selector. Choose a Creative Style recipe or pick a numbered look from a Picture Profile set. Use **Browse Looks** to inspect the collection.
@@ -41,7 +43,7 @@ Inspect and compare the four M1–M4 shooting memories saved by a Sony α7 III (
 
 The [local manager](docs/MANAGER.md) puts M1–M4 side by side. Choose a saved shooting setup or start a new one in any column. Set a color to recognize it, adjust shooting settings and save it directly from that column. Selecting the same setup in another column brings its color with it.
 
-**Save**, **Read** and **Review** stay under the setup name while you scroll. Save updates the local library. Open the three-line menu beside the color circle for New setup, Rename, Create a copy and Archive or Restore. An empty column offers New setup directly.
+**Save**, **Read** and **Review** stay under the setup name while you scroll. Save updates the local library. The personal writer shows **Write** for a paired card. Use the three-line menu beside the color circle to manage a named setup, apply its settings to another setup or review its versions. An empty column offers New setup directly.
 
 Choose **Rename** in the setup menu to change its name across all saved versions and assigned memories. The larger setup selector shows up to two lines. Hover to read the full name. The header keeps its setup color while you edit. **Edited** and the reset arrows identify unsaved changes. Rename keeps your edits in their current columns and supports Undo and Redo.
 
@@ -65,7 +67,7 @@ Basic shows only settings you can change in each column. A blank cell means the 
 
 Basic includes **Metering mode** under Exposure, **RAW file type** and **Aspect ratio** under Image quality, and **Temperature** under White balance. Select RAW or RAW + JPEG to see RAW file type. Select Temperature / Filter to see Kelvin. In Advanced, choose **Spot** to set the size and metering point, or **Multi** to set face priority. The other options stay visible and inactive. Rebuild with `npm run build`, reload and re-read any earlier Spot or Entire Screen Avg. imports to recover the camera values.
 
-Rebuild with `npm run build` and reload the local app after updating. Use the updated build for automatic folder backups, the fixed column controls and version 8 exports containing gradients. If an update is waiting, close all manager tabs after **Saved in browser**, then reopen the local address. Focus modes include the full name and abbreviation. A camera read shows **Check on camera** for unmapped Face/Eye AF settings and exposure compensation. Manual entries stay local. Under **Focus & drive**, choose Wide, Zone, Center, Flexible Spot S/M/L or Expand Flexible Spot. Round 55 confirmed Small. All three sizes work in the preview. Shooting setups ignore focus point position and proposed changes preserve destination coordinates. The [field map](docs/FIELDS.md) explains which bytes are preserved.
+Rebuild with `npm run build` and reload the local app after updating. Use the current build to open [workspace backups](docs/MANAGER.md#library-backups) that remember which setup preceded an import. If an update is waiting, close all manager tabs after **Saved in browser**, then reopen the local address. Focus modes include the full name and abbreviation. A camera read shows **Check on camera** for unmapped Face/Eye AF settings and exposure compensation. Manual entries stay local. Under **Focus & drive**, choose Wide, Zone, Center, Flexible Spot S/M/L or Expand Flexible Spot. Round 55 confirmed Small. All three sizes work in the preview. Shooting setups ignore focus point position and proposed changes preserve destination coordinates. The [field map](docs/FIELDS.md) explains which bytes are preserved.
 
 Save checks the Sony checksums in a scratch file in memory, then verifies local storage by reading back the complete saved record. Each **Read** button loads its own slot in one click. The app asks whether to save first only when reading would replace unsaved edits. In the read-only manager, **Loaded** reflects the last read. The standalone viewer remains read-only.
 
@@ -103,6 +105,7 @@ The parser throws on an unexpected layout. Always inspect `issues` for integrity
 
 - Run `python3 tools/build.py` to regenerate the public viewer using only the files here. No private data or dependencies are needed for this step.
 - Run `node tests/settings.cjs` to check the stills exposure mappings, mode restrictions, exact byte changes and reversibility. Restart `npm run personal` to pick up source changes in the personal build.
+- Run `node tests/columns.cjs` to check setup updates, version recovery and import hints. Run `node tests/simple.cjs` with Chrome and Playwright to check the dialogs and transfer controls on an isolated origin.
 - Run `npm test` for 20 Node suites, including a disposable local-file exercise. With Playwright and desktop Chrome available, `npm run test:chrome` rebuilds the manager and runs 18 browser suites across the release, viewer and isolated test previews.
 - For full coverage, also run `npm run test:initialize`, `npm run test:setup`, `npm run test:directory` and `npm run test:personal`. Stop the personal launcher before its test uses port 47832. These checks use generated files.
 - Run `node tests/video-batch.cjs` for the [six V13 experiments](docs/WRITE-TESTS.md#six-video-edits). This test runs in memory without a card. The regular application keeps Movie and S&Q read-only.
