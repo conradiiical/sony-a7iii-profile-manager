@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Verify six additional isolated video edits on two test cards, preserving the earlier two controls. Both browser builds still block video writes. Camera and footage checks are pending.
+
 - Add an isolated Node trial for S&Q AF drive and Movie Picture Profile selection. Two physical slot edits passed readback. Camera recall and clip tests remain pending. Both apps keep video read-only.
 
 - Identify Movie and S&Q memories before interpreting exposure or focus. Show read-only video columns, retained settings and raw codes in the manager, with mixed-file comparison in the standalone viewer.

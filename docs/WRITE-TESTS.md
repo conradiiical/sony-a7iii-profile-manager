@@ -248,3 +248,24 @@ V11 verified the model, embedded filename, both check bytes and 256 trailer word
 The private adapter checked both card identities and verified eight local backups. An independent implementation reconstructed the proposed files using the destination headers and reference settings. Both local rehearsals rejected stale contents. Each physical edit used a single fixed-size in-place write followed by a flush, reopen and comparison. In-place writes can be interrupted by power loss. The adapter never retries automatically.
 
 All eight files matched the expected readbacks, including six unchanged memories. The other tracked files and directory entries matched across 74 entries, excluding hidden items at the volume roots. Both cards ejected successfully. This test did not use the Chrome writer. Edited camera recall, persistence and recorded clips still need checking.
+
+## Six video edits
+
+30 December 2026 · V13 retained the two V12 edits and used the remaining six slots. The [batch module](../tools/video-batch.cjs) checks the original four-slot context, including the matching settings regions of the V12 control pairs. It constructs only three fixed changes per card. The complete preview must match before the adapter runs. It checks all four memories after each write and stops on any discrepancy. A failed batch can leave earlier changes in place. It never retries or restores automatically.
+
+| Slot | Intended result | Earlier camera file used for the changed fields |
+| --- | --- | --- |
+| A M1 | S&Q 120 fps capture, 24p playback | V1 A M4 |
+| A M2 | Preserve the V12 Fast drive trial | Unchanged |
+| A M3 | S&Q 8 fps capture, 30p playback | V8 B M2 |
+| A M4 | Manual focus, retained autofocus preferences | V9 B M4 |
+| B M1 | XAVC S 4K 24p 100M, retained HD bank | V2 B M2 |
+| B M2 | HD 30p 50M, proxy on | V6 B M4 |
+| B M3 | HD 30p 50M, audio off, level 31 retained | V6 A M4 |
+| B M4 | Preserve the V12 PP Off trial with audio on | Unchanged |
+
+Each original from the 80-file research set passed a no-change round trip. None of those 20 sets qualified for either complete V13 batch. We backed up the two current cards and matched all eight files to V12. A separate implementation copied only the designated fields from camera originals onto the destination bytes and recalculated integrity data. All six predictions matched the compiler output and local rehearsals.
+
+The private adapter verified both inventories after every in-place write. Six files changed as predicted across 74 tracked entries, excluding hidden items at the volume roots. The two control files matched V12 byte for byte. All eight files passed independent readback before ejection. No browser writer was involved. Edited recall, persistence, clip timing, audio and proxy creation remain unverified.
+
+Run [the synthetic test](../tests/video-batch.cjs) with `node tests/video-batch.cjs`. It exercises wrong cards, integrity failures, unexpected changes, partial writes, cancellation, replay and both release exclusions. No real card data or physical adapter ships with these tests.

@@ -100,8 +100,9 @@ The parser throws on an unexpected layout. Always inspect `issues` for integrity
 ### Rebuild and test
 
 - Run `python3 tools/build.py` to regenerate the public viewer using only the files here. No private data or dependencies are needed for this step.
-- Run `npm test` for 19 Node suites, including a disposable local-file exercise. With Playwright and desktop Chrome available, `npm run test:chrome` rebuilds the manager and runs 18 browser suites across the release, viewer and isolated test previews.
+- Run `npm test` for 20 Node suites, including a disposable local-file exercise. With Playwright and desktop Chrome available, `npm run test:chrome` rebuilds the manager and runs 18 browser suites across the release, viewer and isolated test previews.
 - For full coverage, also run `npm run test:initialize`, `npm run test:setup`, `npm run test:directory` and `npm run test:personal`. Stop the personal launcher before its test uses port 47832. These checks use generated files.
+- Run `node tests/video-batch.cjs` for the [six V13 experiments](docs/WRITE-TESTS.md#six-video-edits). This test runs in memory without a card. The regular application keeps Movie and S&Q read-only.
 - Run `node tests/video-trial.cjs` for the [V11–V12 video experiment](docs/WRITE-TESTS.md#isolated-video-trial). It uses synthetic memories in RAM. The trial module is excluded from both browser builds.
 - Run `node tests/decoder.cjs` with Node 22+ and `node tests/video.cjs` for the synthetic decoder suites. After building both interfaces, run `node tests/video-ui.cjs` to check mixed memories offline in desktop Chrome.
 - With Playwright available to Node and desktop Chrome installed, run `node tests/viewer.cjs` to exercise the viewer offline.

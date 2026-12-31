@@ -491,3 +491,9 @@ We compared all 80 files with the observation record. Generated mixed-card tests
 For the first video edits, the camera had already made a useful prediction. On the S&Q card, M1 held Fast and M2 held Slow. On the Movie card, M3 had Picture Profile Off and M4 had PP2 selected. Each pair differed at exactly one settings byte. We could therefore compare every byte of our predicted settings with a camera original before writing.
 
 One easy mistake would have been to expect both settings checksums to change. The camera stops that calculation before the AF drive byte. Changing drive speed affected the trailer alone alongside the setting itself. Switching off PP2 affected both the check byte and the trailer. The [two readbacks](docs/WRITE-TESTS.md#isolated-video-trial) matched those predictions. The next question is whether the camera recalls the edited slots and records the expected footage.
+
+## 30 December 2026 · Fitting eight video checks into two cards
+
+The first pair of edits left six slots available. Before putting the cards back in the camera, we used those slots for [six more experiments](docs/WRITE-TESTS.md#six-video-edits). Each used a setting the camera had saved in an earlier round. We kept the two earlier edits untouched.
+
+The most useful comparison may be the quietest. M3 and M4 on the Movie card had identical settings after V12. We turned audio off in M3, leaving the stored recording level alone. Reading those files back shows exactly one settings byte separating them. Speaking during both clips will let us compare the results when the cards come back.

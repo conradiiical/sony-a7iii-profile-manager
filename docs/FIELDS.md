@@ -171,3 +171,16 @@ The settings check ends at `0457`. Use both check bytes and all 256 trailer word
 ### V11 and V12 controls
 
 The [isolated trial](WRITE-TESTS.md#isolated-video-trial) changed one settings byte per file. The drive speed byte at `0488` lies beyond the settings checksum range, so only trailer bytes changed with it. The PP selector at `0313` also changed the check byte at `0035`. Selecting Off preserved all PP bank data. Both results matched the neighboring camera original throughout `0036–0FFF` while retaining the destination slot and timestamp. This establishes the file comparison only. Edited camera recall is pending.
+
+### V13 field changes
+
+The [six-file trial](WRITE-TESTS.md#six-video-edits) verified the following settings differences on disk. Camera recall and clips are pending. Offsets are hex and codes are decimal.
+
+| Target | Settings changes | Preserved |
+| --- | --- | --- |
+| A M1 | `05BE` 2 → 3, `05C0` 7 → 8 | Movie banks |
+| A M3 | `05C0` 7 → 4 | Playback 30p |
+| A M4 | `02D8` 2 → 1 | Slow drive, Responsive tracking, Zone area and stills focus |
+| B M1 | `029F/02A1` 0/1 → 4/6, `029D/0295` 2/10 → 3/14, `04AF/04B1` 2/11 → 3/14 | XAVC S selector and HD 30p 50M bank |
+| B M2 | `047B` 0 → 1 | HD recording and audio settings |
+| B M3 | `02A5` 1 → 0 | Audio level 31 |
