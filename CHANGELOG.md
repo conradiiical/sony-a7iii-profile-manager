@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Recognize the camera-saved Auto ISO ceiling of 12800 and 1/60 s threshold in the offline viewer. Allow those values and f/4.5 in eligible stills transfers. Keep fixed shutter changes manual. Add exact-byte, restore, mode and offline browser tests.
+
 - Verify six additional isolated video edits on two test cards, preserving the earlier two controls. Both browser builds still block video writes. Camera and footage checks are pending.
 
 - Add an isolated Node trial for S&Q AF drive and Movie Picture Profile selection. Two physical slot edits passed readback. Camera recall and clip tests remain pending. Both apps keep video read-only.

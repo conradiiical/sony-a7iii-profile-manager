@@ -70,6 +70,12 @@ For zero-based storage position `i` use `0x0199 + 2i` and `0x01B7 + 2i` for whol
 
 Round 52 verified Auto A0.5, B1.5, G0.25 and M0.75 plus inactive Cloudy A2.5 and G1.5. All three Round 52 recall tests passed. Round 53 added Daylight A1.5/G0.75, Shade B2.5/M1.25, Custom 1 A0.5/M0.5 and C.Temp./Filter B0.5/G1.75 at 5500 K. The nine remaining presets follow the same inferred layout. Other fractions are available to edit and save locally. Simulated transfers retain unverified fractional settings for manual review. The original M1, M3 and M4 now read Auto A3/G0.5. That historical G0.5 reading is inferred from the newly verified location.
 
+## Indoor exposure check
+
+On 30 December 2026 the camera re-saved all four A-mode stills memories with aperture 450 (`C2 01`), Auto ISO maximum 32 and minimum shutter threshold 6. The original values were 400, 33 and 7. The ISO scale and the reported reduction from 16000 to about 12000 support the 12800 interpretation. The photographs confirm f/4.5 and show 1/60 s throughout the later sequence. They peak at ISO 10000 after the change, so no frame demonstrates the new limit in action.
+
+The personal writer can apply these three settings when active. In tests on the prior files, only offsets 330, 633 and 1179 changed outside the integrity data. The camera also updated the stored shutter denominator and byte `0x02C9`. The writer preserves both. No software-written version of this combination has been recalled on the camera.
+
 ## Field reference
 
 **Tested** means the indicated examples were isolated or corroborated across rounds. **Pattern** means a match to a multi-setting test that still needs isolation. **Inferred** means an interpretation or extrapolation that needs a camera check. All readings assume the slots were saved as described. The table covers the tested choices only.
@@ -77,12 +83,12 @@ Round 52 verified Auto A0.5, B1.5, G0.25 and M0.75 plus inactive Cloudy A2.5 and
 | Setting | Offset | Codes or interpretation | Evidence |
 |---|---|---|---|
 | Exposure mode | `0x017D` | 1 P, 2 A, 3 S, 4 M | Tested, Rounds 1–5. Original mode reports differed from stored codes |
-| Aperture | `0x014A–014B` | Little-endian unsigned 16-bit value divided by 100. 280, 400, 560 give f/2.8, f/4, f/5.6 | Tested, originals and Rounds 1–4 |
+| Aperture | `0x014A–014B` | Little-endian unsigned 16-bit value divided by 100. 280, 400, 450, 560 give f/2.8, f/4, f/4.5, f/5.6 | Originals and Rounds 1–4. Four camera saves at f/4.5 on 30 December 2026 |
 | Shutter time | `0x014C–014D`, `0x014E–014F` | Two little-endian unsigned 16-bit integers, numerator divided by denominator in seconds | Storage tested including 30/1 and 1/2 in Round 4. Edited recall unresolved in Round 51 |
 | ISO | `0x0191` | 0 Auto, 11 ISO 100, 17 ISO 400, 23 ISO 1600, 29 ISO 6400 | Tested, Rounds 1–5 |
-| Auto ISO maximum | `0x0279` | 29 for 6400, 35 for 25600. 33 for 16000. Code 32 likely 12800 | 29 and 35 tested in Round 3. Code 33 confirmed by the camera menu and Rounds 52–53 |
+| Auto ISO maximum | `0x0279` | 29 for 6400, 32 for 12800, 33 for 16000, 35 for 25600 | Round 3 and Rounds 52–53. Four camera saves support code 32 as the Auto ISO ceiling on 30 December 2026 |
 | Auto ISO minimum | `0x027B` | 11 for 100, 17 for 400 | Tested, Round 3 |
-| ISO AUTO Min. SS | `0x049B` | 7 for 1/125 s, 10 for 1/1000 s. Code 6 likely 1/60 s | Tested except 6, Round 3 |
+| ISO AUTO Min. SS | `0x049B` | 6 for 1/60 s, 7 for 1/125 s, 10 for 1/1000 s | Round 3 and four camera saves at 1/60 on 30 December 2026 |
 | Focus mode | `0x02D2` | 2 Single-shot AF (AF-S), 4 Automatic AF (AF-A), 3 Continuous AF (AF-C), 6 Direct manual focus (DMF) | Tested, Round 5. [Focus modes](https://helpguide.sony.net/ilc/1720/v1/en/contents/TP0001661940.html) |
 | Active focus area | `0x01DF`, `0x068F`, `0x0697` | 1 Wide, 2 Center, 4 Flexible Spot, 11 Zone, 12 Expand Flexible Spot | Require three equal values. Round 54 isolates 11 and 12 for stills. Original M2 code 12 is an inference for a possible movie memory |
 | Flexible Spot size | `0x01F3`, `0x06A5`, `0x06A7` | 0 S, 1 M, 2 L | Require three equal values for area 4. Preserve size under other areas. Round 55 M1 vs M4 isolates Small vs Medium. All three sizes qualify for preview |
@@ -131,7 +137,7 @@ Round 52 verified Auto A0.5, B1.5, G0.25 and M0.75 plus inactive Cloudy A2.5 and
 | High ISO NR | `0x0287` | 0 Off, 1 Low, 2 Normal | Round 27, M1–M3 |
 | Long Exposure NR | `0x0285` | 0 Off, 1 On | Round 27, M1 versus M4 |
 
-**ISO rule.** For positive codes in the tested range, the nominal ISO follows `100 × 2^((code − 11)/3)`. Three code steps double ISO. The camera may round the display. The fixed ISO and Auto ISO limits share this scale. Predicted pairs awaiting direct tests include 14 → 200, 20 → 800, 26 → 3200, 32 → 12800 and 38 → 51200. Interpret 0 separately for the ISO selector.
+**ISO rule.** For positive codes in the tested range, the nominal ISO follows `100 × 2^((code − 11)/3)`. Three code steps double ISO. The camera may round the display. The fixed ISO and Auto ISO limits share this scale. Predicted pairs awaiting direct tests include 14 → 200, 20 → 800, 26 → 3200 and 38 → 51200. Code 32 is corroborated for the Auto ISO ceiling only. Fixed ISO 12800 remains unverified. Interpret 0 separately for the ISO selector.
 
 **Basic controls.** Metering mode, RAW file type, aspect ratio and manual Kelvin appear in Basic when editable. Hiding a control has no effect on its stored value. The same file offsets apply in both views. Kelvin remains stored under other white balance presets and RAW file type remains stored under JPEG.
 

@@ -397,8 +397,8 @@ function parseProfile(bytes, expectedSlot) {
   choice('Exposure','ISO',0x191,{0:'Auto',11:'100',17:'400',23:'1600',29:'6400'});
   const inactive=auto?'':'Stored only';
   choice('Auto ISO','Minimum',0x27b,{11:'100',17:'400'},'Tested',inactive);
-  choice('Auto ISO','Maximum',0x279,{29:'6400',32:'≈ 12800',33:'16000',35:'25600'},bytes[0x279]===32?'Inferred':'Tested',inactive);
-  choice('Auto ISO','Minimum shutter',0x49b,{6:'≈ 1/60 s',7:'1/125 s',10:'1/1000 s'},bytes[0x49b]===6?'Inferred':'Tested',auto&&[1,2].includes(mode)?'':'Stored only');
+  choice('Auto ISO','Maximum',0x279,{29:'6400',32:'12800',33:'16000',35:'25600'},'Tested',inactive);
+  choice('Auto ISO','Minimum shutter',0x49b,{6:'1/60 s',7:'1/125 s',10:'1/1000 s'},'Tested',auto&&[1,2].includes(mode)?'':'Stored only');
   choice('Focus & drive','Focus mode',0x2d2,focusModes);
   const focus=focusReading(bytes);
   field('Focus & drive','Focus area',[...ranges.area,...ranges.size,477],focus.value,focus.grade,focus.note);

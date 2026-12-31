@@ -10,6 +10,8 @@ Inspect and compare the four M1–M4 shooting memories saved by a Sony α7 III (
 
 **[Choose a look](docs/MANAGER.md#slot-look-picker)** · Each column has a shooting setup and a look selector. Choose a Creative Style recipe or pick a numbered look from a Picture Profile set. Use **Browse Looks** to inspect the collection.
 
+**[Indoor stills](docs/FIELDS.md#indoor-exposure-check)** · The manager now supports f/4.5, an Auto ISO ceiling of 12800 and an ISO AUTO Min. SS threshold of 1/60 s. In A mode with Auto ISO, open **Exposure → Advanced** to check all three. The threshold guides automatic exposure. Fixed shutter edits still require a camera check.
+
 **[Movie and S&Q](docs/MANAGER.md#read-only-video)** · View video memories alongside one another in Memory Manager or open copies in the offline viewer. The decoder uses the α7 III firmware 4.04 NTSC observations. Video editing and writes are disabled. Only verified stills slots can receive changes.
 
 **[Memory sets](docs/MANAGER.md#memory-sets)** · Save and recall M1–M4 together from the top-left corner. **New set** starts four fresh setups. The set menu lets you rename, copy, archive and restore sets. **Read all** checks all four files before replacing drafts. In the personal writer, **Write all** backs up the originals and asks once before writing just the changed slots. Chrome passed a [four-slot write and restore](docs/WRITE-TESTS.md#memory-package-trial) on a disposable SD card.
@@ -100,6 +102,7 @@ The parser throws on an unexpected layout. Always inspect `issues` for integrity
 ### Rebuild and test
 
 - Run `python3 tools/build.py` to regenerate the public viewer using only the files here. No private data or dependencies are needed for this step.
+- Run `node tests/settings.cjs` to check the stills exposure mappings, mode restrictions, exact byte changes and reversibility. Restart `npm run personal` to pick up source changes in the personal build.
 - Run `npm test` for 20 Node suites, including a disposable local-file exercise. With Playwright and desktop Chrome available, `npm run test:chrome` rebuilds the manager and runs 18 browser suites across the release, viewer and isolated test previews.
 - For full coverage, also run `npm run test:initialize`, `npm run test:setup`, `npm run test:directory` and `npm run test:personal`. Stop the personal launcher before its test uses port 47832. These checks use generated files.
 - Run `node tests/video-batch.cjs` for the [six V13 experiments](docs/WRITE-TESTS.md#six-video-edits). This test runs in memory without a card. The regular application keeps Movie and S&Q read-only.

@@ -34,7 +34,9 @@ const C=require('../app/settings'),M=require('../app/media');
         }));
         return dirs[0];
       };
-    },M.slots.map(n=>{const b=C.synthetic(n);b[0x279]=33;for(const o of [479,1679,1687])b[o]=4;b[413]=2;b[443]=255;b[409]=255;
+    },M.slots.map(n=>{const b=C.synthetic(n);b[0x279]=33;
+      if(n===2){b[330]=194;b[331]=1;b[633]=32;b[1179]=6;}
+      for(const o of [479,1679,1687])b[o]=4;b[413]=2;b[443]=255;b[409]=255;
       for(const [off,v] of [[0x4c7,-500],[0x4f4,750],[0x4cd,500],[0x4fa,-500]])new DataView(b.buffer).setInt16(off,v,true);
       return [...M.seal(b)]}));
     await p.goto(url);await p.waitForSelector('#assign1');await p.waitForFunction(()=>navigator.serviceWorker.controller);
@@ -68,6 +70,13 @@ const C=require('../app/settings'),M=require('../app/media');
     }
     assert.ok((await p.evaluate(()=>attempts)).every(o=>o.mode==='read'));
     for(const n of M.slots)assert.ok(await btn('writeColumn:'+n).isDisabled());
+    await act('readColumn:2');await act('advancedAll');
+    for(const [k,text] of [['aperture','f/4.5'],['high','12800'],['threshold','1/60']]){
+      assert.equal(await p.innerText('#cell2-'+k+' option:checked'),text);
+      assert.ok(await p.isEnabled('#cell2-'+k));
+    }
+    assert.ok(await btn('writeColumn:2').isDisabled());
+    await act('undo'); // Restore the PP-enabled draft for the inactive Creative Style checks below.
     await act('readColumn:4');assert.equal(await btn('readColumn:4').innerText(),'Loaded');
     assert.ok(await btn('storeColumn:4').isEnabled());
     assert.equal(await p.innerText('#cell4-area option:checked'),'Flexible Spot: M');

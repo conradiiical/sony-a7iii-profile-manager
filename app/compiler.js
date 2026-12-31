@@ -3,7 +3,6 @@ const {focusReading,spotKeys}=require('../editor/web/a7iii/campro');
 const {check,validate,seal,unpack,pack}=require('./media');
 const {monochrome,testedShift,fields,keys,valid,locked,conflicts,addresses,decoded,put,pk}=require('./settings');
 const manual={
-  high:'ISO → ISO AUTO → maximum. Code 32 is inferred.',
   threshold:'ISO AUTO Min. SS → choose the requested threshold. Standard is unmapped.',
   drive:'Drive Mode → select the rate manually. Continuous speed is unresolved.',
   shutter:'Set shutter after recall. Round 51 did not establish shutter recall.',
@@ -14,10 +13,10 @@ const manual={
 function eligible(k,v){
   const f=fields[k];
   if(v==null||f.manual||f.offset===null)return false;
-  if(k==='high'&&v===32||k==='threshold'&&[0,6].includes(v))return false;
+  if(k==='threshold'&&v===0)return false;
   if(f.wb&&!Number.isInteger(v))return testedShift(f.offset,v);
   if(f.wb&&Math.abs(v)>3)return false;
-  if(k==='aperture'&&v!==40)return false;
+  if(k==='aperture'&&![40,45].includes(v))return false;
   return true;
 }
 function confidence(file){

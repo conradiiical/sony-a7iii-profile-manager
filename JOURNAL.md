@@ -497,3 +497,11 @@ One easy mistake would have been to expect both settings checksums to change. Th
 The first pair of edits left six slots available. Before putting the cards back in the camera, we used those slots for [six more experiments](docs/WRITE-TESTS.md#six-video-edits). Each used a setting the camera had saved in an earlier round. We kept the two earlier edits untouched.
 
 The most useful comparison may be the quietest. M3 and M4 on the Movie card had identical settings after V12. We turned audio off in M3, leaving the stored recording level alone. Reading those files back shows exactly one settings byte separating them. Speaking during both clips will let us compare the results when the cards come back.
+
+## 30 December 2026 · A shutter threshold and a shutter speed
+
+A fixed-aperture lens gave us a useful check on three settings. A photographer lowered the Auto ISO ceiling and set the shutter threshold to 1/60 s. All four memories came back at f/4.5, with the same two Auto ISO codes. The later photos held at 1/60 s without reaching the new ceiling.
+
+There were two places where 1/60 appeared. The camera stored the last exposure as a fraction and saved the automatic exposure threshold separately. We tested the [three settings](docs/FIELDS.md#indoor-exposure-check) on copies and left that fraction untouched. The camera still needs to recall a software-edited copy to confirm the result.
+
+Two memories also came back with identical settings. A matching set of colors can help a photographer recognize a setup, but matching settings alone cannot tell us which slot produced a photo.

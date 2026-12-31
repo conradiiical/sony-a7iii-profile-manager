@@ -153,6 +153,12 @@ Each column is one memory, M1 through M4. The header keeps **Save**, **Read** an
 
 Each header keeps the assigned color or gradient as you move between columns. Only the control in focus gets a keyboard outline. **Edited** marks a changed setup, and a reset arrow beside a setting restores the saved value.
 
+### Indoor exposure settings
+
+In **Exposure → Advanced**, choose **A · Aperture priority**, **f/4.5** and **Auto** ISO to use both **Auto ISO maximum → 12800** and **ISO AUTO Min. SS → 1/60**. The threshold is available in P and A with Auto ISO. The camera can use slower speeds in low light. The aperture field is available in A and M. The lens determines the available apertures.
+
+The [field tests](FIELDS.md#indoor-exposure-check) apply to stills only. Existing setups keep their values. Review the ISO ceiling before writing an older setup, since 12800 could previously remain a manual adjustment. Reading a card and saving a draft do not write to the card.
+
 ### Memory sets
 
 The controls under **Memory Manager** apply across M1–M4. The four colors follow the setups in slot order. **Basic** and **Advanced** change the view for every section. You can still change one section at a time.

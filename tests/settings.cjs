@@ -7,12 +7,44 @@ for(const code of [32,33,255]){
   const b=base.slice();b[0x279]=code;
   const {s,file}=C.decoded(M.seal(b),1);
   assert.equal(s.high,code===255?null:code);
-  assert.equal(file.fields.find(f=>f.offsets[0]===0x279).grade,code===33?'Tested':code===32?'Inferred':'Unknown');
+  assert.equal(file.fields.find(f=>f.offsets[0]===0x279).grade,code===255?'Unknown':'Tested');
   assert.deepEqual(C.conflicts(s),[]);
-  assert.equal(B.eligible('high',s.high),code===33);
+  assert.equal(B.eligible('high',s.high),code!==255);
   assert.deepEqual(L.save(w,{name:'Test '+code},s).settings,s);
 }
 assert.ok(C.conflicts({...initial,iso:0,low:29,high:17}).length);
+// A fixed f/4.5 lens in A mode. The Auto ISO threshold is independent of stored shutter time.
+{
+  const src=C.synthetic(2),before=C.decoded(src,2).s;
+  const settings={...before,aperture:45,high:32,threshold:6};
+  C.verifySave(settings);
+  const plan=B.review(M.pack(src),2,settings);
+  assert.deepEqual(plan.errors,[]);
+  assert.deepEqual(plan.changes.filter(([i])=>i>=54&&i<4096),[
+    [330,144,194],[633,29,32],[1179,7,6]
+  ]);
+  const b=M.unpack(plan.output),{s,file}=C.decoded(b,2);
+  assert.deepEqual(s,settings);
+  assert.deepEqual([...b.slice(330,332)],[0xc2,1]);
+  for(const [key,value] of [['aperture','ƒ/4.5'],['high','12800'],['threshold','1/60 s']]){
+    const f=file.fields.find(f=>f.offsets[0]===C.fields[key].offset);
+    assert.deepEqual([f.value,f.grade,plan.rows[key].state],[value,'Tested','Change']);
+  }
+  assert.equal(B.review(plan.output,2,s).output,plan.output);
+  assert.equal(B.review(plan.output,2,before).output,M.pack(src));
+  for(const [mode,iso,expected] of [[1,0,['high','threshold']],[3,0,['high']],[4,0,['aperture','high']],[2,11,['aperture']]]){
+    const r=B.review(M.pack(src),2,{...settings,mode,iso});
+    assert.deepEqual(r.errors,[]);
+    for(const k of ['aperture','high','threshold'])assert.equal(r.rows[k].state,expected.includes(k)?'Change':'Retained');
+  }
+  assert.equal(B.eligible('shutter',60),false);
+  assert.equal(B.eligible('aperture',50),false);
+  assert.equal(B.eligible('threshold',0),false);
+  const unknown=src.slice();unknown[1179]=255;M.seal(unknown);
+  const keep=B.review(M.pack(unknown),2,settings);
+  assert.equal(keep.rows.threshold.state,'Manual');
+  assert.equal(M.unpack(keep.output)[1179],255);
+}
 // Round 56. Change one metering setting at a time and retain the inactive value.
 const m1=M.pack(base);
 const m2=B.review(m1,1,{...initial,meterFace:0});
