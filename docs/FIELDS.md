@@ -167,3 +167,7 @@ This map uses ILCE-7M3 firmware 4.04 and NTSC. Offsets are zero-based hex, value
 All 13 Movie choices have original recall evidence. HD covers 24p 50M, 30p 16M or 50M, 60p 25M or 50M and 120p 60M or 100M. 4K covers 24p and 30p at 60M and 100M. AVCHD includes FX and FH. S&Q covers all eight capture rates at 30p plus 120 fps at 24p and 60 fps at 60p. The other 13 possible pairs are inferred. The 120 fps / 60p pair is invalid.
 
 The settings check ends at `0457`. Use both check bytes and all 256 trailer words. See the [format notes](FORMAT.md) and [synthetic tests](../tests/video.cjs).
+
+### V11 and V12 controls
+
+The [isolated trial](WRITE-TESTS.md#isolated-video-trial) changed one settings byte per file. The drive speed byte at `0488` lies beyond the settings checksum range, so only trailer bytes changed with it. The PP selector at `0313` also changed the check byte at `0035`. Selecting Off preserved all PP bank data. Both results matched the neighboring camera original throughout `0036–0FFF` while retaining the destination slot and timestamp. This establishes the file comparison only. Edited camera recall is pending.

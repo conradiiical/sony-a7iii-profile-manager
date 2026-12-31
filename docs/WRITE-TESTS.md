@@ -233,3 +233,18 @@ The test writer checks permission before making its final comparison through the
 ## Release decision
 
 The browser’s exclusive stream did not exclude the other Mac process. A second comparison, a backup and successful readback are useful, but none prevents this lost edit. The observer in automated tests cannot stand in for enforceable exclusion. For a single user, warn before saving and stop at the first detected conflict. This leaves a risk of losing an edit made to the same file in the final interval. Neither the warning nor these tests establish safe writes on removable media. Physical installation and restoration remain disabled. Any further physical trial requires separate approval.
+
+## Isolated video trial
+
+30 December 2026 · ILCE-7M3, firmware 4.04, NTSC. The [Node trial](../tools/video-trial.cjs) accepts two specific transitions. It has no filesystem access of its own. The [public test](../tests/video-trial.cjs) supplies synthetic data and a memory-only adapter. Neither browser app includes the trial.
+
+V11 verified the model, embedded filename, both check bytes and 256 trailer words, then rebuilt the integrity data on copies of 80 original files. All 80 matched exactly. The normal compiler rejected changes to all 79 video memories. Across 20 four-slot sets and two trial requests per set, only the two expected requests qualified. Each required an adjacent camera-made reference with exactly the requested difference in the settings region.
+
+| V12 target | Reference | Settings change | Other changed bytes |
+| --- | --- | --- | --- |
+| A M2, S&Q 60 fps to 30p | A M1 | AF drive Slow to Fast at `0488` | 14 trailer bytes |
+| B M4, Movie HD 30p 50M | B M3 | PP2 to Off at `0313` | Check byte `0035` and 28 trailer bytes |
+
+The private adapter checked both card identities and verified eight local backups. An independent implementation reconstructed the proposed files using the destination headers and reference settings. Both local rehearsals rejected stale contents. Each physical edit used a single fixed-size in-place write followed by a flush, reopen and comparison. In-place writes can be interrupted by power loss. The adapter never retries automatically.
+
+All eight files matched the expected readbacks, including six unchanged memories. The other tracked files and directory entries matched across 74 entries, excluding hidden items at the volume roots. Both cards ejected successfully. This test did not use the Chrome writer. Edited camera recall, persistence and recorded clips still need checking.

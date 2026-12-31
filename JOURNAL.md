@@ -485,3 +485,9 @@ In a read-only review of 80 original files, the previous check caught all 54 Mov
 The distinction matters for audio too. A camera can keep a Movie recording level while S&Q locks audio off. Showing the retained number as the active setting would give a photographer the wrong expectation. The viewer now separates those values and lets the photographer inspect the stored codes.
 
 We compared all 80 files with the observation record. Generated mixed-card tests demonstrated an individual stills write and restore while protected slots stayed untouched. These are software checks. Only 56 original recalls have been reported, and this work did not test footage or edited video recall.
+
+## 30 December 2026 · Two settings, two different checksum results
+
+For the first video edits, the camera had already made a useful prediction. On the S&Q card, M1 held Fast and M2 held Slow. On the Movie card, M3 had Picture Profile Off and M4 had PP2 selected. Each pair differed at exactly one settings byte. We could therefore compare every byte of our predicted settings with a camera original before writing.
+
+One easy mistake would have been to expect both settings checksums to change. The camera stops that calculation before the AF drive byte. Changing drive speed affected the trailer alone alongside the setting itself. Switching off PP2 affected both the check byte and the trailer. The [two readbacks](docs/WRITE-TESTS.md#isolated-video-trial) matched those predictions. The next question is whether the camera recalls the edited slots and records the expected footage.

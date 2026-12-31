@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add an isolated Node trial for S&Q AF drive and Movie Picture Profile selection. Two physical slot edits passed readback. Camera recall and clip tests remain pending. Both apps keep video read-only.
+
 - Identify Movie and S&Q memories before interpreting exposure or focus. Show read-only video columns, retained settings and raw codes in the manager, with mixed-file comparison in the standalone viewer.
 - Require the stills type and cleared S&Q flag for editable settings, templates and changed transfers. Preserve all intact originals in backups. Refuse changed transfers to or from protected files, even during recovery.
 - Add generated cases covering the 24 S&Q pairs, corrupt files, disagreement between stored values, mixed cards and offline draft preservation.
