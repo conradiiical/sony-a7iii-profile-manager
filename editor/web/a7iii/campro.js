@@ -59,7 +59,16 @@ const meterNames={1:'Multi',3:'Center',4:'Spot',5:'Entire Screen Avg.',6:'Highli
 const meterSizes={2:'Standard',3:'Large'},meterPoints={1:'Center',2:'Focus Point Link'};
 const focusModes={2:'Single-shot AF (AF-S)',3:'Continuous AF (AF-C)',4:'Automatic AF (AF-A)',6:'Direct manual focus (DMF)'};
 const focusNames={1:'Wide',2:'Center',4:'Flexible Spot: M',11:'Zone',12:'Expand Flexible Spot',40:'Flexible Spot: S',42:'Flexible Spot: L'};
+// Byte 381 is the exposure program for all three families. Only the
+// corroborated 0/0 pair is eligible for the stills path.
+function memoryFamily(bytes){
+  const type=bytes[0x017b],slow=bytes[0x05bc];
+  if(![0,1,4].includes(type))return 'Unknown';
+  if(slow!==(type===4?1:0))return 'Conflict';
+  return type===0?'Stills':type===1?'Movie':'S&Q';
+}
 function focusReading(bytes){
+  if(memoryFamily(bytes)!=='Stills')return {key:null,value:'Not a stills memory',grade:'Unknown'};
   const common=offsets=>offsets.every(i=>bytes[i]===bytes[offsets[0]])?bytes[offsets[0]]:null;
   const area=common(ranges.area),raw=common(ranges.size);
   // Older training cards left unused size bytes zeroed. Their only spot choice was M.
@@ -67,10 +76,141 @@ function focusReading(bytes){
   const size=legacyTraining&&raw===0?1:raw;
   const key=area===4?(spotKeys[size]??null):[1,2,11,12].includes(area)?area:null;
   const value=focusNames[key]??(area===null?'Mixed codes':area===4?'Unknown spot size':'Code '+area);
-  const grade=key===null?'Unknown':bytes[379]===1?'Inferred':'Tested';
+  const grade=key===null?'Unknown':'Tested';
   const note='Stored Flexible Spot size · '+(['S','M','L'][size]??'unknown')+
     ' · 0x01DD is separate and unresolved ('+bytes[477]+')';
   return {key,value,grade,note,size,legacyTraining};
+}
+// Read-only evidence from ILCE-7M3, firmware 4.04, NTSC. Never infer
+// activity from a dormant bank or pick a winner between disagreeing copies.
+function videoFields(b,family,field,u16){
+  let group='Recording';
+  const add=(name,at,value,grade='Observed',note='')=>{
+    if(value==null){value='Unknown';grade='Unknown'}
+    field(group,name,at,value,grade,note);
+  };
+  const conflict=(name,at,note)=>add(name,at,'Conflicting codes','Conflict',note);
+  const retained=(name,at,value,note='')=>add(name,at,value,'Retained',note);
+  const onOff=['Off','On'],sq=family==='S&Q';
+  add('Memory type',[0x17b,0x5bc],family,family==='Conflict'||family==='Unknown'?family:'Observed',
+    family==='Conflict'?'Type and S&Q flag disagree':family==='Unknown'?'Unrecognized type code':'Read only · NTSC 4.04 mapping');
+  if(family==='Unknown'||family==='Conflict')return;
+
+  const av=b[0x28f]===3,quality={4:'60i 17M FH',5:'60i 24M FX'}[b[0x293]];
+  const rates={0:60,2:30,3:24,4:120},bits={4:16,6:25,10:50,11:60,14:100};
+  const banks={'XAVC S HD':[0x4b3,0x4b5],'XAVC S 4K':[0x4af,0x4b1]};
+  const legal={'XAVC S HD':['24/50','30/16','30/50','60/25','60/50','120/60','120/100'],
+    'XAVC S 4K':['24/60','24/100','30/60','30/100']};
+  function setting(format,rate,bit){
+    const r=rates[rate],m=bits[bit];
+    if(legal[format].includes(r+'/'+m))return r+'p '+m+'M';
+  }
+  let format,record;
+  if(sq){
+    const playback={0:60,2:30,3:24}[b[0x5be]],capture=[,1,2,4,8,15,30,60,120][b[0x5c0]];
+    const invalid=playback===60&&capture===120;
+    const grade=playback===30||playback===24&&capture===120||playback===60&&capture===60?'Tested pair':'Inferred';
+    add('File format',0x17b,'XAVC S HD','Observed','S&Q ignores the Movie format');
+    add('Playback',0x5be,playback&&playback+'p');
+    add('Capture',0x5c0,capture&&capture+' fps');
+    if(invalid)conflict('Clip duration',[0x5be,0x5c0],'60p with 120 fps is unsupported');
+    else add('Clip duration',[0x5be,0x5c0],playback&&capture?Number((capture/playback).toFixed(3))+'×':null,grade,
+      'Nominal capture ÷ playback · footage unverified');
+  }else if(av){
+    format='AVCHD';
+    add('File format',0x28f,format);
+    add('Record setting',0x293,quality,'Tested combination');
+  }else if(b[0x28f]===9){
+    const pair=[0x28f,0x29f,0x2a1];
+    format={'0/1':'XAVC S HD','4/6':'XAVC S 4K'}[b[0x29f]+'/'+b[0x2a1]];
+    if(!format)conflict('File format',pair,'Unrecognized XAVC format pair');
+    else{
+      add('File format',pair,format);
+      const [r,m]=banks[format],at=[0x29d,0x295,r,m];
+      if(b[r]!==b[0x29d]||b[m]!==b[0x295])conflict('Record setting',at,'Shared and active bank values disagree');
+      else{
+        record=setting(format,b[r],b[m]);
+        add('Record setting',at,record,'Tested combination',record?'':'Unrecognized NTSC combination');
+      }
+    }
+  }else add('File format',0x28f,null);
+  group='Exposure';
+  const mode=b[0x17d],program=['','P · Program','A · Aperture priority','S · Shutter priority','M · Manual'][mode];
+  add('Exposure mode',0x17d,program||null);
+  const exposure=(name,at,value,fixed)=>add(name,at,value,'Observed',program?(fixed?'Fixed':'Automatic reading'):'Program unknown');
+  exposure('Aperture',[330,331],u16(330)?'f/'+u16(330)/100:null,mode===2||mode===4);
+  exposure('Shutter speed',[332,333,334,335],u16(332)&&u16(334)?u16(332)+'/'+u16(334)+' s':null,mode===3||mode===4);
+  add('ISO',0x191,{0:'Auto',23:'1600'}[b[0x191]]);
+  if(!sq)add('Auto Slow Shutter',0x2da,onOff[b[0x2da]],mode===2&&b[401]===0?'Observed':'Stored','Availability may vary');
+
+  group='Focus';
+  const focus={1:'MF',2:'AF-C'}[b[0x2d8]],af=focus==='MF'?'Retained':focus?'Observed':'Stored';
+  add('Focus mode',0x2d8,focus);
+  add('AF drive speed',0x488,['Slow','Normal','Fast'][b[0x488]],af);
+  add('AF tracking',0x2dc,['Responsive','Standard'][b[0x2dc]],af);
+  function copies(name,at,values,grade='Observed'){
+    const code=b[at[0]];
+    if(at.some(i=>b[i]!==code))return conflict(name,at,'Copies disagree');
+    add(name,at,values[code],grade);
+    if(values[code]!=null)return code;
+  }
+  const area=b[0x1dd];
+  copies('Focus area',[0x1dd,0x1df,0x68f,0x697],{1:'Wide',2:'Center',4:'Flexible Spot',11:'Zone'},
+    af==='Observed'&&sq&&![2,11].includes(area)?'Inferred':af);
+
+  group='Audio & proxy';
+  const audio=onOff[b[0x2a5]],level=b[0x2e0];
+  add('Audio recording',0x2a5,sq?'Off':audio,sq?'Locked':'Observed',sq?'Movie value retained below':'');
+  if(sq||audio==='Off')add('Audio level',0x2e0,'Unavailable','Locked');
+  else if(audio)add('Audio level',0x2e0,level<=31?String(level):null,[0,10,11,20,31].includes(level)?'Observed':'Inferred');
+  add('Wind noise reduction',0x2c3,onOff[b[0x2c3]],'Stored');
+  add('Level display',0x2e3,onOff[b[0x2e3]],'Stored');
+  add('Audio timing',0x2e5,['Live','Lip Sync'][b[0x2e5]],'Stored');
+  const forced=!sq&&(av||record==='120p 100M');
+  if(forced&&b[0x47b]!==0)conflict('Proxy',0x47b,'Expected Off in this mode');
+  else add('Proxy',0x47b,onOff[b[0x47b]],forced?'Locked':'Stored','Proxy output unverified');
+
+  group='Stabilization & crop';
+  const steady=copies('SteadyShot',[0x2a7,0x2c1],{0:'Off',2:'On'},sq?'Stored':'Observed');
+  const adjust=copies('Adjustment',[0x48d,0x491],['Auto','Manual'],steady===2?(sq?'Stored':'Observed'):'Retained');
+  copies('Focal length',[0x48f,0x493],{0:'8 mm',22:'50 mm'},steady===2&&adjust===1?(sq?'Stored':'Observed'):'Retained');
+  add('APS-C / Super 35mm',0x5d6,['Manual Off','Manual On','Auto'][b[0x5d6]],'Stored','Actual field of view unverified');
+  add('Manual crop preference',0x745,onOff[b[0x745]],b[0x5d6]===2?'Retained':'Stored');
+
+  group='Color';
+  add('White balance',0x197,{1:'Auto',14:'Temperature / Filter'}[b[0x197]]);
+  const kelvin=b[0x1d5];
+  add('Temperature',0x1d5,kelvin?kelvin*100+' K':null,b[0x197]!==14?'Retained':[45,55].includes(kelvin)?'Observed':'Inferred');
+  add('Picture Profile',0x313,['Off','PP1','PP2'][b[0x313]],'Stored','Selector only');
+
+  group='Stored values';
+  if(sq)retained('Movie audio',0x2a5,audio);
+  if(sq||audio!=='On')retained('Movie level',0x2e0,level<=31?String(level):null);
+  if(sq)retained('Movie format',0x28f,{3:'AVCHD',9:'XAVC S'}[b[0x28f]]);
+  if(sq||!av)retained('AVCHD quality',0x293,quality);
+  for(const [bank,[r,m]] of Object.entries(banks)){
+    if(bank!==format)add(bank,[r,m],setting(bank,b[r],b[m]),sq||format?'Retained':'Stored');
+  }
+  if(!sq&&!format)add('XAVC selectors',[0x29f,0x2a1,0x29d,0x295],'Unresolved','Raw');
+  if(sq||av)retained('XAVC selectors',[0x29f,0x2a1,0x29d,0x295],'Inactive');
+  retained('Stills focus',0x2d2,'Inactive');
+  add('Unmapped',[0x63b,0x2c9],'Unmapped','Raw');
+}
+
+// Video rows vary by format. Use semantic keys, never the position of a
+// stills field, to compare AVCHD, XAVC S and S&Q side by side.
+function videoRows(profiles){
+  const groups=new Map();
+  profiles.forEach((profile,column)=>{
+    if(!profile||profile.family==='Stills')return;
+    for(const f of profile.fields){
+      if(!groups.has(f.group))groups.set(f.group,new Map());
+      const group=groups.get(f.group);
+      if(!group.has(f.name))group.set(f.name,{...f,cells:Array(profiles.length).fill(null)});
+      group.get(f.name).cells[column]=f;
+    }
+  });
+  return [...groups.values()].flatMap(group=>[...group.values()]);
 }
 function parseProfile(bytes, expectedSlot) {
   const text = (pos,length)=>String.fromCharCode(...bytes.subarray(pos,pos+length));
@@ -87,9 +227,14 @@ function parseProfile(bytes, expectedSlot) {
     const code=bytes[i], label=map[code];
     field(group,name,i,label??'Code '+code,label?grade:'Unknown',note);
   }
+  const family=memoryFamily(bytes);
+  if(family!=='Stills'){
+    const issues=checkProfile(bytes);
+    if(!issues.length)videoFields(bytes,family,field,u16);
+    return {bytes,slot:+match[1],stamp,fields,issues,family};
+  }
   const mode=bytes[0x17d], auto=bytes[0x191]===0;
-  choice('Exposure','Shooting mode',0x17d,{1:'P · Program',2:'A · Aperture',3:'S · Shutter',4:'M · Manual'},'Tested',
-    bytes[0x17b]===1?'Possible video preset · unverified':'');
+  choice('Exposure','Shooting mode',0x17d,{1:'P · Program',2:'A · Aperture',3:'S · Shutter',4:'M · Manual'});
   field('Exposure','Aperture',[330,331],u16(330)?'ƒ/'+u16(330)/100:'Unknown',u16(330)?'Tested':'Unknown',[1,3].includes(mode)?'Auto · stored':'');
   const a=u16(332), b=u16(334);
   field('Exposure','Shutter time',[332,333,334,335],a&&b?(b===1?a:a+'/'+b)+' s':'Unknown',a&&b?'Tested':'Unknown',[1,2].includes(mode)?'Auto · stored':'');
@@ -351,7 +496,7 @@ function parseProfile(bytes, expectedSlot) {
   choice('Color & metering','Spot metering point',0x5d4,meterPoints,'Tested',spotNote);
   choice('Color & metering','Face priority in Multi',0x73f,{1:'Off',2:'On'},'Tested',
     bytes[0x1d9]===1?'':meterNames[bytes[0x1d9]]?'Stored · inactive':'Metering mode unknown');
-  return {bytes,slot:+match[1],stamp,fields,issues:checkProfile(bytes)};
+  return {bytes,slot:+match[1],stamp,fields,family,issues:checkProfile(bytes)};
 }
 
-if (typeof module !== 'undefined' && module.exports) module.exports = {meterNames,meterSizes,meterPoints,ranges,spotKeys,focusModes,focusNames,focusReading,parseProfile,checkProfile,readShift,shiftOffsets,testedShift};
+if (typeof module !== 'undefined' && module.exports) module.exports = {videoRows,memoryFamily,meterNames,meterSizes,meterPoints,ranges,spotKeys,focusModes,focusNames,focusReading,parseProfile,checkProfile,readShift,shiftOffsets,testedShift};

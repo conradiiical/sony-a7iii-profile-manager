@@ -3,7 +3,7 @@ const source51=profiles.findIndex(p=>p.group==='Round 50'&&p.slot===4);
 function createM4(){
   const bytes=Uint8Array.from(atob(archive[source51][2]),c=>c.charCodeAt(0));
   const src=parseProfile(bytes,4);
-  if(src.issues.length||bytes[0x313]!==7||bytes[0x200]!==0)throw Error('Invalid JPEG template');
+  if(src.family!=='Stills'||src.issues.length||bytes[0x313]!==7||bytes[0x200]!==0)throw Error('Invalid JPEG template');
   function level(id,limit){
     const n=$(id).valueAsNumber;
     if(!Number.isInteger(n)||Math.abs(n)>limit)throw Error('Out of range · '+id);

@@ -1,6 +1,6 @@
 # A7 III CAMPRO field notes
 
-The [slot look picker](MANAGER.md#slot-look-picker) reuses the existing Creative Style, white balance, dynamic range, Picture Effect and PP fields. A memory set groups slot settings in the app. Display names and categories add no camera bytes. The planned video outline introduces no editable fields, offsets or changes to transfer eligibility.
+The [slot look picker](MANAGER.md#slot-look-picker) reuses the existing Creative Style, white balance, dynamic range, Picture Effect and PP fields. A memory set groups slot settings in the app. Display names and categories add no camera bytes. See [Video memories](#video-memories) for the separate read-only interpretation. The 383-row JSON field list remains the stills layout.
 
 [Round N](WRITE-TESTS.md#round-n) leaves the camera format and write allowlist unchanged. A recipe label requires a unique match across every setting specified by the look, including zero values. Restore reminders compare known decoded settings, including inactive banks, with the corresponding draft. Neither label is stored in camera files.
 
@@ -140,3 +140,30 @@ Round 52 verified Auto A0.5, B1.5, G0.25 and M0.75 plus inactive Cloudy A2.5 and
 ### Four-slot camera check
 
 [Round B](WRITE-TESTS.md#round-b) exercised A with JPEG and Portrait, S with uncompressed RAW + JPEG and Vivid, P with JPEG and PP3, and M with uncompressed RAW and Neutral. PP3 Black Level +3 coexisted with inactive PP1 +5. The camera checks passed and all four saved files matched after reinsertion. These are observations of specific combinations. They do not promote an unverified field or establish how every shutter speed will recall. Round C changes permission and recovery handling only.
+
+## Video memories
+
+The [decoder](../editor/web/a7iii/campro.js) classifies the file before exposing any stills settings. Check integrity and the expected slot first. The returned `family` is Stills, Movie, S&Q, Unknown or Conflict. For non-stills the manager returns `s: null` and provides read-only `file.fields`. Fields depend on family and format. Match video rows by group and name. Never index them as stills rows.
+
+This map uses ILCE-7M3 firmware 4.04 and NTSC. Offsets are zero-based hex, values decimal. It describes a sample of 54 Movie, 25 S&Q and one still memory. The owner reported 56 successful original recall checks, including 36 Movie, 19 S&Q and one still. The other 24 files have storage evidence only. No edited video recall, recorded footage, other firmware or PAL behavior is established.
+
+| Offsets | Reading |
+| --- | --- |
+| `017B / 05BC` | 0/0 stills, 1/0 Movie, 4/1 S&Q. Unknown type or disagreement stays read-only. |
+| `017D`, `014A–014F`, `0191` | 1 P, 2 A, 3 S, 4 M. Little-endian 16-bit aperture / 100, shutter numerator and denominator. Zero denominator is unknown. P stores automatic readings, A fixes aperture, S fixes shutter and M fixes both. ISO 0 Auto or 23 for 1600 observed. |
+| `028F / 0293` | Movie 3 AVCHD with 5 for 60i 24M FX or 4 for 60i 17M FH. XAVC data is retained. |
+| `028F / 029F / 02A1` | Movie 9 XAVC S with 0/1 HD or 4/6 4K. Require both indicators. |
+| `029D / 0295` | Shared XAVC rate and bitrate must match the selected HD copy at `04B3 / 04B5` or 4K copy at `04AF / 04B1`. Rate 0/2/3/4 means 60/30/24/120p. Bitrate 4/6/10/11/14 means 16/25/50/60/100 Mbps. |
+| `05BE / 05C0` | S&Q playback 0/2/3 means 60/30/24p. Capture 1–8 means 1, 2, 4, 8, 15, 30, 60, 120 fps. Ignore Movie banks for the active reading. |
+| `02D8 / 0488 / 02DC` | Focus 1 MF or 2 AF-C, drive 0 Slow, 1 Normal, 2 Fast, tracking 0 Responsive or 1 Standard. Under MF the AF settings are retained. Ignore stills focus `02D2`. |
+| `01DD / 01DF / 068F / 0697` | Require agreement. Movie 1 Wide, 2 Center, 4 Flexible Spot, 11 Zone. Only Center and Zone isolated for S&Q. |
+| `02A5 / 02C3 / 02E3 / 047B` | Audio, wind reduction, level display and proxy use 0 Off or 1 On. Proxy was forced off for AVCHD and 120p 100M. Proxy output unverified. |
+| `02E0 / 02E5` | Level 0–31, sampled 0/10/11/20/31. Audio timing 0 Live or 1 Lip Sync. S&Q locks audio off. Movie audio off retains the previous level. |
+| `02A7 / 02C1`, `048D / 0491`, `048F / 0493` | Check both copies of each. SteadyShot 0 Off or 2 On, adjustment 0 Auto or 1 Manual. Only manual codes 0 for 8 mm and 22 for 50 mm established. |
+| `05D6 / 0745` | 0 Manual Off, 1 Manual On, 2 Auto. The second byte remembers the manual selection. No actual field-of-view claim. |
+| `02DA / 0197 / 01D5 / 0313` | Movie Auto Slow Shutter 0 Off or 1 On. WB 1 Auto, 14 Temperature/Filter. Kelvin ×100 sampled at 45 and 55. Picture Profile selector 0 Off, 1 PP1, 2 PP2. Bank contents unverified. |
+| `063B / 02C9` | Opaque, shown as raw codes only. |
+
+All 13 Movie choices have original recall evidence. HD covers 24p 50M, 30p 16M or 50M, 60p 25M or 50M and 120p 60M or 100M. 4K covers 24p and 30p at 60M and 100M. AVCHD includes FX and FH. S&Q covers all eight capture rates at 30p plus 120 fps at 24p and 60 fps at 60p. The other 13 possible pairs are inferred. The 120 fps / 60p pair is invalid.
+
+The settings check ends at `0457`. Use both check bytes and all 256 trailer words. See the [format notes](FORMAT.md) and [synthetic tests](../tests/video.cjs).

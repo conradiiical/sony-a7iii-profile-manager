@@ -475,3 +475,13 @@ Indoor Family describes what the photographer is shooting. Vintage Warm describe
 One useful distinction emerged in testing. A PP assignment can identify a saved set and version. Two Creative Style recipes can have exactly the same adjustments. In that case the header shows the camera style and the picker can show more than one match. The Library distinguishes stored assignments from matching values.
 
 Chrome checks used generated workspaces and card files. Browsing a different PP set and pressing Escape preserved the drafts. Choosing a bank changed one column and Undo brought it back. The video outline reserves a place for future controls. This work establishes no new camera mappings or visual color matches.
+
+## 30 December 2026 · Why a shutter-priority memory can be video
+
+Two memories can both read S at 1/250 and mean different things. The exposure program describes who controls aperture and shutter speed. Another pair of bytes distinguishes stills, Movie and Slow & Quick Motion.
+
+In a read-only review of 80 original files, the previous check caught all 54 Movie memories and missed all 25 S&Q memories. Two video memories also recalled manual focus while the stills focus field continued to say continuous autofocus. The manager now checks both family indicators first, reads video focus separately and keeps video out of the stills editor.
+
+The distinction matters for audio too. A camera can keep a Movie recording level while S&Q locks audio off. Showing the retained number as the active setting would give a photographer the wrong expectation. The viewer now separates those values and lets the photographer inspect the stored codes.
+
+We compared all 80 files with the observation record. Generated mixed-card tests demonstrated an individual stills write and restore while protected slots stayed untouched. These are software checks. Only 56 original recalls have been reported, and this work did not test footage or edited video recall.

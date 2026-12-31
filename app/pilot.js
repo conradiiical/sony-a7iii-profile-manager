@@ -18,7 +18,7 @@ function eligible(reader,plan){
   if(!roots.has(reader)||!plan.backup||plan.restore||plan.kind!=='Install'||
     !L.same(plan.targets,[4])||!L.same(plan.changed,[4])||p.errors.length||p.included.length)return false;
   const original=unpack(plan.files[4]),s=C.decoded(original,4).s;
-  if(!L.same(reader.loaded[4],s)||s.wb!==1||s.ab1!==3||s.gm1!==0||s.pp!==0||s.effect!==0)return false;
+  if(!s||!L.same(reader.loaded[4],s)||s.wb!==1||s.ab1!==3||s.gm1!==0||s.pp!==0||s.effect!==0)return false;
   const row=p.rows.gm1;
   if(row.state!=='Change'||row.grade!=='Tested'||row.request!==2||
     Object.entries(p.rows).some(([k,r])=>k!=='gm1'&&r.request!==r.old))return false;

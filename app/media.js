@@ -1,5 +1,5 @@
 'use strict';
-const {parseProfile}=require('../editor/web/a7iii/campro');
+const {parseProfile,memoryFamily}=require('../editor/web/a7iii/campro');
 const slots=[1,2,3,4], path=['PRIVATE','SONY','SETTING','7M3N'];
 function check(condition,message='Invalid data'){if(!condition)throw Error(message)}
 function filename(slot){check(slots.includes(slot),'Invalid position');return 'CAMPRO0'+slot+'.DAT'}
@@ -20,6 +20,17 @@ function validate(bytes,slot){
   const file=parseProfile(bytes,slot);
   check(!file.issues.length,'Invalid M'+slot+' · '+file.issues.join(', '));
   return file;
+}
+// A backup may contain any intact family. Changing either side of a
+// transfer requires a recognized still, including retry and restore.
+const still=bytes=>memoryFamily(bytes)==='Stills';
+function requireStills(bytes,n){
+  check(still(bytes),'M'+n+' · '+memoryFamily(bytes)+' is read-only. Choose a stills memory.');
+}
+function checkTransfer(before,after,n){
+  if(equal(before,after))return;
+  requireStills(before,n);
+  requireStills(after,n);
 }
 // A checksum proves consistency, not provenance. Never treat known training data as originals.
 function original(bytes,n){
@@ -62,4 +73,4 @@ async function scan(reader){
   }
   return {files,errors};
 }
-module.exports={MemoryConflict,compareFiles,check,slots,path,filename,equal,validate,original,seal,fixture,pack,unpack,digest,scan};
+module.exports={still,requireStills,checkTransfer,MemoryConflict,compareFiles,check,slots,path,filename,equal,validate,original,seal,fixture,pack,unpack,digest,scan};

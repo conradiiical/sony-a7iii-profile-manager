@@ -2,6 +2,18 @@
 
 Run `node tools/build-manager.cjs` and `node tools/preview.cjs` from the repository root with Node 22 or later. Open http://127.0.0.1:47831/ in desktop Chrome. The manager opens the personal library with no selected card. SD card writes and direct camera control are disabled.
 
+## Read-only video
+
+Connect the card or select its 7M3N folder with view access. **Video settings** opens automatically when a valid file identifies a Movie, S&Q, conflicting or unknown type. Columns follow M1–M4. Check each heading for its family. A dash means that row has no reading for the slot. For a single file or a mix of copied files, open [viewer.html](../viewer.html) offline.
+
+- **Stills drafts** opens your local workspace. **View card settings** returns to the comparison. Switching views leaves your drafts intact. An assigned stills draft can exist behind a video slot. The draft cannot overwrite that slot.
+- **Recheck** compares the selected file with the original connection. If the file changed, reconnect to inspect a fresh reading. **Read all** in the drafts view imports only recognized stills, leaving drafts behind protected slots alone. Write all is unavailable when any slot is protected. A stills slot remains independently eligible for review.
+- **Show codes** displays hexadecimal offsets and decimal stored bytes. Automatic exposure readings may change when you recall the memory. Retained values belong to inactive settings. Stored values do not prove menu availability or recording behavior. A tested pair or combination means that setting was recalled during research. It makes no claim about the particular file you opened.
+- On S&Q, playback and capture are distinct. The multiplier estimates clip duration relative to elapsed time. For example, 120 fps at 30p gives 4× duration. Audio stays off even if Movie audio was enabled.
+- The [mapping](FIELDS.md#video-memories) covers firmware 4.04 in NTSC mode. The tool cannot establish firmware or region from these codes. Treat other configurations as unverified. Inspect unknown or conflicting values on the camera.
+
+Backups retain the original files byte for byte, including video. An exact match requires no write. The app blocks changes to or from a protected file, including restore, missing-slot creation from a backup and retry of an older operation. Keep the originals if a protected slot needs recovery. No video template, mode conversion or video editor is included.
+
 ## Unified Library
 
 Choose **Library** in the sidebar. Memory Manager remains the starting screen. List opens with memory sets expanded as a group. Use the arrow on a set to see M1–M4, or select a row to inspect it on the right. Grid shows the same collection with four position summaries on each memory set. Switch views without closing the selection. Use **Back** inside the pane to retrace a link, or Escape to close the pane.
@@ -17,7 +29,7 @@ In **Memory Manager**, choose a setup and open the second selector in that slot.
 
 Choose **Picture Profile**, browse a saved set, then select PP1–PP10. Changing sets inside the picker previews the choices. Escape cancels. Choosing a bank applies the set and active number together to that column. Choose **Picture Profile off** to keep the stored banks. Use **Undo** to reverse the local change. Saving a setup or writing to a card remains separate.
 
-The table groups exposure, focus, drive and image quality under **Shooting settings**. **Look settings** covers white balance, Picture Profile, Creative Style, DRO / Auto HDR and Picture Effect. The detailed PP set row still lets you change the stored set while keeping the active number. **Video settings** lists planned sections only. It has no editable controls and adds no fields to card writes.
+The table groups exposure, focus, drive and image quality under **Shooting settings**. **Look settings** covers white balance, Picture Profile, Creative Style, DRO / Auto HDR and Picture Effect. The detailed PP set row still lets you change the stored set while keeping the active number. The [read-only video view](#read-only-video) opens when a connected source includes a video or unrecognized memory.
 
 ### Find a saved setup
 

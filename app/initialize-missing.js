@@ -18,6 +18,7 @@ async function read(handle,n,hash){
   check(f.name===filename(n)&&f.size===4608,'Unexpected memory file size.');
   const data=new Uint8Array(await f.arrayBuffer());
   const profile=original(data,n);
+  M.requireStills(data,n);
   check(await digest(data)===hash,'Unexpected M'+n+' contents.');
   return {data,profile,modified:f.lastModified};
 }

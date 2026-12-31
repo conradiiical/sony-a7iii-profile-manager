@@ -116,6 +116,8 @@ async function connect(destination){
         kind:undo?'Restore':'Retry',restore:undo?view.backup:w.cardOperation.restore};
     }else plan=await Card.review(w,store,reader,ns,{restore,extras});
     if(!plan.backup)return {plan};
+    // A recovery record may predate the video guard. Check before any picker.
+    for(const n of plan.changed)M.checkTransfer(unpack(plan.files[n]),unpack(plan.plans[n].output),n);
     // Expose a display copy only. A mutated review cannot supply the writer's bytes.
     const display=copy(plan),fingerprint=await digest(plan),expected=copy(plan.files),picked=new Map();
     let phase='pick',index=0,baseline=reader,anchor,version=w.version;
@@ -208,6 +210,7 @@ async function connect(destination){
       for(const n of plan.changed){
         const out=unpack(plan.plans[n].output);
         M.original(out,n);
+        M.checkTransfer(unpack(expected[n]),out,n);
         await verify('ready',n);
         await record(w,store,op=>op.status[n]='Attempted · unverified');version++;
         await verify('before',n);

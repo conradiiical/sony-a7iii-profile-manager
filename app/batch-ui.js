@@ -9,6 +9,7 @@ function restoreNotice(w,ns,file){
     if(!w.drafts[n])return false;
     const draft=require('./library').effective(w,w.drafts[n]);
     const actual=C.decoded(M.unpack(file(n)),n).s;
+    if(!actual)return false;
     return C.keys.some(k=>draft[k]!=null&&actual[k]!=null&&draft[k]!==actual[k]);
   });
   if(!changed.length)return '';

@@ -733,3 +733,21 @@ dialog:has(.archiveItem),dialog:has(.archiveConfirm){max-width:min(94vw,500px)}
 .libTile .recipeValues .magenta{color:#eca8d8}
 .libTile .libFoot{min-width:0;overflow-wrap:anywhere}
 .libTile .libFoot button{flex:none}
+
+/* Separate the connected camera values from local editable stills drafts. */
+.videoSwitch{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 10px;color:#c5cfdd}
+.simple .sheet .videoHead{--tint:#61b6ba;text-align:left;vertical-align:top}
+.videoHead strong{font-size:1.15rem;display:block;margin:7px 0 3px}
+.videoSheet .corner .link,.videoHead .link{padding:3px 0;min-height:26px}
+.videoSheet .corner label.box{display:flex;width:fit-content;font-size:.81rem;margin-top:5px}
+.videoSheet .videoHead .coltop{justify-content:space-between;align-items:center}
+.videoSheet .videoHead .coltop small{font-size:.78rem;color:#a7d8cd}
+.videoSheet .videoHead .coltop b{font-size:.94rem}
+.videoSheet .corner h1{font-size:1.06rem;margin:0}
+.videoSheet tbody td{font-size:.91rem;padding-block:8px;overflow-wrap:anywhere}
+.videoSheet small,.videoSheet code{display:block;font-size:.78rem;color:#aebacc;line-height:1.35;font-weight:440}
+.videoSheet td[data-grade="Retained"] span{color:#b7c2ce}
+.videoSheet td:is([data-grade="Unknown"],[data-grade="Conflict"],[data-grade="Inferred"]) span{color:#ffc17a}
+.videoSheet code{margin-top:5px;font-size:.75rem}
+.videoSheet:not(:has(#videoRaw:checked)) code{display:none}
+.videoSheet th:focus{outline:2px solid var(--amber);outline-offset:-3px}

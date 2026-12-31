@@ -8,7 +8,9 @@ Inspect and compare the four M1–M4 shooting memories saved by a Sony α7 III (
 
 **[Library](docs/MANAGER.md#unified-library)** · Find a saved set, expand its slots and see which version of a shooting setup each slot uses. Search for a look, check where it appears, then open it in the appropriate editor. You can do this offline without connecting a card.
 
-**[Choose a look](docs/MANAGER.md#slot-look-picker)** · Each column has a shooting setup and a look selector. Choose a Creative Style recipe or pick a numbered look from a Picture Profile set. Use **Browse Looks** to inspect the collection. Video settings are a preview of planned controls only.
+**[Choose a look](docs/MANAGER.md#slot-look-picker)** · Each column has a shooting setup and a look selector. Choose a Creative Style recipe or pick a numbered look from a Picture Profile set. Use **Browse Looks** to inspect the collection.
+
+**[Movie and S&Q](docs/MANAGER.md#read-only-video)** · View video memories alongside one another in Memory Manager or open copies in the offline viewer. The decoder uses the α7 III firmware 4.04 NTSC observations. Video editing and writes are disabled. Only verified stills slots can receive changes.
 
 **[Memory sets](docs/MANAGER.md#memory-sets)** · Save and recall M1–M4 together from the top-left corner. **New set** starts four fresh setups. The set menu lets you rename, copy, archive and restore sets. **Read all** checks all four files before replacing drafts. In the personal writer, **Write all** backs up the originals and asks once before writing just the changed slots. Chrome passed a [four-slot write and restore](docs/WRITE-TESTS.md#memory-package-trial) on a disposable SD card.
 
@@ -82,7 +84,7 @@ The [settings registry](app/settings.js) and [compiler](app/compiler.js) model d
 | Resource | Use |
 |---|---|
 | [Decoder](editor/web/a7iii/campro.js) | Read the file and inspect each field, offset, raw value, confidence and activation note |
-| [Machine-readable map](docs/fields.json) | 383 settings rows with zero-based decimal offsets, including 25 controls in each of ten Picture Profile banks |
+| [Machine-readable map](docs/fields.json) | 383 stills settings rows with zero-based decimal offsets, including 25 controls in each of ten Picture Profile banks |
 | [Factory reference](docs/factory.json) | Display values observed after resetting all ten banks on one body, indexed by decimal byte offset |
 | [Application source](editor/web/a7iii/) | Comparison UI, decoder, historical M4 experiment and original archive test suite |
 | [Synthetic tests](tests/decoder.cjs) | Exercise all four slots without sharing camera files |
@@ -98,9 +100,9 @@ The parser throws on an unexpected layout. Always inspect `issues` for integrity
 ### Rebuild and test
 
 - Run `python3 tools/build.py` to regenerate the public viewer using only the files here. No private data or dependencies are needed for this step.
-- Run `npm test` for 17 Node suites, including a disposable local-file exercise. With Playwright and desktop Chrome available, `npm run test:chrome` rebuilds the manager and runs 17 browser suites across the release, viewer and isolated test previews.
+- Run `npm test` for 18 Node suites, including a disposable local-file exercise. With Playwright and desktop Chrome available, `npm run test:chrome` rebuilds the manager and runs 18 browser suites across the release, viewer and isolated test previews.
 - For full coverage, also run `npm run test:initialize`, `npm run test:setup`, `npm run test:directory` and `npm run test:personal`. Stop the personal launcher before its test uses port 47832. These checks use generated files.
-- Run `node tests/decoder.cjs` with Node 22+ for the synthetic decoder suite.
+- Run `node tests/decoder.cjs` with Node 22+ and `node tests/video.cjs` for the synthetic decoder suites. After building both interfaces, run `node tests/video-ui.cjs` to check mixed memories offline in desktop Chrome.
 - With Playwright available to Node and desktop Chrome installed, run `node tests/viewer.cjs` to exercise the viewer offline.
 
 The historical [build.py](editor/web/a7iii/build.py) and [test.cjs](editor/web/a7iii/test.cjs) preserve the research workflow. They require the private 228-file archive, manifest and exact reference exports. The fixed-template Lamplight experiment depends on a specific M4 file. Its download function is excluded from the public viewer. Never install generated test data or publish an archive build. The original research files, photographs, machine paths and development credentials are excluded.

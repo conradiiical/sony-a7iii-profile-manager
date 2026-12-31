@@ -412,7 +412,12 @@ async function catalogAction(cmd,item,recent){
     check(snapshot,'Open Backups to check this snapshot.');
     await S.verifySnapshot(snapshot);
     return dialog('Last verified settings','<p>Local backup · '+esc(time(snapshot.date))+' · Current card contents may differ.</p>'+
-      each(snapshot.items,i=>detail('M'+i.slot,fields(C.decoded(M.unpack(i.data),i.slot).s,C.keys.filter(k=>!C.fields[k].bank)))));
+      each(snapshot.items,i=>{
+        const {s,file}=C.decoded(M.unpack(i.data),i.slot);
+        return detail('M'+i.slot+(s?'':' · '+esc(file.family)+' · Read only'),s?
+          fields(s,C.keys.filter(k=>!C.fields[k].bank)):
+          each(file.fields,f=>'<p>'+esc(f.name+' · '+f.value+' · '+f.grade)+' '+esc(f.note)+'</p>'));
+      }));
   }
   if(item?.card){
     /* @directory */
@@ -868,6 +873,10 @@ function columnActions(n,d,s,changed){
   const saved=d&&!changed&&!unsaved;
   const save=saved?btn('storeColumn:'+n,icon('check')+'Saved','saveColumn synced',true,'M'+n+' setup saved in library'):
     btn('storeColumn:'+n,'Save','saveColumn',invalid||unsaved,'Save M'+n+' setup');
+  const protectedSlot=source?.videos?.[n];
+  if(protectedSlot)return '<div class="cardActions">'+save+
+    btn('readColumn:'+n,'View '+esc(protectedSlot.family),'',readBlocked,'View read-only M'+n)+
+    btn('cardReview:'+n,'Write','',true,'M'+n+' is read-only')+'</div>'+warn(err);
   const read=btn('readColumn:'+n,loaded?icon('check')+'Loaded':icon('readCard')+'Read',loaded?'synced':'',
     readBlocked/* @directory */||!!loaded/* @endDirectory */,
     /* @directory */loaded?'M'+n+' loaded · Matches the last verified card settings':/* @endDirectory */'Read M'+n+(loaded?' again':''));
@@ -1094,7 +1103,8 @@ function memoryControls(states,filled,view){
       slots.map(n=>t.drafts[n]?A.color(w,t.drafts[n],n):null)])];
   const button=(action,text,done,match,disabled,hint,style='')=>
     btn(action,match?icon('check')+done:text,style+(match?' synced':''),locked||!!match||disabled,hint);
-  const why=!complete?'Assign all four memories first':invalid?'Resolve the highlighted settings first':
+  if(hasVideo())writable=false;
+  const why=hasVideo()?'Video and unrecognized slots are read-only':!complete?'Assign all four memories first':invalid?'Resolve the highlighted settings first':
     !writable?'Connect a writable card and set up backups':'Write changed slots to the card';
   return '<div class="setStripe" aria-hidden="true">'+each(slots,n=>'<i data-swatch="'+A.color(w,w.drafts[n],n)+'"></i>')+'</div>'+
     '<div class="setHeading"><h1>Memory Manager</h1>'+menu+'</div>'+
@@ -1109,7 +1119,43 @@ function memoryControls(states,filled,view){
     view('advancedAll','Advanced',sections.every((_,i)=>i===4||expanded.has(i)))+'</div>'+
     (w.prefs.archived.length?btn('archivedProfiles','Archived ('+A.profiles(w,true).length+')','link'):'');
 }
+// A reader owns a verified snapshot. Closing or switching cards discards
+// the view, and no video file is ever placed in a draft or undo record.
+const showDrafts=new WeakSet(),rawVideo=new WeakSet();
+const hasVideo=()=>!!source?.videos&&Object.keys(source.videos).length>0;
+function videoSheet(){
+  const profiles=slots.map(n=>source.videos[n]);
+  const rows=require('../editor/web/a7iii/campro').videoRows(profiles);
+  const heads=each(slots,n=>{
+    const item=source.videos[n],problem=source.errors[n];
+    const text=name=>item?.fields.find(f=>f.name===name)?.value;
+    const caption=problem||(!item?'Open Stills drafts to edit':
+      [text('File format'),text('Record setting')||text('Playback')].filter(Boolean).join(' · ')||'Check the type codes');
+    return '<th scope="col" id="videoHead'+n+'" tabindex="-1" class="memory videoHead"><div class="coltop"><b>M'+n+'</b>'+
+      '<small>'+(problem?'Check file':item?'Read only':'Photo')+'</small></div><strong>'+
+      esc(problem?'Unavailable':item?.family||'Stills')+'</strong><small>'+esc(caption)+'</small>'+
+      (item&&!problem?btn('readColumn:'+n,'Recheck','link',!!(w.cardOperation||w.recovery),'Recheck M'+n):'')+'</th>';
+  });
+  let last='';
+  const body=each(rows,r=>{
+    const band=r.group===last?'':'<tr class="sheetGroup"><th colspan="5">'+esc(r.group)+'</th></tr>';
+    last=r.group;
+    return band+'<tr><th scope="row">'+esc(r.name)+'</th>'+each(r.cells,(f)=>{
+      if(!f)return '<td class="vacant">—</td>';
+      const raw=f.offsets.map(i=>'0x'+i.toString(16).padStart(4,'0').toUpperCase()).join(' / ')+' · '+f.raw;
+      const note=[f.grade==='Observed'?'':f.grade,f.note].filter(Boolean).join(' · ');
+      return '<td data-grade="'+f.grade+'"><span>'+esc(f.value)+'</span>'+
+        (note?'<small>'+esc(note)+'</small>':'')+'<code>'+esc(raw)+'</code></td>';
+    })+'</tr>';
+  });
+  return '<div class="sheet videoSheet"><table aria-label="Read-only card settings"><thead><tr><th class="corner">'+
+    '<h1>Video settings</h1>'+btn('showDrafts','Stills drafts →','link')+
+    '<label class="box"><input type="checkbox" id="videoRaw" '+(rawVideo.has(source)?'checked':'')+'> Show codes</label></th>'+heads+
+    '</tr></thead><tbody>'+body+'</tbody></table></div>';
+}
+
 function home(){
+  if(!extended&&hasVideo()&&!showDrafts.has(source))return videoSheet();
   const ds=w.drafts,states=slots.map(n=>state(ds[n])),filled=slots.filter(n=>ds[n]);
   const labels={assign:'Shooting setup',package:'PP set',pp:'Active Picture Profile',ab:'Amber / Blue',gm:'Green / Magenta'};
   const active=states[slot-1];
@@ -1196,9 +1242,10 @@ function home(){
     const view=(action,label,on)=>`<button type="button" data-a="${action}" aria-pressed="${on}" class="${on?'on':''}">${label}</button>`;
     const corner=memoryControls(states,filled,view);
     const examples=/* @lab */demo?'<div class="quickGuide">Exploring examples '+btn('workspace','Switch to my workspace','link')+'</div>':/* @end */'';
-    const video='<tr class="sheetGroup plannedVideo"><th colspan="5"><details><summary>Video settings <small>Planned</small></summary>'+
-      '<p>Movie mode · File format · Frame rate · Record setting · Slow & Quick</p><p>Video editing is planned for a future update.</p></details></th></tr>';
-    return examples+warnings+'<div class="sheet"><table><thead><tr><th class="corner">'+corner+'</th>'+each(slots,memoryHead)+
+    const video=hasVideo()?'':'<tr class="sheetGroup plannedVideo"><th colspan="5"><details><summary>Video settings <small>Read only</small></summary>'+
+      '<p>Connect a card with Movie or S&amp;Q memories to see recording, focus, audio and stabilization settings. Your stills drafts stay separate.</p></details></th></tr>';
+    return (hasVideo()?'<div class="videoSwitch">Stills drafts · Video slots are protected '+btn('showVideo','View card settings')+'</div>':'')+
+      examples+warnings+'<div class="sheet"><table><thead><tr><th class="corner">'+corner+'</th>'+each(slots,memoryHead)+
       '</tr></thead><tbody>'+rows+video+'</tbody></table></div>';
   }
   /* @lab */
@@ -2610,8 +2657,9 @@ async function readMemories(){
     files=await Card.inspect(reader);
     settings=Object.fromEntries(slots.map(n=>[n,C.decoded(M.unpack(files[n]),n).s]));
   }catch(e){return stopCardReview(e,'Read stopped')}
-  const actions=Object.fromEntries(slots.map(n=>[n,A.readAction(w,w.drafts[n],settings[n])]));
-  const changed=slots.filter(n=>actions[n]!=='keep');
+  const stills=slots.filter(n=>settings[n]);
+  const actions=Object.fromEntries(stills.map(n=>[n,A.readAction(w,w.drafts[n],settings[n])]));
+  const changed=stills.filter(n=>actions[n]!=='keep');
   return protectDrafts(changed,'Read all four memories?','Read all',async()=>{
     check(source===reader&&w===workspace&&canReview(),'The card or workspace changed. Read again.');
     try{await Card.current(w,db,reader,files)}
@@ -2620,9 +2668,15 @@ async function readMemories(){
       for(const n of changed)x.drafts[n]=A.read(x,settings[n]);
       x.transfers={};
     });
-    Object.assign(reader.loaded,settings);
+    for(const n of stills)reader.loaded[n]=settings[n];
+    if(hasVideo()){
+      showDrafts.delete(reader);
+      close();draw();
+      const notes=each(stills,n=>whiteBalanceNotes(n,settings[n]));
+      return cardNotice(stills.length?'Stills loaded. Other memories are read-only.':'Card checked. Your stills drafts are unchanged.',notes||null,!notes);
+    }
     close();draw();
-    const notes=each(slots,n=>whiteBalanceNotes(n,settings[n]));
+    const notes=each(stills,n=>whiteBalanceNotes(n,settings[n]));
     if(notes)return cardNotice('M1–M4 loaded. Check white balance on your camera.',notes);
     cardNotice('M1–M4 loaded from the card.',null,true);
   },n=>actions[n]==='confirm');
@@ -2645,6 +2699,16 @@ async function readColumn(n,replace=false){
     return dialog('M'+n+' unavailable',warn(e.message)+'<p>The column is unchanged. Check the card and reconnect it.</p>');
   }
   const actual=C.decoded(bytes,n).s;
+  if(!actual){
+    check(reader===source&&source?.videos?.[n],'Reconnect this memory for a read-only preview.');
+    showDrafts.delete(reader);close();draw();
+    const title=$('#videoHead'+n);
+    toast('M'+n+' checked · The file matches this view.');
+    title?.focus({preventScroll:true});
+    title?.closest('.sheet')?.scrollTo(0,0);
+    title?.scrollIntoView({block:'nearest',inline:'nearest'});
+    return;
+  }
   const action=A.readAction(w,w.drafts[n],actual);
   if(!replace&&action==='confirm')return confirmTransfer(n,false);
   const keep=action==='keep',next=keep?w.drafts[n]:A.read(w,actual);
@@ -2697,6 +2761,7 @@ async function writeColumn(n){
   const problems=Object.entries(scan.errors);
   if(problems.length)return dialog('Simulation blocked',each(problems,([k,v])=>warn('M'+k+' · '+v)+registration(v)));
   const actual=C.decoded(M.unpack(scan.files[n]),n).s;
+  check(actual,'Only stills memories can be edited.');
   await change(null,x=>{
     x.working=null;x.scan={...scan,date:L.now()};
     (x.transfers??={})[n]={kind:'scan',file:scan.files[n],actual};
@@ -2799,10 +2864,17 @@ async function handleClick(action){
     case 'archivedMemories':return archivedMemories();
     case 'restoreMemories':return archiveMemories(arg,false);
     case 'storeMemories':return saveMemories();
+    case 'showVideo':case 'showDrafts':
+      if(hasVideo()){
+        if(a==='showVideo')showDrafts.delete(source);else showDrafts.add(source);
+        draw();$('.sheet')?.scrollTo(0,0);
+      }
+      return;
     case 'readAll':return requestRead('all');
     /* @directory */case 'writeAll':
       check(canReview()&&sessions.get(source)?.paired&&sessions.get(source).onePicker,'Reconnect the card first.');
       check(slots.every(i=>w.drafts[i])&&!W.issues(w,w.drafts).length,'Check the four assignments first.');
+      check(!hasVideo(),'Write stills individually on this card.');
       return batchUI().writeAll();
     /* @endDirectory */
     case 'storeColumn':return storeColumn(n);
@@ -2920,6 +2992,7 @@ async function handleClick(action){
     case 'disconnect':live=false;break;
     case 'importSlot':{
       const s=C.decoded(M.unpack(w.scan.files[slot]),slot).s;
+      check(s,'Only stills memories can be imported as setups.');
       return dialog('Import M'+slot+' into library',label('Name',input('importName','Training M'+slot))+'<p>Only modeled settings transfer. Unmapped settings stay unspecified.</p>','Import copy',()=>{
         const name=value('importName');return change(null,x=>L.save(x,{name,source:'Simulated scan · M'+slot+' · '+w.scan.date+' · mixed field confidence'},s));
       });
@@ -3012,6 +3085,10 @@ app.addEventListener('input',e=>{
 });
 app.addEventListener('change',e=>{
   const {id,value:v,dataset:data,name,checked:on}=e.target;
+  if(id==='videoRaw'&&source){
+    if(on)rawVideo.add(source);else rawVideo.delete(source);
+    return;
+  }
   enqueue(()=>{
     if(id==='libType'||id==='libSort')return catalog.filter(id,v);
     if(name==='inactive'){

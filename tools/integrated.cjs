@@ -9,7 +9,7 @@ function prepare(dir,markdown){
   for(const n of slots){
     const b=new Uint8Array(fs.readFileSync(path.join(dir,M.filename(n))));
     M.original(b,n);
-    check(b[379]!==1,'Use a stills original for each slot.');
+    check(M.still(b),'Use a stills original for each slot.');
     // Remove capture time. Opaque Sony bytes are private even after normalization.
     b.set(new TextEncoder().encode('20000101_120000'),18);
     b[52]=52;
@@ -27,7 +27,7 @@ function verify(data){
   for(const n of slots){
     const bytes=M.unpack(data.files[n]);
     M.original(bytes,n);
-    check(bytes[379]!==1&&hash(bytes)===data.hashes[n],'Template integrity failure');
+    check(M.still(bytes)&&hash(bytes)===data.hashes[n],'Template integrity failure');
   }
   const C=require('../app/settings');
   check(Array.isArray(data.looks)&&data.looks.length<=100);

@@ -9,10 +9,11 @@ async function templates(data){
   for(const n of slots){
     const b=unpack(data.files[n]);
     original(b,n);
-    check(b[379]!==1&&await digest(b)===data.hashes[n],'Invalid built-in stills template.');
+    check(M.still(b)&&await digest(b)===data.hashes[n],'Invalid built-in stills template.');
   }
 }
 function previewLook(w,n,look,input){
+  M.requireStills(unpack(input),n);
   const draft=structuredClone(w.drafts[n]),before=L.effective(w,draft);
   L.edit(w,draft,look.settings);
   const after=L.effective(w,draft);
@@ -51,7 +52,7 @@ async function plan(w,base,data,restore=null,all=false){
     const d=!backup&&w.drafts[n];
     const input=backup?backup.items.find(i=>i.slot===n).data:data.files[n];
     const output=unpack(input);
-    check(output[379]!==1,'M'+n+' needs a stills source.');
+    check(M.still(output),'M'+n+' needs a stills source.');
     const s=d&&L.effective(w,d);
     const p=d?B.review(input,n,s,all?C.banks:[]):{rows:{},output:input,errors:[]};
     if(d)p.errors.push(...C.saveConflicts(s));

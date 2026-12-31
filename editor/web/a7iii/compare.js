@@ -41,16 +41,21 @@ function maybeDraw(){
     const time=p.stamp.slice(9).match(/../g).join(':');
     const checks=el('small',{class:p.issues.length?'check-warn':'check-ok'},
       p.issues.length?'Check failed · '+p.issues.join(', '):'File checks passed');
-    const shift=p.fields.filter(f=>f.group==='White balance · '+p.fields[10].value&&!f.note);
+    const shift=p.family!=='Stills'?[]:p.fields.filter(f=>f.group==='White balance · '+p.fields[10].value&&!f.note);
     const active=shift.length===2?el('small',{},p.fields[10].value+' · '+shift.map(f=>f.value).join(' / ')+(shift.some(f=>f.grade==='Inferred')?' · inferred':'')):null;
-    header.append(el('th',{},picker,checks,active,customReading,el('small',{title:p.stamp},time,i===0?' · Baseline':el('button',{onclick:()=>cmpMoveCol(i,0)},'Use as baseline'))));
+    header.append(el('th',{},picker,checks,p.family==='Stills'?null:el('small',{},p.family+' · Read only'),active,customReading,el('small',{title:p.stamp},time,i===0?' · Baseline':el('button',{onclick:()=>cmpMoveCol(i,0)},'Use as baseline'))));
   });
   $('head').replaceChildren(header);
   const query=$('query').value.trim().toLowerCase();
-  const rows=shown[0].fields.map((f,i)=>{
-    const cells=shown.map(p=>p.fields[i]);
+  const empty={raw:'',value:'—',grade:'Tested',note:''};
+  const still=shown.find(p=>p.family==='Stills');
+  const mixed=videoRows(shown);
+  const definitions=[...mixed,...(still?.fields||[]).map((f,i)=>({...f,
+    cells:shown.map(p=>p.family==='Stills'?p.fields[i]:null)}))];
+  const rows=definitions.map(f=>{
+    const cells=f.cells.map(c=>c||empty);
     const differs=cells.some(c=>c.raw!==f.raw||c.value!==f.value);
-    return {...f,cells,differs};
+    return {...f,cells,differs,raw:cells[0].raw,value:cells[0].value};
   }).filter(r=>(cmpFilter()==='all'||(cmpFilter()==='diff')===r.differs)&&
     [r.group,r.name,...r.offsets.map(hex),...r.cells.flatMap(c=>[c.value,c.display])].join(' ').toLowerCase().includes(query));
   const meter=rows.findIndex(r=>r.offsets[0]===0x1d9);
@@ -69,7 +74,7 @@ function maybeDraw(){
       section=r.group;
       body.append(el('tr',{class:'group'},el('th',{colspan:shown.length+1},section)));
     }
-    const reset=$('factory').checked&&defaults.get(r.offsets[0]);
+    const reset=!mixed.length&&$('factory').checked&&defaults.get(r.offsets[0]);
     const row=el('tr',{id:'r'+i},el('th',{scope:'row'},r.name,reset?el('small',{class:'factory-value'},'Factory · '+reset.value+(reset.grade==='Inferred'?' (inferred)':'')):null,cmpRaw()&&el('code',{},r.offsets.map(hex).join(' '))));
     for(const c of r.cells){
       row.append(el('td',{'data-locked':c.note.includes('locked by Picture ')?'yes':'no',class:c.raw===r.raw&&c.value===r.value?'':'changed'},c.display??c.value,

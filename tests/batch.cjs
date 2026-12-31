@@ -151,6 +151,28 @@ async function alternatePaths(){
   assert.deepEqual(events(t,'open'),[1,3,1,3]);
 }
 (async()=>{
+  // A video destination blocks the entire batch before any edit request.
+  // An individual still on the same card can change and be restored.
+  const video=require('./video.cjs');
+  for(const b of [video(2),video(2,true),video(2,true,{379:0}),video(2,false,{379:9})]){
+    const t=await setup();
+    t.files[1].bytes=b;
+    const start=vector(t);
+    const blocked=await t.prepare(slots);
+    assert.match(blocked.plan.plans[2].errors.join(),/read-only/);
+    assert.ok(!blocked.plan.backup&&!blocked.commit);
+    assert.deepEqual(t.events,[]);
+    const still=await t.prepare([1]);
+    await allow(still);await still.commit(true);
+    assert.equal(vector(t)[2],start[2]);
+    const undo=await t.prepare([1],{restore:still.plan.backup});
+    await allow(undo);await undo.commit(true);
+    assert.deepEqual(vector(t),start);
+    t.files[1].bytes=sample(2);
+    await assert.rejects(t.prepare([2],{restore:still.plan.backup}),/read-only/);
+    assert.deepEqual(events(t,'open'),[1,1]);
+  }
+  console.log('Mixed-card write and restore passed. Protected slots opened zero streams.');
   await alternatePaths();
   await mixed();
   assert.throws(()=>qualifiedPicker(()=>{},null));

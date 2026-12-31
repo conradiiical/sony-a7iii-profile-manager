@@ -86,6 +86,7 @@ async function prepare(w,store,reader,ns,options={}){
       plans[n].setName=set&&set.drafts[n]?set.name+' · v'+(set.number||1)+(W.dirty(w).includes(n)?' + edits':''):'Local drafts';
     }
   }
+  for(const n of targets)M.checkTransfer(unpack(files[n]),unpack(plans[n].output),n);
   for(const n of targets)plans[n].sha256=await digest(unpack(plans[n].output));
   const changed=targets.filter(n=>plans[n].changes.length);
   const plan={plans,targets,changed,files:copy(files),source:source||null,kind:source?'Restore':retry?'Retry':'Install'};
@@ -127,6 +128,7 @@ async function run(w,store,reader,plan,confirmed){
   await store.commit(w);
   for(const n of p.changed){
     await current(w,store,reader,expected);
+    M.checkTransfer(unpack(expected[n]),unpack(p.plans[n].output),n);
     await reader.permit(n);
     await current(w,store,reader,expected);
     status[n]='Attempted · unverified';

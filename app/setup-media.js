@@ -41,7 +41,7 @@ async function inspect(root,pending=null,staging=false,access=read){
   const xml=await media.getFileHandle('MEDIAPRO.XML',existing),f=await xml.getFile();
   check(f.size>0&&f.size<16384,unsupported);
   const bytes=new Uint8Array(await f.arrayBuffer());
-  check(/\bsystemKind="ILCE-7M3"/.test(new TextDecoder().decode(bytes)),'Unsupported camera. Only Sony α7 III still memories are supported.');
+  check(/\bsystemKind="ILCE-7M3"/.test(new TextDecoder().decode(bytes)),'Unsupported camera. Choose a Sony α7 III card.');
   const marker=await Marker.read(root),sony=await child(priv,'SONY',inside);
   const sentinel=await sony.getFileHandle('SONYCARD.IND',existing);
   check((await sentinel.getFile()).size===0,unsupported);
@@ -108,6 +108,8 @@ async function unchanged(base,writing=false){
 async function createMissing(base,files,guard,progress){
   const {root}=base,chain=base.chain.slice(),expected={...base.files},created={};
   check(base.missing.length);
+  // Freeze the proposed contents across asynchronous directory creation.
+  files={...files};
   async function verify(pending,staging=false){
     await guard();
     const now=await inspect(root,pending,staging,edit);
@@ -117,7 +119,9 @@ async function createMissing(base,files,guard,progress){
     return now.dir;
   }
   for(const n of slots){
-    original(unpack(files[n]),n);
+    const bytes=unpack(files[n]);
+    original(bytes,n);
+    if(base.missing.includes(n))M.requireStills(bytes,n);
     check(base.missing.includes(n)||files[n]===expected[n],conflict);
   }
   while(chain.length<4){

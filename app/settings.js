@@ -192,6 +192,7 @@ function addresses(k){
 }
 function decoded(bytes,n){
   const file=validate(bytes,n),s={};
+  if(file.family!=='Stills')return {file,s:null};
   for(const k of keys){
     const f=fields[k],o=f.offset;
     if(o==null){s[k]=null;continue}

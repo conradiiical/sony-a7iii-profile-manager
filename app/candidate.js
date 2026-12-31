@@ -104,6 +104,7 @@ async function qualificationHarness(root,pick,observer){
         if(!p.changed.includes(n))continue;
         const {output,sha256}=p.plans[n];
         original(unpack(output),n);
+        M.checkTransfer(unpack(expected[n]),unpack(output),n);
         check(sha256===await digest(unpack(output)),'Changed output');
         outputs[n]=output;
       }

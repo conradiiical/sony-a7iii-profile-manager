@@ -7,7 +7,8 @@ function tools({w,db,folder,source,step,needsBackup,dialog,close,btn,table,row,d
   const gate=async()=>{await D.environment();await D.verifyShell(ready,build)};
   const names=ns=>ns.map(n=>'M'+n).join(', ');
   const summary=(file,n)=>{
-    const s=C.decoded(unpack(file),n).s;
+    const {s,file:profile}=C.decoded(unpack(file),n);
+    if(!s)return esc(profile.family)+' · Read only';
     return ['mode','format','wb','pp',...(!s.pp?['style']:[])].map(k=>esc(fmt(k,s[k]))).join(' · ');
   };
   function breakdown(p){

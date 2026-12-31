@@ -120,6 +120,7 @@ function readAction(w,d,actual){
   return 'load';
 }
 function read(w,s){
+  check(s,'Only stills memories can become shooting setups.');
   // Match the full decoded vector, including Off, inactive banks and explicitly unknown values.
   const hits=profiles(w).filter(r=>r.includePP!==false&&sameSettings(r.settings,s));
   if(hits.length===1)return L.pin(hits[0]);

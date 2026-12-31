@@ -31,7 +31,7 @@ async function connect(root/* @native */,scope/* @endNative */){
     return dir;
   }
   const originalDir=await descend();
-  const entries={},errors={};
+  const entries={},errors={},videos={};
   async function load(n,dir){
     const name=filename(n);
     const handle=await dir.getFileHandle(name,{create:false});
@@ -41,19 +41,20 @@ async function connect(root/* @native */,scope/* @endNative */){
     const bytes=new Uint8Array(await file.arrayBuffer());
     let verify=original;
     /* @lab */ verify=validate; /* @end */
-    verify(bytes,n);
-    return {handle,bytes,hash:await digest(bytes),modified:file.lastModified};
+    const {family,fields}=verify(bytes,n);
+    return {handle,bytes,family,fields,hash:await digest(bytes),modified:file.lastModified};
   }
   for(const n of slots){
     try{
-      const {handle,bytes,hash,modified}=await load(n,originalDir);
+      const {handle,bytes,hash,modified,family,fields}=await load(n,originalDir);
       for(const entry of Object.values(entries))check(!await handle.isSameEntry(entry.handle),'Duplicate file');
+      if(family!=='Stills')videos[n]={family,fields};
       entries[n]={handle,hash,modified/* @directory */,baseline:require('./media').pack(bytes)/* @endDirectory */};
     }catch(e){
       errors[n]=e.name==='NotFoundError'?'Missing file':e.name==='NotAllowedError'?'Read permission denied':e.message||'Unreadable file';
     }
   }
-  return {location,errors,loaded:{},
+  return {location,errors,videos,loaded:{},
     /* @directory */// Display only. All reads and writes still recheck the original handles and bytes.
     baseline:n=>entries[n]?.baseline,/* @endDirectory */
     async overlaps(dir){

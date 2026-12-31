@@ -34,13 +34,14 @@ function transferLock(k,s){
 }
 function review(encoded,n,s,extras=[]){
   const bytes=unpack(encoded),{s:current,file}=decoded(bytes,n);
+  // Never compute a trial patch or reseal video bytes, even for previews.
+  if(!current)return {n,rows:{},errors:['M'+n+' · '+file.family+' is read-only. Choose a stills memory.'],changes:[],output:encoded};
   const included=new Set([s.pp,...extras].filter(Boolean));
   check([...included].every(b=>Number.isInteger(b)&&b>=1&&b<=10),'Invalid Picture Profile selection');
   const errors=conflicts(s,included),rows={},trial=bytes.slice(),owners={};
   if(![0,1,2].includes(current.format)||current.mode==null||current.pp==null||current.effect==null)errors.push('Unknown shooting or processing selector. Register a supported stills memory.');
   for(const bank of included)if(current[pk(bank,1)]==null||current[pk(bank,9)]==null)errors.push('Unknown PP'+bank+' Gamma or Color Mode.');
   const before=confidence(file);
-  if(bytes[379]===1)errors.push('Possible movie memory. Register a stills memory first.');
   for(const k of keys){
     const f=fields[k],request=s[k],old=current[k],diff=request!==old;
     const reason=transferLock(k,s);
@@ -100,6 +101,7 @@ function review(encoded,n,s,extras=[]){
   }
   seal(output);
   const {s:after}=decoded(output,n);
+  check(after,'Expected a stills output.');
   for(const k of keys){
     const row=rows[k];
     row.result=after[k];

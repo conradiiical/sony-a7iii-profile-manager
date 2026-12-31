@@ -73,6 +73,7 @@ async function review(w,store,reader,targets,{restore=null,extras={}}={}){
       p.setName='Local draft';
     }
     original(unpack(p.output),n);
+    M.checkTransfer(unpack(files[n]),unpack(p.output),n);
     p.sha256=await digest(unpack(p.output));
     p.before=await digest(unpack(files[n]));
     plans[n]=p;
