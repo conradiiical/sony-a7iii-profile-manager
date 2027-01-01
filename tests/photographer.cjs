@@ -30,7 +30,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),prev
     await fill('meta-name','Kitchen');await act('saveStudio');
     await pick('cell2-format',0);await pick('cell2-aperture',50);await pick('cell2-pp',4);await pick('cell2-ab1',2);
     await act('pair');assert.equal(await p.inputValue('#revision'),'current');await pick('pairS',4);await ok();
-    await pick('pairSpeed',1250);await fill('pairName4','Action');assert.match(await text(),/1\/1250 s on camera/);await ok();
+    await pick('pairSpeed',1250);await fill('pairName4','Action');assert.match(await text(),/1\/1250 s after recall/);await ok();
     const pair=await db(),a=L.effective(pair,pair.drafts[2]),s=L.effective(pair,pair.drafts[4]);
     assert.deepEqual([a.format,a.aperture,a.pp,a.ab1,s.shutter],[0,50,4,2,1250]);
     assert.deepEqual({...a,mode:3,shutter:1250},s);assert.equal(pair.drafts[4].name,'Action');
@@ -83,7 +83,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),prev
     await act('quick:1:4');assert.equal(await p.inputValue('#cell1-pp'),'4');
     await act('connect');await ok();await act('review');await p.check('[name=targets][value="3"]');
     await p.locator('dialog summary').nth(2).click();await p.check('[name=banks3][value="2"]');await ok();
-    assert.match(await text(),/Set 1\/1250 s on camera. File retains 1\/250 s/);assert.match(await text(),/Include PP3, PP2/);
+    assert.match(await p.locator('dialog .checklist').textContent(),/1\/1250 s/);assert.doesNotMatch(await text(),/Set 1\/1250 s on camera/);assert.match(await text(),/Include PP3, PP2/);
     await act('close');await act('page:backups');assert.match(await p.innerText('main'),/Backup created · no install/);
     await act('page:home');await act('review');await p.check('[name=targets][value="3"]');await ok();
     await p.check('[name=confirm]');await ok();await p.waitForSelector('dialog:has-text("Simulated readback complete")');

@@ -513,3 +513,13 @@ The most useful clue on the first import was a colored dot. It helped the photog
 The [new save flow](docs/MANAGER.md#update-a-shooting-setup) puts the previous setup first and lets the photographer choose. The preview lists differences and identifies values the camera left unknown. A missing exposure compensation reading, for example, leaves the saved value intact. One preview caught a subtler case. The camera reported Continuous without a rate. We now keep a saved speed such as Mid when both setups use Continuous.
 
 We tried each of four archived memories against a different setup, then restored the earlier settings. The four comparisons found 11, 10, 11 and 8 changed settings. The other columns and the saved memory set kept their original assignments. These were local library tests with archived files. The card writer and camera file format stayed the same.
+
+## 31 December 2026 · Two shutter speeds in one memory
+
+In an early test we changed a fraction that looked exactly like a shutter speed. The camera kept its old setting. Later we left that fraction alone and changed a second field, a two-byte number that advances in thirds of a stop. The camera followed the second field. When the photographer saved four of those memories in the camera, it updated the fractions to match.
+
+That distinction now matters in [Memory Manager](docs/MANAGER.md#mixed-memories). In S and M, the editor writes the command. The inspector keeps the old fraction available as a separate reading. The same approach helped with burst speed. One flag says Continuous, but two other bytes distinguish Lo, Mid, Hi and Hi+.
+
+We also found a limit to prediction. The early stabilization codes looked like a neat sequence of focal lengths. Later samples broke it. The menu now offers the 14 lengths we observed. Two self-timer settings produced the same changes, so those still need camera input.
+
+The [two-card test](docs/WRITE-TESTS.md#mixed-card-writer) used the ordinary personal writer. The eight restored Sony files matched exactly. The disk inventory still flagged eight small changes. They belonged to existing macOS metadata files. Recording that difference separately lets us say precisely what restoration achieved.

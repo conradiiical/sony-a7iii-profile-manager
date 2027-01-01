@@ -66,6 +66,11 @@ function saveSet(w,name,drafts,existing,asDraft){
 }
 function controller(k,s){
   const f=C.fields[k],b=f.bank;
+  if(k==='level')return 'audio';
+  if(k==='proxy')return 'record';
+  if(k==='slow')return s.iso===0?'mode':'iso';
+  if(['speed','track'].includes(k))return 'videoFocus';
+  if(k==='adjust'||k==='focal')return s.steady===2?'adjust':'steady';
   if(['aperture','shutter'].includes(k))return 'mode';
   if(k==='threshold'&&s.iso===0)return 'mode';
   if(['low','high','threshold'].includes(k))return 'iso';

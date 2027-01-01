@@ -14,6 +14,8 @@ const url=require('node:url').pathToFileURL(require('node:path').resolve(__dirna
     const files=[1,2,3,4].map(i=>({name:'CAMPRO0'+i+'.DAT',mimeType:'application/octet-stream',buffer:synthetic(i)}));
     await p.setInputFiles('#input',files);
     await p.waitForSelector('#r379',{timeout:4000});
+    assert.match(await p.innerText('#head'),/Auto · 0 \/ 0/);
+    assert.match(await p.innerText('#head'),/Daylight · 0 \/ 0/);
     await p.selectOption('#filter','diff');
     assert.ok(await p.locator('.changed').count());
     await p.click('#next');

@@ -37,7 +37,7 @@ assert.ok(C.conflicts({...initial,iso:0,low:29,high:17}).length);
     assert.deepEqual(r.errors,[]);
     for(const k of ['aperture','high','threshold'])assert.equal(r.rows[k].state,expected.includes(k)?'Change':'Retained');
   }
-  assert.equal(B.eligible('shutter',60),false);
+  assert.equal(B.eligible('shutter',60),true);
   assert.equal(B.eligible('aperture',50),false);
   assert.equal(B.eligible('threshold',0),false);
   const unknown=src.slice();unknown[1179]=255;M.seal(unknown);
@@ -63,8 +63,8 @@ for(const meter of [1,3,6]){
     assert.equal(out[0x1d9],meter);
     assert.equal(r.s.meterFace,meter===1?meterFace:0);
     assert.equal(out[0x73f],r.s.meterFace+1);
-    assert.equal(r.file.fields[14].grade,'Tested');
-    assert.equal(r.file.fields[14].value,C.format('meter',meter));
+    assert.equal(r.file.fields.find(f=>f.name==='Metering').grade,'Tested');
+    assert.equal(r.file.fields.find(f=>f.name==='Metering').value,C.format('meter',meter));
     assert.equal(!!C.locked('meterFace',s),meter!==1);
     assert.equal(r.file.fields.at(-1).note.includes('inactive'),meter!==1);
     if(meter!==1&&meterFace)assert.equal(plan.rows.meterFace.state,'Retained');
@@ -146,8 +146,8 @@ for(const [key,label] of [[11,'Zone'],[12,'Expand Flexible Spot'],[42,'Flexible 
   }
   const {file,s:read}=C.decoded(b,1);
   assert.equal(read.area,key);
-  assert.equal(file.fields[8].value,label);
-  assert.equal(file.fields[8].grade,'Tested');
+  assert.equal(file.fields.find(f=>f.name==='Focus area').value,label);
+  assert.equal(file.fields.find(f=>f.name==='Focus area').grade,'Tested');
 }
 const legacy=focused.slice();
 for(const at of [...sizes,3915])legacy[at]=0;
@@ -166,14 +166,14 @@ for(const i of [0x709,0x70f,0x715]){
 }
 const atPoint=C.decoded(M.seal(moved),1);
 assert.deepEqual(atPoint.s,decoded.s);
-assert.equal(atPoint.file.fields[55].value,'4700, 1727');
-assert.equal(atPoint.file.fields[55].grade,'Tested');
+assert.equal(atPoint.file.fields.find(f=>f.name.startsWith('Stored focus point')).value,'4700, 1727');
+assert.equal(atPoint.file.fields.find(f=>f.name.startsWith('Stored focus point')).grade,'Tested');
 const changed=B.review(M.pack(moved),1,{...decoded.s,area:40});
 assert.deepEqual(changed.errors,[]);
 assert.deepEqual(changed.changes.filter(([i])=>i>=54&&i<4096).map(([i])=>i),sizes);
-for(const i of atPoint.file.fields[55].offsets)assert.ok(!C.keys.some(k=>C.addresses(k).includes(i)));
+for(const i of atPoint.file.fields.find(f=>f.name.startsWith('Stored focus point')).offsets)assert.ok(!C.keys.some(k=>C.addresses(k).includes(i)));
 moved.writeUInt16LE(3200,0x709);
-assert.equal(C.decoded(M.seal(moved),1).file.fields[55].grade,'Unknown');
+assert.equal(C.decoded(M.seal(moved),1).file.fields.find(f=>f.name.startsWith('Stored focus point')).grade,'Unknown');
 for(const codes of [[0,1,0],[3,3,3]]){
   const b=focused.slice();
   sizes.forEach((i,k)=>b[i]=codes[k]);
@@ -206,9 +206,9 @@ for(const k of C.keys){
 for(const n of M.slots){
   const b=C.synthetic(n),{s}=C.decoded(b,n);
   const out=B.review(M.pack(b),n,{...s,ab1:3,drive:3});
-  assert.equal(out.rows.drive.state,'Manual');assert.deepEqual(out.errors,[]);
-  assert.deepEqual(out.changes.filter(([i])=>i>53&&i<4096),[[409,0,3]]);
-  assert.equal(B.review(M.pack(b),n,{...s,drive:3}).changes.length,0);
+  assert.equal(out.rows.drive.state,'Change');assert.deepEqual(out.errors,[]);
+  assert.deepEqual(out.changes.filter(([i])=>i>53&&i<4096),[[391,0,1],[397,0,1],[409,0,3],[734,0,1]]);
+  assert.equal(B.review(M.pack(b),n,{...s,drive:3}).rows.drive.result,3);
   assert.deepEqual(B.review(w.card[n],n,L.effective(w,w.drafts[n])).errors,[]);
 }
 for(const format of [0,1,2])for(const other of [0,1,2]){

@@ -1,6 +1,7 @@
 'use strict';
 const C=require('./settings'),L=require('./library'),{check}=require('./media');
 function capture(s){
+  check(!s.family,'Choose a photo setup for Creative Style.');
   check(s.pp===0&&s.effect===0,'Choose Creative Style with Picture Profile and Picture Effect off first.');
   const active=C.styleChoice(s);
   check(active&&C.valid('style',s.style),'Choose a Creative Style first.');
@@ -27,6 +28,7 @@ function validate(settings){
 }
 function preview(w,d,settings){
   validate(settings);
+  check(!L.effective(w,d).family,'Choose a photo setup for Creative Style.');
   const before=L.effective(w,d),draft=L.edit(w,structuredClone(d),settings),after=L.effective(w,draft);
   for(const k of C.keys)check(after[k]===(settings[k]??before[k]),'Resolve the temporary JPEG format override before applying a look.');
   const issues=C.saveConflicts(after);
@@ -41,7 +43,8 @@ function matches(s,r){
   return Object.entries(r.settings).every(([k,v])=>s[k]===v);
 }
 function describe(w,s,p,recipes){
-  if(s.effect)return {name:C.format('effect',s.effect),kind:'Picture Effect'};
+  if(s.family&&!s.pp)return {name:'Picture Profile off',kind:'Video'};
+  if(!s.family&&s.effect)return {name:C.format('effect',s.effect),kind:'Picture Effect'};
   if(s.pp)return {name:'PP'+s.pp+' · '+(p?.names||L.labels(w,s))[s.pp-1],kind:'Picture Profile',set:p?.name};
   if(s.pp==null||s.effect==null||s.style==null)return {name:'Check on camera',kind:'Look unknown'};
   const candidates=recipes.filter(r=>matches(s,r));

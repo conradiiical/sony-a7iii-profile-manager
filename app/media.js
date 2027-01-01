@@ -21,16 +21,26 @@ function validate(bytes,slot){
   check(!file.issues.length,'Invalid M'+slot+' · '+file.issues.join(', '));
   return file;
 }
-// A backup may contain any intact family. Changing either side of a
-// transfer requires a recognized still, including retry and restore.
+// Initialization still requires a confirmed stills template.
 const still=bytes=>memoryFamily(bytes)==='Stills';
 function requireStills(bytes,n){
   check(still(bytes),'M'+n+' · '+memoryFamily(bytes)+' is read-only. Choose a stills memory.');
 }
 function checkTransfer(before,after,n){
   if(equal(before,after))return;
-  requireStills(before,n);
-  requireStills(after,n);
+  const type=memoryFamily(before);
+  check(type===memoryFamily(after)&&['Stills','Movie','S&Q'].includes(type),'M'+n+' · incompatible or read-only memory type.');
+  if(type==='Stills')return;
+  const C=require('./settings'),allowed=new Set([53]);
+  // A restore can reactivate a retained format bank. Only mapped video bytes
+  // from the same family can change, including when resuming an older plan.
+  for(const bytes of [before,after]){
+    const {s}=C.decoded(bytes,n),issues=C.videoErrors(bytes,s);
+    check(!issues.length,'M'+n+' · read-only · '+issues.join(', '));
+    for(const k of C.keys)if(C.applies(k,s)&&!C.fields[k].manual&&s[k]!=null)
+      for(const i of C.addresses(k,s))allowed.add(i);
+  }
+  for(let i=0;i<4096;i++)check(before[i]===after[i]||allowed.has(i),'M'+n+' · read-only video byte '+i);
 }
 // A checksum proves consistency, not provenance. Never treat known training data as originals.
 function original(bytes,n){

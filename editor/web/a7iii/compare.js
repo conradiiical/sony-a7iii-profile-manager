@@ -41,8 +41,9 @@ function maybeDraw(){
     const time=p.stamp.slice(9).match(/../g).join(':');
     const checks=el('small',{class:p.issues.length?'check-warn':'check-ok'},
       p.issues.length?'Check failed · '+p.issues.join(', '):'File checks passed');
-    const shift=p.family!=='Stills'?[]:p.fields.filter(f=>f.group==='White balance · '+p.fields[10].value&&!f.note);
-    const active=shift.length===2?el('small',{},p.fields[10].value+' · '+shift.map(f=>f.value).join(' / ')+(shift.some(f=>f.grade==='Inferred')?' · inferred':'')):null;
+    const wb=p.family==='Stills'&&p.fields.find(f=>f.name==='White balance')?.value;
+    const shift=wb?p.fields.filter(f=>wb==='C.Temp./Filter'?f.name.startsWith('Kelvin '):f.group==='White balance · '+wb):[];
+    const active=shift.length===2?el('small',{},wb+' · '+shift.map(f=>f.value).join(' / ')+(shift.some(f=>f.grade==='Inferred')?' · inferred':'')):null;
     header.append(el('th',{},picker,checks,p.family==='Stills'?null:el('small',{},p.family+' · Read only'),active,customReading,el('small',{title:p.stamp},time,i===0?' · Baseline':el('button',{onclick:()=>cmpMoveCol(i,0)},'Use as baseline'))));
   });
   $('head').replaceChildren(header);

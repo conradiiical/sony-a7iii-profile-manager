@@ -79,7 +79,7 @@ function create({esc:e,icon,btn,select,fmt,detail,draw,workspace,looks,connected
     }
     if(x.t)html+=fact('Version',x.t.number||1)+(Object.keys(x.t.drafts).length<4?'<p>Empty positions leave those columns unchanged.</p>':'');
     if(s){
-      html+='<section>'+settings(s,['mode',s.mode===3?'shutter':'aperture','iso','focus','wb'])+'</section>';
+      html+='<section>'+settings(s,['family','mode',...([3,4].includes(s.mode)?['shutter']:[]),...([2,4].includes(s.mode)?['aperture']:[]),'iso','focus','videoFocus','record','play','fps','wb'].filter(k=>C.applies(k,s)))+'</section>';
       if(x.baseline){
         const b=find(x.baseline);
         html+=link(b,'Saved position')+detail('Changes from set',C.keys.filter(k=>b.s[k]!==s[k]).map(k=>fact(C.fields[k].label,fmt(k,b.s[k])+' → '+fmt(k,s[k]))).join('')||'Settings match');
@@ -90,6 +90,7 @@ function create({esc:e,icon,btn,select,fmt,detail,draw,workspace,looks,connected
         const target=find((x.editedBank||!pp?x.id:pp.id)+'/pp'+s.pp);
         if(target)html+=link(target,x.editedBank?'Edited in this slot':'Active');
       }else if(s.pp)html+=settings(s,['pp']);
+      else if(s.family)html+=settings(s,['pp']);
       else{
         const key=C.styleChoice(s);
         html+=settings(s,['effect','box','style',...[0,1,2].map(i=>key+'_'+i).filter(k=>C.fields[k]&&!C.monochrome(k,s)),
@@ -98,7 +99,7 @@ function create({esc:e,icon,btn,select,fmt,detail,draw,workspace,looks,connected
       if(x.type==='slot'&&x.r)html+=link(find('rev/'+x.r.id),'Saved shooting setup');
       if(pp)html+=link(pp,x.editedBank?'Based on':'Picture Profile set');
       const styleKeys=C.keys.filter(k=>C.fields[k].group==='Creative Style');
-      html+=detail('Creative Styles & boxes',settings(s,styleKeys))+detail('Shooting settings',settings(s,C.keys.filter(k=>!C.fields[k].bank&&!styleKeys.includes(k))));
+      html+=(s.family?'':detail('Creative Styles & boxes',settings(s,styleKeys)))+detail('Shooting settings',settings(s,C.keys.filter(k=>C.applies(k,s)&&!C.fields[k].bank&&!styleKeys.includes(k))));
       if(x.r)html+='<p>'+e([x.r.tags,x.r.notes,x.r.source].filter(Boolean).join(' · '))+'</p>';
     }
     if(bank){

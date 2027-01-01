@@ -16,6 +16,14 @@
   },
   {
     "group": "Exposure",
+    "name": "Shutter setting",
+    "offsets": [
+      320,
+      321
+    ]
+  },
+  {
+    "group": "Exposure",
     "name": "Shutter time",
     "offsets": [
       332,
@@ -56,7 +64,8 @@
     "group": "Focus & drive",
     "name": "Focus mode",
     "offsets": [
-      722
+      722,
+      728
     ]
   },
   {
@@ -76,7 +85,35 @@
     "group": "Focus & drive",
     "name": "Drive",
     "offsets": [
-      397
+      397,
+      391,
+      734,
+      399,
+      1197
+    ]
+  },
+  {
+    "group": "Stabilization",
+    "name": "SteadyShot",
+    "offsets": [
+      679,
+      705
+    ]
+  },
+  {
+    "group": "Stabilization",
+    "name": "Adjustment",
+    "offsets": [
+      1165,
+      1169
+    ]
+  },
+  {
+    "group": "Stabilization",
+    "name": "Focal length",
+    "offsets": [
+      1167,
+      1171
     ]
   },
   {

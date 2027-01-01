@@ -1,6 +1,7 @@
 'use strict';
 const {check,validate,seal,fixture}=require('./media');
 const {meterNames,meterSizes,meterPoints,ranges,spotKeys,focusModes,focusNames,focusReading,readShift,shiftOffsets,testedShift}=require('../editor/web/a7iii/campro');
+const codec=require('../editor/web/a7iii/campro');
 const factory=require('../docs/factory.json');
 const fields={},defaults={},banks=Array.from({length:10},(_,i)=>i+1);
 const list=(values,start=0)=>Object.fromEntries(values.map((v,i)=>[i+start,String(v)]));
@@ -17,11 +18,11 @@ const exp='Exposure',image='Image quality',wb='White balance',style='Creative St
 field('mode',exp,'Shooting mode',list(['P · Program','A · Aperture priority','S · Shutter priority','M · Manual'],1),2,381);
 const stops=[12,14,18,20,25,28,32,35,40,45,50,56,63,71,80,90,100,110,130,140,160,180,200,220];
 field('aperture',exp,'Aperture',Object.fromEntries(stops.map(v=>[v,'f/'+(v/10).toFixed(1)])),40,330,{width:2});
-field('shutter',exp,'Shutter speed',Object.fromEntries([4,8,15,30,40,50,60,80,100,125,160,200,250,320,400,500,640,800,1000,1250,1600,2000,2500,3200,4000,8000].map(v=>[v,'1/'+v+' s'])),250,332,{width:4,manual:true});
-field('iso',exp,'ISO',{0:'Auto',11:'100',17:'400',23:'1600',29:'6400'},0,401);
-field('low',exp,'Auto ISO minimum',{11:'100',17:'400',29:'6400'},11,635);
-field('high',exp,'Auto ISO maximum',{17:'400',29:'6400',32:'12800',33:'16000',35:'25600'},32,633);
-field('threshold',exp,'ISO AUTO Min. SS',{0:'Standard',6:'1/60',7:'1/125',10:'1/1000'},0,1179);
+field('shutter',exp,'Shutter speed',Object.fromEntries(codec.shutterSteps.map(v=>[v,'1/'+v+' s'])),250,320,{width:2,order:codec.shutterSteps});
+field('iso',exp,'ISO',{0:'Auto',...codec.isoCodes},0,401);
+field('low',exp,'Auto ISO minimum',codec.isoCodes,11,635);
+field('high',exp,'Auto ISO maximum',codec.isoCodes,32,633);
+field('threshold',exp,'ISO AUTO Min. SS',{0:'Standard',...codec.minSpeeds},0,1179);
 field('ev',exp,'Exposure compensation',Object.fromEntries(span(-15,15).map(i=>[i,+(i/3).toFixed(1)+' EV'])),0);
 field('meter',exp,'Metering mode',meterNames,1,0x1d9);
 field('meterFace',exp,'Face priority in Multi',['Off','On'],1,0x73f);
@@ -31,7 +32,7 @@ field('focus','Focus','Focus mode',focusModes,3,722);
 field('area','Focus','Focus area',focusNames,1,ranges.area[0],{order:[1,11,2,...spotKeys,12]});
 field('eyePriority','Focus','Face/Eye priority in AF',['Off','On'],1);
 field('eye','Focus','Face / Eye subject',['Human','Animal'],0);
-field('drive','Drive','Drive mode',['Single','Continuous · rate unknown','Continuous Lo','Continuous Mid','Continuous Hi','Continuous Hi+'],3,397,{manual:true});
+field('drive','Drive','Drive mode',codec.driveLabels,3,397);
 field('format',image,'File format',['JPEG','RAW','RAW + JPEG'],2,512);
 field('raw',image,'RAW file type',['Compressed','Uncompressed'],0,1669);
 field('quality',image,'JPEG quality',['Standard','Fine','Extra Fine'],2,510);
@@ -99,6 +100,44 @@ for(const bank of banks)parameters.forEach(([label,values],i)=>{
   const start=Object.keys(options).find(k=>options[k]===factory[offset].value);
   field(pk(bank,i),pp,'PP'+bank+' · '+label,options,+start,offset,{bank,i});
 });
+// New controls are nullable in migrated stills setups. Null preserves the destination.
+const legacyKeys=Object.keys(fields);
+field('family',exp,'Memory type',{0:'Photo',1:'Movie',4:'S&Q'},0,379,{manual:true});
+field('record','Recording','Format and record setting',codec.recordings.map(a=>a[0]),2,655);
+field('play','Recording','S&Q playback',{0:'60p',2:'30p',3:'24p'},2,1470);
+field('fps','Recording','S&Q capture',list([1,2,4,8,15,30,60,120].map(n=>n+' fps'),1),6,1472);
+field('slow',exp,'Auto Slow Shutter',['Off','On'],0,730);
+field('videoFocus','Focus','Video focus mode',{1:'Manual focus (MF)',2:'Continuous AF (AF-C)'},2,728);
+field('speed','Focus','AF drive speed',['Slow','Normal','Fast'],1,1160);
+field('track','Focus','AF tracking sensitivity',['Responsive','Standard'],1,732);
+const audioGroup='Audio & proxy',stab='Stabilization';
+field('audio',audioGroup,'Audio recording',['Off','On'],1,677);
+field('level',audioGroup,'Audio recording level',numbers(0,31),10,736);
+field('wind',audioGroup,'Wind noise reduction',['Off','On'],0,707);
+field('display',audioGroup,'Audio level display',['Off','On'],1,739);
+field('timing',audioGroup,'Audio output timing',['Live','Lip Sync'],0,741);
+field('proxy',audioGroup,'Proxy recording',['Off','On'],0,1147);
+field('steady',stab,'SteadyShot',{0:'Off',2:'On'},2,679,{copies:[705]});
+field('adjust',stab,'SteadyShot adjustment',['Auto','Manual'],0,1165,{copies:[1169]});
+field('focal',stab,'SteadyShot focal length',codec.focalLengths,22,1167,{copies:[1171]});
+const extraKeys=Object.keys(fields).slice(legacyKeys.length);
+const photoOnly=new Set(['threshold','drive','focus','eyePriority','eye','meterPoint']);
+const movieOnly=new Set(['record','slow','audio','level']);
+const videoOnly=new Set(['videoFocus','speed','track','wind','display','timing','proxy']);
+function applies(k,s){
+  const f=fields[k];
+  if(!f)return false;
+  if(movieOnly.has(k))return s.family===1;
+  if(['play','fps'].includes(k))return s.family===4;
+  if(videoOnly.has(k))return !!s.family;
+  if(s.family&&(photoOnly.has(k)||[image,effect,style,range].includes(f.group)&&!['crop','manualCrop'].includes(k)))return false;
+  return true;
+}
+function proxyLocked(s){return s.family===1&&(s.record===6||s.record>=11)}
+function sqDuration(s){
+  const fps=[0,1,2,4,8,15,30,60,120][s.fps],play={0:60,2:30,3:24}[s.play];
+  return fps&&play&&!(fps===120&&play===60)?Number((fps/play).toFixed(3))+'× duration':'Unsupported pair';
+}
 const keys=Object.keys(fields),groups=[...new Set(keys.map(k=>fields[k].group))];
 function format(k,v){return fields[k].options[v]??'Unknown'}
 function valid(k,v){return Object.hasOwn(fields,k)&&Number.isFinite(v)&&Object.hasOwn(fields[k].options,v)}
@@ -127,6 +166,14 @@ function monochrome(k,s){
 }
 function locked(k,s){
   const f=fields[k],a=f.bank,i=f.i;
+  if(!applies(k,s))return 'Unavailable for this memory type';
+  if(k==='family')return 'Memory type follows the original on the card';
+  if(k==='slow'&&(![1,2].includes(s.mode)||s.iso!==0))return 'Use P or A and Auto ISO';
+  if(k==='level'&&s.audio!==1)return 'Turn on audio recording';
+  if(k==='proxy'&&proxyLocked(s))return 'This recording mode requires proxy off';
+  // V14–15 found both AF menus selectable even in MF. Their effect depends on autofocus.
+  if(k==='adjust'&&s.steady!==2)return 'Turn on SteadyShot';
+  if(k==='focal'&&(s.steady!==2||s.adjust!==1))return 'Choose manual SteadyShot adjustment';
   if(k==='aperture'&&![2,4].includes(s.mode))return 'A or M required';
   if(k==='shutter'&&![3,4].includes(s.mode))return 'S or M required';
   if(['low','high','threshold'].includes(k)&&s.iso!==0)return 'Select Auto ISO';
@@ -141,7 +188,7 @@ function locked(k,s){
     if(s.pp)return 'Switch Picture Profile off';
     if(f.effect&&f.effect!==s.effect)return 'Select '+format('effect',f.effect);
   }
-  if((f.group===style||f.group===range||f.group===pp)&&s.effect)return 'Switch Picture Effect off';
+  if(!s.family&&(f.group===style||f.group===range||f.group===pp)&&s.effect)return 'Switch Picture Effect off';
   if(f.group===style){
     if(s.pp)return 'Switch Picture Profile off';
     if(f.style&&s.box!==255)return 'Select named styles';
@@ -162,27 +209,39 @@ function locked(k,s){
   }
   return '';
 }
-const jpegNeeded=s=>!!s.effect||s.dr===2;
+const jpegNeeded=s=>!s.family&&(!!s.effect||s.dr===2);
 function conflicts(s,relevant=banks){
   const errors=[];
   if(s.iso===0&&s.low!=null&&s.high!=null&&s.low>s.high)errors.push('Auto ISO minimum exceeds maximum');
+  if(s.family===1&&!valid('record',s.record))errors.push('Choose a supported NTSC recording format');
+  if(s.family===4&&(s.play==null||s.fps==null||s.play===0&&s.fps===8))errors.push('Choose 24p or 30p playback for 120 fps');
+  if(proxyLocked(s)&&s.proxy===1)errors.push('Turn proxy recording off for this format');
+  if(!s.family){
   if(jpegNeeded(s)&&s.format!==0)errors.push('Picture Effect and Auto HDR require JPEG only');
   if(s.effect&&(s.pp||s.dr))errors.push('Turn off Picture Effect or disable PP and dynamic range');
   if((s.dr===2||s.effect===10)&&s.drive!==0)errors.push('Auto HDR and Rich-tone Mono require Single drive');
   if(s.dr===2&&!s.hdr)errors.push('Choose an HDR level');
   if(s.dr===2&&s.pp)errors.push('Switch off PP before Auto HDR');
+  }
   for(const n of relevant){
     const g=s[pk(n,1)],c=s[pk(n,9)];
     if(g==null||c==null)continue;
     if((g>=13)!==(c>=21)||c===8&&g!==11||[10,11].includes(c)&&g!==12)
       errors.push('PP'+n+' · review Gamma and Color Mode together');
-    if(n===s.pp&&[11,12].includes(g)&&(s.iso||s.low)<20)errors.push('PP'+n+' · check Log ISO floor and raise ISO before staging');
+
   }
   return errors;
 }
 // Local column saves preserve dormant camera banks. Transfers check included banks. Whole packages check every bank.
+function logWarning(s){
+  return s.pp&&[11,12].includes(s[pk(s.pp,1)])&&(s.iso||s.low)<20?
+    'Check ISO on recall. Log gamma can raise the minimum ISO.':'';
+}
 const saveConflicts=s=>conflicts(s,s.pp?[s.pp]:[]);
-function addresses(k){
+function addresses(k,s={}){
+  if(k==='record')return s.record>=11?[655,659]:[655,671,673,669,661,...(s.record<7?[1203,1205]:[1199,1201])];
+  if(k==='drive')return s.drive>=2&&s.drive<=5?[397,391,734]:[397];
+  if(k==='area'&&s.family)return [477,...ranges.area,...ranges.size];
   const f=fields[k],o=f.offset;
   if(o==null)return [];
   if(f.wb)return shiftOffsets(o);
@@ -192,22 +251,29 @@ function addresses(k){
 }
 function decoded(bytes,n){
   const file=validate(bytes,n),s={};
-  if(file.family!=='Stills')return {file,s:null};
+  if(!['Stills','Movie','S&Q'].includes(file.family))return {file,s:null};
+  s.family=bytes[379];
   for(const k of keys){
     const f=fields[k],o=f.offset;
-    if(o==null){s[k]=null;continue}
+    if(o==null||!applies(k,s)||f.copies?.some(i=>bytes[i]!==bytes[o])){s[k]=null;continue}
     let v=bytes[o];
     if(f.wb){s[k]=readShift(bytes,o);continue}
-    if(k==='shutter')v=bytes[332]===1&&!bytes[333]?bytes[334]+256*bytes[335]:null;
+    if(k==='shutter')v=codec.readShutter(bytes);
+    if(k==='record')v=codec.recordingCode(bytes);
     if(k==='aperture')v=(bytes[o]+256*bytes[o+1])/10;
-    if(k==='area')v=focusReading(bytes).key;
+    if(k==='area'){
+      if(!s.family)v=focusReading(bytes).key;
+      else if(![477,...ranges.area].every(i=>bytes[i]===v))v=null;
+      else if(v===4)v=ranges.size.every(i=>bytes[i]===bytes[499])?spotKeys[bytes[499]]:null;
+    }
     // Keep local On/Off values at 1/0 for existing profiles. Camera codes are 2/1.
-    if(k==='meterFace')v=v===1||v===2?v-1:null;
+    if(k==='focus'&&bytes[728]===1)v=null;
+    if(k==='meterFace'&&!s.family)v=v===1||v===2?v-1:null;
     // Earlier simulator fixtures have zero padding here. Never interpret zero on a real card.
     if((k==='meterSize'||k==='meterPoint')&&v===0&&String.fromCharCode(...bytes.subarray(3900,3913))==='TRAINING ONLY')v=defaults[k];
     if(k==='dr')v=bytes[520]?2:bytes[518]?1:0;
     if(k==='crop')v=v===2?1:v<=1?0:null;
-    if(k==='drive'&&v>1)v=null;
+    if(k==='drive')v=codec.readDrive(bytes);
     if(k==='threshold'&&!v)v=null;
     if(v>=128&&valid(k,v-256))v-=256;
     s[k]=valid(k,v)?v:null;
@@ -219,7 +285,20 @@ function decoded(bytes,n){
 function put(b,k,s){
   const v=s[k],o=fields[k].offset;
   check(valid(k,v)&&o!==null,'Cannot encode '+k);
-  if(k==='meterFace'){b[o]=v+1;return}
+  if(k==='meterFace'){b[o]=s.family?v:v+1;return}
+  if(k==='family'){b[379]=v;b[1468]=+(v===4);return}
+  if(k==='record'){
+    const [,rate,bits]=codec.recordings[v];
+    if(v>=11){b[655]=3;b[659]=rate;return}
+    const hd=v<7;
+    b[655]=9;b[671]=hd?0:4;b[673]=hd?1:6;
+    b[669]=b[hd?1203:1199]=rate;b[661]=b[hd?1205:1201]=bits;return;
+  }
+  if(k==='drive'){
+    if(v===0)b[o]=0;
+    else if(v<=5){b[o]=1;if(v>=2)b[391]=b[734]=v-2}
+    return;
+  }
   if(fields[k].wb){
     const [,at]=shiftOffsets(o),whole=Math.trunc(v);
     b[o]=whole;
@@ -229,14 +308,14 @@ function put(b,k,s){
   }
   if(k==='area'){
     const size=spotKeys.indexOf(v);
-    for(const at of ranges.area)b[at]=size<0?v:4;
+    for(const at of s.family?[477,...ranges.area]:ranges.area)b[at]=size<0?v:4;
     if(size>=0)for(const at of ranges.size)b[at]=size;
     return;
   }
   if(k==='aperture'||k==='shutter'){
     const view=new DataView(b.buffer,b.byteOffset,b.length);
     if(k==='aperture')view.setUint16(o,v*10,true);
-    else {view.setUint16(o,1,true);view.setUint16(o+2,v,true)}
+    else view.setUint16(o,codec.shutterCodes[v],true);
   }else if(k==='dr'){b[518]=v===1?s.dro:0;b[520]=v===2?s.hdr:0}
   else if(k==='crop')b[o]=v?2:s.manualCrop;
   else for(const at of addresses(k))b[at]=v;
@@ -244,9 +323,9 @@ function put(b,k,s){
 function checkBuffer(n){
   const b=fixture(n),s={...defaults,mode:n,drive:0,high:29,threshold:7,p3_9:6,p7_1:5,p7_9:3};
   b[3915]=1; // Training layout with explicit spot size
-  b[477]=1;
+  b[477]=1;b[332]=1;b[334]=250;
   for(const at of ranges.size)b[at]=1;
-  for(const k of keys)if(fields[k].offset!==null){
+  for(const k of keys)if(fields[k].offset!==null&&applies(k,s)){
     if(fields[k].wb){
       const [whole,part]=addresses(k);
       b[whole-1]=1;b[part-1]=2;
@@ -260,12 +339,23 @@ function verifySave(values,n=1){
   const bytes=checkBuffer(n),s={...defaults,...values};
   for(const [k,v] of Object.entries(values)){
     check(Object.hasOwn(fields,k)&&(v===null||valid(k,v)),'Invalid saved setting · '+k);
-    if(v!==null&&fields[k].offset!==null)put(bytes,k,s);
+    if(v!==null&&fields[k].offset!==null&&applies(k,s))put(bytes,k,s);
   }
   // The decoder independently verifies the timestamp, payload checksum and 256 trailer words.
   const result=decoded(seal(bytes),n).s;
   for(const k of Object.keys(values)){
-    if((fields[k].bank||fields[k].wb||fields[k].group===style||k==='area'||k.startsWith('meter'))&&values[k]!==null)check(result[k]===values[k],'Cannot verify '+fields[k].label);
+    if(applies(k,s)&&fields[k].offset!==null&&values[k]!==null&&!(k==='threshold'&&!s[k]||k==='drive'&&(s[k]===1||s[k]>5)||k==='dro'&&s.dr!==1||k==='hdr'&&s.dr!==2))check(result[k]===values[k],'Cannot verify '+fields[k].label);
   }
 }
-module.exports={styleChoice,selectStyle,monochrome,saveConflicts,testedShift,verifySave,fields,keys,groups,defaults,banks,parameters,pk,bankKeys,format,valid,mp,locked,conflicts,jpegNeeded,addresses,decoded,put,/* @lab */synthetic:checkBuffer/* @end */};
+// Fail closed on ambiguous active video selectors and linked copies.
+function videoErrors(bytes,s){
+  const errors=[];
+  if(!s||![1,4].includes(s.family))return ['Unknown video type'];
+  const required=['mode','pp','videoFocus','area','steady','adjust','proxy',...(s.family===1?['record','audio']:['play','fps'])];
+  for(const k of required)if(!valid(k,s[k]))errors.push('Check '+fields[k].label+' in camera');
+  if(bytes[1167]!==bytes[1171]||!ranges.size.every(i=>bytes[i]===bytes[499]))errors.push('Stored copies disagree');
+  if(s.family===4&&s.play===0&&s.fps===8)errors.push('Unsupported S&Q combination');
+  if(proxyLocked(s)&&s.proxy)errors.push('Proxy must be off for this recording format');
+  return errors;
+}
+module.exports={inferred:codec.inferred,logWarning,videoErrors,legacyKeys,extraKeys,applies,sqDuration,proxyLocked,styleChoice,selectStyle,monochrome,saveConflicts,testedShift,verifySave,fields,keys,groups,defaults,banks,parameters,pk,bankKeys,format,valid,mp,locked,conflicts,jpegNeeded,addresses,decoded,put,/* @lab */synthetic:checkBuffer/* @end */};

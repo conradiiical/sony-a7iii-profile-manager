@@ -23,7 +23,8 @@ const L=require('../app/library'),A=require('../app/columns'),S=require('../app/
       const raw=Buffer.from(test);
       assert.equal(raw.readInt8(f.offset),Math.trunc(value)||0);
       assert.equal(raw.readInt16LE(part),value%1*1000||0);
-      if(value%1||Math.abs(value)>3)assert.equal(B.eligible(key,value),tested[key]?.includes(value)===true);
+      assert.equal(B.eligible(key,value),true);
+      if(tested[key]?.includes(value))assert.ok(C.testedShift(f.offset,value));
       count++;
     }
     for(const v of [0.5/units,-7.25,7.25,NaN,'0'])assert.ok(!C.valid(key,v));
@@ -49,10 +50,10 @@ const L=require('../app/library'),A=require('../app/columns'),S=require('../app/
   assert.deepEqual(reset.errors,[]);assert.equal(reset.output,M.pack(b));
   for(const [k,v] of [['gm3',-1.75],['ab1',-6.5],['gm1',7],['ab2',-1.5]]){
     const inferred=B.review(M.pack(b),1,{...original,[k]:v});
-    assert.equal(inferred.rows[k].state,'Manual');assert.deepEqual(inferred.changes,[]);
+    assert.equal(inferred.rows[k].state,'Change');assert.equal(C.decoded(M.unpack(inferred.output),1).s[k],v);
   }
   const prior=b.slice();C.put(prior,'ab2',{ab2:-1.5});
-  assert.equal(B.review(M.pack(M.seal(prior)),1,{...original,ab2:1}).rows.ab2.state,'Manual');
+  assert.equal(B.review(M.pack(M.seal(prior)),1,{...original,ab2:1}).rows.ab2.state,'Change');
   // Round 53 edited each slot from its own Round 52 state.
   for(const [id,ab,gm] of [[2,1.5,-0.75],[4,-2.5,1.25],[11,0.5,0.5],[14,-0.5,-1.75]]){
     const edited={...s,wb:id,['ab'+id]:ab,['gm'+id]:gm};

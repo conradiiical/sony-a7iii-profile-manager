@@ -117,7 +117,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),prev
     assert.equal(await p.inputValue('#cell1-meter'),'4');
     if(process.env.MANAGER_CAPTURE)await p.screenshot({path:process.env.MANAGER_CAPTURE+'basic.png'});
     await pick('cell1-wb',1);await pick('cell1-meter',1);await pick('cell1-raw',0);await pick('cell1-aspect',1);
-    assert.equal(await p.locator('.sectionMode').count(),7);
+    assert.equal(await p.locator('.sectionMode').count(),8);
     assert.equal(await p.locator('.advancedMark,.inactiveToggle').count(),0);
     await act('sectionAdvanced:0');
     assert.ok(await p.isVisible('#inactive0'));

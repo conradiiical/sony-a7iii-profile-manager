@@ -15,7 +15,7 @@ const categories=[
 ];
 const normalize=x=>String(x||'').normalize('NFD').replace(/\p{M}/gu,'').toLowerCase().trim().replace(/\s+/g,' ');
 const fmt=(k,v)=>v==null?'Unknown':C.format(k,v);
-const label=s=>s?[fmt('mode',s.mode).split(' · ')[0],fmt('format',s.format)].join(' / '):'';
+const label=s=>s?[fmt('mode',s.mode).split(' · ')[0],s.family?fmt('family',s.family):fmt('format',s.format)].join(' / '):'';
 // Supplied recipes can be reordered independently of a user's favorites.
 function recipeKey(s){
   const text=JSON.stringify(Object.entries(s).sort());
@@ -169,7 +169,7 @@ function build(w,looks=[]){
     x.star=x.type==='profile'?w.prefs.stars.includes(x.r.profile):!!w.catalog?.stars.includes(x.starKey);
     x.text=normalize([x.name,x.sub,x.look?.name,x.look?.kind,x.type==='slot'?'M'+x.n:'',nodes.get(x.parent)?.name,x.r?.notes,x.r?.tags,
       x.r?.source,x.p?.name,s?.pp?'PP'+s.pp+' '+x.p?.names[s.pp-1]:'',
-      ...(s?['mode','format','wb','style','focus','iso','meter'].filter(k=>C.fields[k]).map(k=>C.fields[k].label+' '+fmt(k,s[k])):[])].join(' '));
+      ...(s?['family','record','fps','play','mode','format','wb','style','focus','videoFocus','iso','meter'].filter(k=>C.applies(k,s)).map(k=>C.fields[k].label+' '+fmt(k,s[k])):[])].join(' '));
   }
   return {nodes,roots,links};
 }

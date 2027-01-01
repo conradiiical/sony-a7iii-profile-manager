@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- Edit and save Photo, Movie and S&Q setups together. The local personal writer can update and restore existing slots of the same type. Keep the standard build read-only on cards and missing-memory templates photo-only.
+- Use the fixed shutter command, all four burst rates, extended ISO controls, 13 NTSC recording settings, 23 S&Q pairs, Movie audio and linked stabilization fields. Distinguish inferred choices, unavailable values and manual camera actions. Fix the active white balance summary and ambiguous stills focus.
+- Check the [mixed-card writer](docs/WRITE-TESTS.md#mixed-card-writer) against eight slots, restore originals and exercise archived profiles, conflicts and older backups.
+
+### Earlier milestones
+
 - Save an unnamed memory as a new shooting setup or update an existing one. Named setups can apply their settings to another setup. Preview differences, keep missing values and restore earlier settings as a new version. Only the source column follows the new save. Workspace formats 12 and 13 preserve the previous setup hint. Card writes remain separate.
 
 - Recognize the camera-saved Auto ISO ceiling of 12800 and 1/60 s threshold in the offline viewer. Allow those values and f/4.5 in eligible stills transfers. Keep fixed shutter changes manual. Add exact-byte, restore, mode and offline browser tests.

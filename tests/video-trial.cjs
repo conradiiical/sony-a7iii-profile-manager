@@ -66,7 +66,7 @@ async function exercise(sq){
   await assert.rejects(partial.run({read,replace},out),/preview/);
   card[slot]=target;
   assert.deepEqual(card,baseline);
-  assert.throws(()=>M.checkTransfer(target,out,slot),/read-only/);
+  assert.doesNotThrow(()=>M.checkTransfer(target,out,slot));
 }
 (async()=>{
   for(const b of [build(),build.personal()])assert.doesNotMatch(b.assets['app.js'],/sq-drive-fast|movie-pp-off|video-trial/);

@@ -86,6 +86,7 @@ function effective(w,d){
 function edit(w,d,values){
   const r=baseRevision(w,d);
   const base=P.base(r,d);
+  if('record' in values&&settings.proxyLocked({...base,...d.over,...values}))values={...values,proxy:0};
   const box=values.box??d.over.box??base.box;
   if(box!=null&&box!==255&&(Object.hasOwn(values,'box')||Object.hasOwn(values,'base'+box))){
     const key='base'+box;

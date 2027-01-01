@@ -1,21 +1,20 @@
 'use strict';
-const {focusReading,spotKeys}=require('../editor/web/a7iii/campro');
+const {focusReading,spotKeys,ranges}=require('../editor/web/a7iii/campro');
 const {check,validate,seal,unpack,pack}=require('./media');
-const {monochrome,testedShift,fields,keys,valid,locked,conflicts,addresses,decoded,put,pk}=require('./settings');
+const {monochrome,applies,extraKeys,fields,keys,valid,locked,conflicts,addresses,decoded,put,pk}=require('./settings');
 const manual={
   threshold:'ISO AUTO Min. SS → choose the requested threshold. Standard is unmapped.',
-  drive:'Drive Mode → select the rate manually. Continuous speed is unresolved.',
-  shutter:'Set shutter after recall. Round 51 did not establish shutter recall.',
+  drive:'Drive Mode → select the rate manually. Confirm this drive setting on the camera.',
+  shutter:'Set shutter after recall. This command is outside the mapped range.',
   ev:'Check the physical exposure compensation dial.',
   eyePriority:'Face/Eye AF Set. → check priority in AF.',
   eye:'Face/Eye AF Set. → check subject detection on camera.'
 };
 function eligible(k,v){
   const f=fields[k];
-  if(v==null||f.manual||f.offset===null)return false;
+  if(!valid(k,v)||f.manual||f.offset===null)return false;
   if(k==='threshold'&&v===0)return false;
-  if(f.wb&&!Number.isInteger(v))return testedShift(f.offset,v);
-  if(f.wb&&Math.abs(v)>3)return false;
+  if(k==='drive'&&(v===1||v>=6))return false;
   if(k==='aperture'&&![40,45].includes(v))return false;
   return true;
 }
@@ -27,38 +26,45 @@ function confidence(file){
 function delta(a,b){return [...a.keys()].filter(i=>a[i]!==b[i]).map(i=>[i,a[i],b[i]])}
 function transferLock(k,s){
   const f=fields[k];
+  if(!applies(k,s))return 'Other memory type';
+  if(k==='proxy'&&s.proxy===0)return '';
   // Each style and box has separate storage. Keep the camera's processing and monochrome restrictions.
   if((f.style||f.box!=null)&&!s.pp&&!s.effect&&!monochrome(k,s))return;
   return locked(k,s);
 }
 function review(encoded,n,s,extras=[]){
   const bytes=unpack(encoded),{s:current,file}=decoded(bytes,n);
-  // Never compute a trial patch or reseal video bytes, even for previews.
-  if(!current)return {n,rows:{},errors:['M'+n+' · '+file.family+' is read-only. Choose a stills memory.'],changes:[],output:encoded};
+  if(!current||s.family!==current.family)return {n,rows:{},errors:['M'+n+' · '+file.family+' is read-only for this setup. Read M'+n+' first or choose a matching memory type.'],changes:[],output:encoded};
   const included=new Set([s.pp,...extras].filter(Boolean));
   check([...included].every(b=>Number.isInteger(b)&&b>=1&&b<=10),'Invalid Picture Profile selection');
   const errors=conflicts(s,included),rows={},trial=bytes.slice(),owners={};
-  if(![0,1,2].includes(current.format)||current.mode==null||current.pp==null||current.effect==null)errors.push('Unknown shooting or processing selector. Register a supported stills memory.');
+  if(current.mode==null||current.pp==null||!s.family&&(current.format==null||current.effect==null))
+    errors.push('Unknown shooting or processing selector. Re-register the memory in camera.');
+  if(s.family){
+    errors.push(...require('./settings').videoErrors(bytes,current));
+    if(current.record!==s.record&&s.family===1&&s.proxy==null)errors.push('Check proxy recording before changing format.');
+  }
   for(const bank of included)if(current[pk(bank,1)]==null||current[pk(bank,9)]==null)errors.push('Unknown PP'+bank+' Gamma or Color Mode.');
   const before=confidence(file);
   for(const k of keys){
     const f=fields[k],request=s[k],old=current[k],diff=request!==old;
     const reason=transferLock(k,s);
     const row=rows[k]={old,request,state:'Matched',note:reason};
+    if(!applies(k,s)){row.state='Retained';continue}
+    if(request!=null&&!valid(k,request))errors.push('Invalid value · '+f.label);
     if(!valid(k,request)){row.state='Unknown';row.note='No supported source value';continue}
     if(!diff)continue;
     if(f.bank&&!included.has(f.bank)||reason){
       row.state='Retained';row.note=reason||'Bank outside selection';continue;
     }
     if(k==='area'&&spotKeys.includes(request)){
-      const {size}=focusReading(bytes);
+      const size=s.family?(ranges.size.every(i=>bytes[i]===bytes[499])?bytes[499]:null):focusReading(bytes).size;
       if(![0,1,2].includes(size)){
         row.state='Manual';row.note='Stored Flexible Spot sizes are unknown or disagree. Check on camera.';continue;
       }
     }
-    // Clearing or replacing an inferred remainder would also change unverified bytes.
-    if(f.wb&&(!eligible(k,request)||(old!=null&&!Number.isInteger(old)&&!testedShift(f.offset,old)))){
-      row.state='Manual';row.note='WB shift encoding unverified. Set this preset on camera.';continue;
+    if(k==='drive'&&(old===1||old>=6)&&request!==0&&bytes[391]!==bytes[734]){
+      row.state='Manual';row.note='Continuous speed copies disagree. Check on camera.';continue;
     }
     // Older training files left this newly mapped byte empty. Unknown camera values stay untouched.
     const emptyTrainingFace=k==='meterFace'&&bytes[0x73f]===0&&String.fromCharCode(...bytes.subarray(3900,3913))==='TRAINING ONLY';
@@ -72,7 +78,7 @@ function review(encoded,n,s,extras=[]){
   }
   // Coupled selector bytes follow the active level or crop flag.
   for(const [k,child] of [['dr',s.dr===1?'dro':'hdr'],['crop','manualCrop']]){
-    if((k==='dr'?s.dr:!s.crop)&&rows[child].state==='Change'){
+    if((k==='dr'?s.dr:s.crop===0)&&rows[child].state==='Change'){
       put(trial,k,s);rows[k].state='Change';
     }
   }
@@ -81,13 +87,18 @@ function review(encoded,n,s,extras=[]){
     const r=rows[k],o=fields[k].offset;
     r.grade=grade[o]||'Unknown';r.before=before[o]||'Unknown';
     if(r.state!=='Change')continue;
-    if(r.grade!=='Tested'){
+    const f=fields[k];
+    // The viewer grades individual examples. V14–26 also exercised whole layouts.
+    if(s.family||extraKeys.includes(k)||f.bank||f.wb||f.style||f.box!=null||
+       ['wb','kelvin','box','style','pp','iso','high','low','threshold','shutter','drive','dr','dro','hdr'].includes(k)){
+      if(r.grade!=='Tested')r.grade='Mapped';
+    }else if(r.grade!=='Tested'){
       r.state='Manual';r.note='Mapping '+r.grade.toLowerCase()+'. Check '+fields[k].label+' manually.';
     }
   }
   const output=bytes.slice();
   for(const k of keys)if(rows[k].state==='Change'){
-    for(const at of addresses(k)){
+    for(const at of addresses(k,s)){
       if(owners[at])errors.push('Overlapping settings at '+at);
       owners[at]=k;
       output[at]=trial[at];
@@ -100,7 +111,7 @@ function review(encoded,n,s,extras=[]){
   }
   seal(output);
   const {s:after}=decoded(output,n);
-  check(after,'Expected a stills output.');
+  check(after,'Unexpected memory type.');
   for(const k of keys){
     const row=rows[k];
     row.result=after[k];
@@ -108,7 +119,7 @@ function review(encoded,n,s,extras=[]){
     if(row.state!=='Change'&&after[k]!==current[k]&&!(k==='hdr'&&s.dr===2||k==='dro'&&s.dr===1))
       errors.push('Unexpected change · '+fields[k].label);
   }
-  if(!after.crop&&output[1494]!==output[1861])errors.push('Manual crop mismatch');
+  if(after.crop===0&&output[1494]!==output[1861])errors.push('Manual crop mismatch');
   // A verified box selector must never get ahead of an unverified base style.
   if(after.box!=null&&after.box!==255&&!after.pp&&!after.effect){
     const base='base'+after.box;
@@ -122,7 +133,9 @@ function review(encoded,n,s,extras=[]){
     if(pair.some(k=>rows[k]?.state==='Change')&&pair.some(k=>['Manual','Unknown'].includes(rows[k]?.state)&&!locked(k,s)))
       errors.push('Review linked settings · '+pair.map(k=>fields[k]?.label).join(', '));
   }
+  if(after.family)errors.push(...require('./settings').videoErrors(output,after));
   errors.push(...conflicts(after,[...included]));
+  if(errors.length)return {n,rows,errors:[...new Set(errors)],changes:[],output:encoded};
   const changes=delta(bytes,output);
   for(const [i] of changes)check(i===53||i>=4096||owners[i],'Unowned byte');
   return {n,rows,errors:[...new Set(errors)],changes,output:pack(output)};

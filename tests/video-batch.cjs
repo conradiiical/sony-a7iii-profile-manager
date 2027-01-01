@@ -22,7 +22,7 @@ async function run(card){
   for(const [n,fields] of Object.entries(expected)){
     const b=approved[n]=M.seal(Object.assign(source[n].slice(),fields));
     assert.deepEqual(b,p.preview[n]);
-    M.original(b,+n);assert.throws(()=>M.checkTransfer(source[n],b,+n),/read-only/);
+    M.original(b,+n);assert.doesNotThrow(()=>M.checkTransfer(source[n],b,+n));
   }
   assert.deepEqual(source,original);
   assert.throws(()=>prepareBatch(sq?'B':'A',source));

@@ -269,3 +269,29 @@ Each original from the 80-file research set passed a no-change round trip. None 
 The private adapter verified both inventories after every in-place write. Six files changed as predicted across 74 tracked entries, excluding hidden items at the volume roots. The two control files matched V12 byte for byte. All eight files passed independent readback before ejection. No browser writer was involved. Edited recall, persistence, clip timing, audio and proxy creation remain unverified.
 
 Run [the synthetic test](../tests/video-batch.cjs) with `node tests/video-batch.cjs`. It exercises wrong cards, integrity failures, unexpected changes, partial writes, cancellation, replay and both release exclusions. No real card data or physical adapter ships with these tests.
+
+## Mixed card writer
+
+31 December 2026 · Local personal build, desktop Chrome on macOS. The operator reported successful V13 recall in all eight slots. V14–26 then sampled recording and color controls and isolated fixed shutter, burst and metering data. The check below tested the integrated application on two registered cards using their V26 return files. No settings were saved on the camera during this check.
+
+1. Check both card identities, inventory, model, slot and integrity. Keep exact originals off the cards. In an isolated browser workspace, link the existing ID, read all four memories with view permission and edit the test fields.
+2. Prepare Write all. Open the computer backup separately and compare each source file and candidate to the independent reference. Grant edit access only for the intended card.
+3. Read the written files back both in Chrome and independently. Compare against explicit reference bytes and recomputed integrity data. Check the other card and all tracked entries.
+4. Restore the four originals from the backup in the app and verify both cards before switching. Repeat for the second card.
+
+| Slot | Type | Test values |
+| --- | --- | --- |
+| A1 | S&Q | 30 fps capture at 24p, 1/125 s |
+| A2 | S&Q | 30p playback at 30 fps, 1/500 s |
+| A3 | Photo | ISO 800, 1/125 s |
+| A4 | Photo | ISO 1600, 1/320 s |
+| B1 | Photo | ISO 6400, 1/1000 s |
+| B2 | Photo | ISO 10000, 1/1600 s |
+| B3 | Movie | XAVC S 4K 30p 100M, audio level 19 |
+| B4 | Movie | XAVC S HD 60p 50M, audio level 20 |
+
+All eight outputs matched the predicted files. The restored memories matched all eight originals byte for byte. The first inventory comparison flagged four changes to existing AppleDouble files on the first card. We checked their size, headers and attributes separately. After both restores, eight existing 4,096-byte metadata files differed from baseline. The other 193 tracked entries matched, including the two registration markers and media. Volume-root hidden items were outside the inventory. Times and OS attributes can change after a restore.
+
+The final display refinements reproduced the same eight outputs offline. The camera has not recalled these temporary edits. The trial tested card content, the app and recovery. It did not test clip quality or the effective settings during recording.
+
+Offline checks used 425 archived inputs (261 Photo, 107 Movie, 57 S&Q), including the 80 original samples and 104 later returns. Each was checked for unchanged re-encoding, local save, a same-type edit, decoded output and transfer checks both ways. The archive is private. Run [the generated cases](../tests/mapped.cjs) with `node tests/mapped.cjs` to exercise the public fixtures.

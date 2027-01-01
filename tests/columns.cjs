@@ -115,7 +115,7 @@ const C=require('../app/settings'),M=require('../app/media'),B=require('../app/c
   const named=B.review(styles.card[1],1,savedStyle);
   assert.deepEqual(named.errors,[]);
   assert.equal(named.rows.style1_0.result,3);
-  assert.equal(named.rows.style3_0.state,'Manual');
+  assert.equal(named.rows.style3_0.result,-1);
   assert.equal(named.rows.base0.result,2);
   assert.equal(named.rows.box0_0.result,-3);
   const custom=B.review(styles.card[1],1,{...savedStyle,...C.selectStyle(savedStyle,'box0')});
@@ -123,7 +123,9 @@ const C=require('../app/settings'),M=require('../app/media'),B=require('../app/c
   assert.equal(custom.rows.style.result,2);
   assert.equal(custom.rows.box.result,0);
   const unsupported=B.review(styles.card[1],1,{...savedStyle,box:0,style:7,base0:7});
-  assert.ok(unsupported.errors.some(e=>e.includes('Box 1')));
+  assert.deepEqual(unsupported.errors,[]);
+  assert.equal(unsupported.rows.base0.result,7);
+  assert.ok(B.review(styles.card[1],1,{...savedStyle,box:0,style:7,base0:8}).errors.some(e=>e.includes('Box 1')));
   assert.throws(()=>C.selectStyle(current(),'box6'));
   assert.throws(()=>C.selectStyle(current(),'style13'));
   const imported=L.workspace(true),stored={...C.defaults,pp:0,p9_1:11,p9_9:11};

@@ -45,7 +45,7 @@ if(require.main===module)(async()=>{
     await p.getByText('● Offline ready').waitFor({state:'attached'});
     await ctx.setOffline(true);
     const before=await drafts(p);
-    await click('pickSource');await p.locator('.videoSheet').waitFor();
+    await click('pickSource');await click('showVideo');await p.locator('.videoSheet').waitFor();
     assert.deepEqual(await p.locator('.videoHead strong').allTextContents(),['Stills','Movie','S&Q','Unknown']);
     assert.equal(await p.locator('.videoSheet tbody :is(input,select,button)').count(),0);
     await p.check('#videoRaw');assert.ok(await p.locator('.videoSheet code').first().isVisible());
@@ -53,17 +53,25 @@ if(require.main===module)(async()=>{
     await p.waitForFunction(()=>document.activeElement.id==='videoHead2');
     assert.ok(await p.isChecked('#videoRaw'));
     await click('showDrafts');
-    for(const n of [2,3,4])assert.ok(await p.locator('[data-a="cardReview:'+n+'"]').isDisabled());
-    assert.ok(await p.locator('[data-a="readColumn:1"]').isEnabled());
+    assert.ok(await p.locator('[data-a="cardReview:4"]').isDisabled());
     assert.ok(await p.locator('[data-a="writeAll"]').isDisabled());
-    await click('readColumn:3');await p.locator('.videoSheet').waitFor();
-    assert.deepEqual(await drafts(p),before);
-    await click('showDrafts');await click('readAll');await p.locator('.videoSheet').waitFor();
+    await click('readColumn:3');await p.locator('#cell3-play').waitFor();
+    assert.equal(await p.inputValue('#cell3-fps'),'7');
+    await click('readAll');await p.locator('#cell2-record').waitFor();
     const after=await drafts(p);
     assert.ok(after[1]);
-    await click('showDrafts');
-    assert.ok(await p.locator('[data-a="cardReview:1"]').isEnabled());
-    for(const n of [2,3,4])assert.deepEqual(after[n],before[n]);
+    assert.equal(after[2].local.family,1);
+    assert.equal(after[3].local.family,4);
+    assert.deepEqual(after[4],before[4]);
+    await p.selectOption('#cell2-record','6');
+    await p.waitForFunction(()=>document.querySelector('#cell2-proxy')===null);
+    await p.selectOption('#cell3-fps','8');
+    await p.getByText('4× duration · no audio').waitFor();
+    assert.equal(await p.locator('#cell3-play option[value="0"]').count(),0);
+    assert.equal(await p.locator('#cell3-audio,#cell2-drive,#cell3-format').count(),0);
+    await click('advancedAll');await p.locator('#cell3-track').waitFor();
+    assert.equal(await p.inputValue('#cell2-record'),'6');
+    assert.equal(await p.inputValue('#cell3-fps'),'8');
     assert.deepEqual(await p.evaluate(()=>window.attempts),['read']);
     await click('dropSource');await p.locator('.videoSheet').waitFor({state:'detached'});
     await ctx.setOffline(false);await p.goto(url);
@@ -72,7 +80,7 @@ if(require.main===module)(async()=>{
     assert.match(await p.innerText('#body'),/Capture/);
     assert.match(await p.innerText('#body'),/Shooting mode/);
     assert.deepEqual(errors,[]);
-    console.log('Offline mixed card, stills drafts, read-only switches and standalone mixed comparison passed.');
+    console.log('Offline mixed card, video edits, unavailable options and standalone mixed comparison passed.');
   }catch(e){console.error(errors,await p.locator('dialog[open]').allTextContents());throw e}
   finally{await browser.close();server.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});

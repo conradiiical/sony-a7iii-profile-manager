@@ -41,7 +41,8 @@ const fmt=(k,v)=>v==null?missing(k):k==='pp'?(v?'PP'+v:'Off'):C.format(k,v);
 const keyName=k=>C.fields[k].bank?'PP'+C.fields[k].bank+' · '+C.parameters[C.fields[k].i][0]:C.fields[k].label;
 const revLabel=r=>r.name+' · v'+r.number+(w.revisions.some(o=>o.id!==r.id&&o.name===r.name&&o.number===r.number)?' · '+r.id.slice(0,6):'');
 const describe=d=>d?.local?'Unnamed setup':d?(d.name?d.name+' · ':'')+revLabel(rev(d)):'Unassigned';
-const short=(s,p)=>[fmt('mode',s.mode).split(' · ')[0],fmt('format',s.format),ppTitle(s.pp,p,s,true)].join('  /  ');
+const medium=s=>s.family?fmt('family',s.family):fmt('format',s.format);
+const short=(s,p)=>[fmt('mode',s.mode).split(' · ')[0],medium(s),ppTitle(s.pp,p,s,true)].join('  /  ');
 const currentProfiles=()=>A.profiles(w);
 const revPairs=()=>w.revisions.slice().reverse().map(r=>[r.id,revLabel(r)]);
 const pinLabel=d=>d?esc(describe(d))+'<small>'+esc(short(state(d),packageOf(d)))+'</small>':'Unassigned';
@@ -624,14 +625,17 @@ const packagePairs=()=>[...w.packages].reverse().map(p=>[p.id,packageTitle(p)]);
 const expanded=new Set(),editInactive=new Set();
 let differences=false,mark=true,activeOnly=false,query='',packageOrigin=null,updateReady=false;
 const sections=[
-  ['Exposure',['mode','aperture','shutter','iso','ev','meter']],
-  ['Focus & drive',['focus','area','drive']],
+  ['Exposure',['family','mode','aperture','shutter','iso','ev','meter']],
+  ['Focus & drive',['focus','videoFocus','area','drive']],
   ['Image quality',['format','raw','quality','size','aspect']],
   ['White balance',['wb','kelvin','ab','gm']],
   ['Picture Profile',['package','pp']],
   ['Creative Style',['box','style']],
   ['DRO / Auto HDR',['dr']],
-  ['Picture Effect',['effect']]
+  ['Picture Effect',['effect']],
+  ['Recording',['record','play','fps']],
+  ['Audio & proxy',['audio','level','proxy']],
+  ['Stabilization',['steady','adjust','focal']]
 ];
 function sectionKeys(i){
   const [name]=sections[i];
@@ -755,6 +759,7 @@ function archivedShootingProfiles(){
   })));
 }
 function lookControl(n,d,s){
+  if(s?.family)return btn('jumpField:'+n+':pp',esc(s.pp?ppTitle(s.pp,packageOf(d),s,true):'Picture Profile off'),'lookChoice',false,'Go to M'+n+' Picture Profile');
   const look=s?Recipes.describe(w,s,packageOf(d),Recipes.available(w,suppliedLooks())):null;
   const name=look?.name||'Choose a setup first',sub=look?.set||look?.kind||'Look';
   const hint=esc('M'+n+' look · '+name+' · '+sub);
@@ -848,7 +853,7 @@ function columnHead(n){
       <div>M${n} · ${esc(r.name)}</div>${create}${rename}${duplicate}${apply}${history}${archive}
     </div>`:create;
   const changed=A.modified(w,d);
-  const summary=s?fmt('mode',s.mode).split(' · ')[0]+' / '+fmt('format',s.format):'Empty';
+  const summary=s?fmt('mode',s.mode).split(' · ')[0]+' / '+medium(s):'Empty';
   return `<th class="memory m${n}${d?'':' empty'}" scope="col" ${d?'data-swatch="'+A.color(w,d,n)+'"':''}>
     <div class="coltop"><div class="slotId"><b>M${n}</b><span title="${esc(summary)}">${esc(summary)}</span></div>
     ${changed?'<small>'+(d.local?'Draft':'Edited')+'</small>':''}
@@ -868,14 +873,14 @@ function transferState(n,d,s){
   loaded||=match;
   written=!!(match&&sessions.get(source)?.paired&&canReview());
   /* @endDirectory */
-  return {err,t,readBlocked,invalid,loaded,written};
+  return {err:err||(mismatch(n,s)&&!unrecognized(n)?'Read M'+n+' to edit this '+(source.videos?.[n]?.family||'Photo')+' memory.':''),t,readBlocked,invalid,loaded,written};
 }
 function columnActions(n,d,s,changed){
   const {err,t,readBlocked,invalid,loaded,written}=transferState(n,d,s);
   const saved=d&&!changed&&!unsaved;
   const save=saved?btn('storeColumn:'+n,icon('check')+'Saved','saveColumn synced',true,'M'+n+' setup saved in library'):
     btn('storeColumn:'+n,'Save','saveColumn',invalid||unsaved,'Save M'+n+' setup');
-  const protectedSlot=source?.videos?.[n];
+  const protectedSlot=unrecognized(n)?source.videos[n]:null;
   if(protectedSlot)return '<div class="cardActions">'+save+
     btn('readColumn:'+n,'View '+esc(protectedSlot.family),'',readBlocked,'View read-only M'+n)+
     btn('cardReview:'+n,'Write','',true,'M'+n+' is read-only')+'</div>'+warn(err);
@@ -891,7 +896,7 @@ function columnActions(n,d,s,changed){
     (t?.differences?'<small class="retained">Written with differences</small>':'');
 /* @end */
   /* @native */if(sessions.get(source)?.paired){
-    const blocked=invalid||!canReview();
+    const blocked=invalid||!canReview()||mismatch(n,s);
     const write=/* @directory */written?btn('cardReview:'+n,icon('check')+'Written','synced',true,'M'+n+' writable settings match the last verified card file'):
       /* @endDirectory */btn('cardReview:'+n,icon('writeCard')+'Write','',blocked,
         sessions.get(source).onePicker?'Write M'+n+' only':'Review changes for M'+n+' before writing');
@@ -908,7 +913,7 @@ function memoryHead(n){
   const newer=p&&w.packages.some(v=>v.family===p.family&&v.number>p.number);
   const stats=w.scan&&(w.scan.errors[n]||comparison(n)?.label||'No draft');
   return `<th scope="col" class="memory m${n} ${slot===n?'selected':''}">
-    <button class="cap" data-a="slot:${n}" aria-pressed="${slot===n}"><span><b class="chip">M${n}</b>${s?esc(fmt('mode',s.mode).split(' · ')[0])+' / '+fmt('format',s.format):'Empty'}</span>
+    <button class="cap" data-a="slot:${n}" aria-pressed="${slot===n}"><span><b class="chip">M${n}</b>${s?esc(fmt('mode',s.mode).split(' · ')[0])+' / '+medium(s):'Empty'}</span>
     <strong>${esc(d?.name||r?.name||'Unassigned')}</strong>
     <small>${s?esc(ppTitle(s.pp,p,s)):'Choose a shooting setup'}</small></button>
     ${s?btn('menu:'+n,'•••','quiet pin',false,'M'+n+' actions'):''}
@@ -987,18 +992,22 @@ function storedReason(k,s){
   return C.locked(k,s);
 }
 function unavailableChoice(k,v,s){
-  return k==='dr'&&v===2&&(s.format!==0||!!s.pp||s.drive!==0)||
+  return k==='play'&&v===0&&s.fps===8||k==='fps'&&v===8&&s.play===0||
+    k==='drive'&&(v===1||v>=6)||k==='dr'&&v===2&&(s.format!==0||!!s.pp||s.drive!==0)||
     k==='effect'&&v===10&&s.drive!==0||k==='drive'&&v>0&&(s.dr===2||s.effect===10);
 }
 // Basic follows the active camera settings even when Advanced editing is unlocked.
 function basicAvailable(k,s){
   const key=k==='package'?'pp':rowKey(k,s);
   const field=C.fields[key];
+  if(key==='family')return true;
   if(!field||storedReason(key,s))return false;
   return Object.keys(field.options).some(v=>+v!==s[key]&&!unavailableChoice(key,+v,s));
 }
 const unavailable='<td class="vacant" aria-label="Unavailable"></td>';
 function editorLock(k,s,ctx){
+  if(k==='family'&&ctx.startsWith('cell'))return '';
+  if(!C.applies(k,s))return C.locked(k,s);
   if(extended||!ctx.startsWith('cell'))return C.locked(k,s);
   const i=storedSection(k);
   if(i==null)return C.locked(k,s);
@@ -1045,7 +1054,7 @@ function styleSelector(n,s,d,open){
       open&&selected?btn('jumpField:'+n+':'+(s.box===255?selected+'_0':'base'+s.box),'Go to adjustments ↓','link styleHint'):'');
 }
 function styleRows(open,states,ds){
-  const row=(title,cell,marker='')=>'<tr><th scope="row"><div><span>'+esc(title)+'</span>'+marker+'</div></th>'+each(slots,n=>ds[n]?cell(n,states[n-1],ds[n]):'<td class="vacant">—</td>')+'</tr>';
+  const row=(title,cell,marker='')=>'<tr><th scope="row"><div><span>'+esc(title)+'</span>'+marker+'</div></th>'+each(slots,n=>ds[n]&&!states[n-1].family?cell(n,states[n-1],ds[n]):'<td class="vacant">—</td>')+'</tr>';
   const canSelect=s=>basicAvailable('box',s);
   if(!open&&!states.some(s=>s&&canSelect(s)))return '';
   const selector=visibility(open,states,canSelect);
@@ -1105,8 +1114,9 @@ function memoryControls(states,filled,view){
       slots.map(n=>t.drafts[n]?A.color(w,t.drafts[n],n):null)])];
   const button=(action,text,done,match,disabled,hint,style='')=>
     btn(action,match?icon('check')+done:text,style+(match?' synced':''),locked||!!match||disabled,hint);
-  if(hasVideo())writable=false;
-  const why=hasVideo()?'Video and unrecognized slots are read-only':!complete?'Assign all four memories first':invalid?'Resolve the highlighted settings first':
+  const incompatible=slots.some(n=>unrecognized(n)||mismatch(n,states[n-1]));
+  if(incompatible)writable=false;
+  const why=incompatible?'Read the matching memory types first':!complete?'Assign all four memories first':invalid?'Resolve the highlighted settings first':
     !writable?'Connect a writable card and set up backups':'Write changed slots to the card';
   return '<div class="setStripe" aria-hidden="true">'+each(slots,n=>'<i data-swatch="'+A.color(w,w.drafts[n],n)+'"></i>')+'</div>'+
     '<div class="setHeading"><h1>Memory Manager</h1>'+menu+'</div>'+
@@ -1122,8 +1132,10 @@ function memoryControls(states,filled,view){
     (w.prefs.archived.length?btn('archivedProfiles','Archived ('+A.profiles(w,true).length+')','link'):'');
 }
 // A reader owns a verified snapshot. Closing or switching cards discards
-// the view, and no video file is ever placed in a draft or undo record.
-const showDrafts=new WeakSet(),rawVideo=new WeakSet();
+// the view. Inspecting codes never changes a draft.
+const unrecognized=n=>source?.videos?.[n]&&!['Movie','S&Q'].includes(source.videos[n].family);
+const mismatch=(n,s)=>source&&!source.errors[n]&&s&&s.family!==({Movie:1,'S&Q':4}[source.videos?.[n]?.family]??0);
+const showInspector=new WeakSet(),rawVideo=new WeakSet();
 const hasVideo=()=>!!source?.videos&&Object.keys(source.videos).length>0;
 function videoSheet(){
   const profiles=slots.map(n=>source.videos[n]);
@@ -1131,7 +1143,7 @@ function videoSheet(){
   const heads=each(slots,n=>{
     const item=source.videos[n],problem=source.errors[n];
     const text=name=>item?.fields.find(f=>f.name===name)?.value;
-    const caption=problem||(!item?'Open Stills drafts to edit':
+    const caption=problem||(!item?'Open Memory Manager to edit':
       [text('File format'),text('Record setting')||text('Playback')].filter(Boolean).join(' · ')||'Check the type codes');
     return '<th scope="col" id="videoHead'+n+'" tabindex="-1" class="memory videoHead"><div class="coltop"><b>M'+n+'</b>'+
       '<small>'+(problem?'Check file':item?'Read only':'Photo')+'</small></div><strong>'+
@@ -1151,13 +1163,13 @@ function videoSheet(){
     })+'</tr>';
   });
   return '<div class="sheet videoSheet"><table aria-label="Read-only card settings"><thead><tr><th class="corner">'+
-    '<h1>Video settings</h1>'+btn('showDrafts','Stills drafts →','link')+
+    '<h1>Video settings</h1>'+btn('showDrafts','Memory Manager →','link')+
     '<label class="box"><input type="checkbox" id="videoRaw" '+(rawVideo.has(source)?'checked':'')+'> Show codes</label></th>'+heads+
     '</tr></thead><tbody>'+body+'</tbody></table></div>';
 }
 
 function home(){
-  if(!extended&&hasVideo()&&!showDrafts.has(source))return videoSheet();
+  if(!extended&&hasVideo()&&showInspector.has(source))return videoSheet();
   const ds=w.drafts,states=slots.map(n=>state(ds[n])),filled=slots.filter(n=>ds[n]);
   const labels={assign:'Shooting setup',package:'PP set',pp:'Active Picture Profile',ab:'Amber / Blue',gm:'Green / Magenta'};
   const active=states[slot-1];
@@ -1181,6 +1193,7 @@ function home(){
       const s=states[n-1],d=ds[n],r=rev(d);
       if(k==='assign')return '<td>'+(s?select('assign'+n,[[r.id,revLabel(r)],...currentProfiles().filter(x=>x.id!==r.id).map(x=>[x.id,revLabel(x)]),['choose','All revisions…']],r.id,'data-assign="'+n+'" aria-label="M'+n+' shooting setup"'):emptySlot(n))+'</td>';
       if(!s)return '<td class="vacant">—</td>';
+      if(C.fields[rowKey(k,s)]&&!C.applies(rowKey(k,s),s))return unavailable;
       if(basicOnly&&!basicAvailable(k,s))return unavailable;
       if(k==='package')return '<td>'+packageSelect(n,packageOf(d))+
         (!extended&&packageOf(d)&&!s.pp&&!s.effect?'<small>Choose PP1–PP10 to use this set.</small>':'')+'</td>';
@@ -1191,10 +1204,16 @@ function home(){
       const i=C.fields[key]&&storedSection(key);
       const activeOption=!extended&&i!=null&&editInactive.has(i)&&!storedReason(key,s);
       return '<td class="'+(activeWB?'activeWB':activeOption?'activeOption':reason?'inactive':'')+'">'+(level?.cell?.(n)||'')+(C.fields[key]?control(key,s,d,'cell'+n,true,basicOnly):'—')+
+        (k==='fps'?'<small>'+esc(C.sqDuration(s))+' · no audio</small>':'')+
+        (k==='record'&&C.proxyLocked(s)?'<small>Proxy off for this format</small>':'')+
+        (k==='pp'&&C.logWarning(s)?'<small>'+esc(C.logWarning(s))+'</small>':'')+
         (k==='effect'&&s.effect?'<small>Turn off this effect to use Creative Style, DRO or a Picture Profile.</small>':'')+(activeWB?'<small class="wbActive">Active</small>':'')+(extended&&k==='pp'?quickLooks(n,s,r,packageOf(d)):'')+(mp?'<small>'+mp+'</small>':'')+(k==='format'&&d.exception?'<small>Temporary · JPEG only</small>':'')+'</td>';
     })}</tr>`;
   }
-  const rows=each(sections,([name,basic],i)=>{
+  const rows=each([0,8,1,2,10,9,3,4,5,6,7],i=>{
+    const [name,basic]=sections[i];
+    if(!extended&&(i===5||i===6||i===7)&&!states.some(s=>s&&!s.family))return '';
+    if(!extended&&i>=8&&!states.some(s=>s&&basic.some(k=>C.applies(k,s))))return '';
     const fixed=!extended&&i===4;
     const open=!fixed&&(expanded.has(i)||!!query);
     const divider=i===0?'Shooting settings':i===3?'Look settings':'';
@@ -1205,6 +1224,7 @@ function home(){
     const keys=wbExpanded?sectionKeys(i):fixed?basic:[...basic,...sectionKeys(i).filter(k=>!basic.includes(k))];
     const shown=k=>{
       const f=C.fields[k];
+      if(f&&!extended&&!states.some(s=>s&&C.applies(k,s)))return false;
       if(!open&&!basic.includes(k))return false;
       if(basicOnly&&!filled.some(n=>basicAvailable(k,states[n-1])))return false;
       if(activeOnly&&!filled.some(n=>{
@@ -1244,11 +1264,9 @@ function home(){
     const view=(action,label,on)=>`<button type="button" data-a="${action}" aria-pressed="${on}" class="${on?'on':''}">${label}</button>`;
     const corner=memoryControls(states,filled,view);
     const examples=/* @lab */demo?'<div class="quickGuide">Exploring examples '+btn('workspace','Switch to my workspace','link')+'</div>':/* @end */'';
-    const video=hasVideo()?'':'<tr class="sheetGroup plannedVideo"><th colspan="5"><details><summary>Video settings <small>Read only</small></summary>'+
-      '<p>Connect a card with Movie or S&amp;Q memories to see recording, focus, audio and stabilization settings. Your stills drafts stay separate.</p></details></th></tr>';
-    return (hasVideo()?'<div class="videoSwitch">Stills drafts · Video slots are protected '+btn('showVideo','View card settings')+'</div>':'')+
+    return (hasVideo()?'<div class="videoSwitch">'+btn('showVideo','View card settings')+'</div>':'')+
       examples+warnings+'<div class="sheet"><table><thead><tr><th class="corner">'+corner+'</th>'+each(slots,memoryHead)+
-      '</tr></thead><tbody>'+rows+video+'</tbody></table></div>';
+      '</tr></thead><tbody>'+rows+'</tbody></table></div>';
   }
   /* @lab */
   return heading('Memory Manager',workingLine()+(w.scan?' · '+(live?'Simulated card · ':'Historical scan · ')+time(w.scan.date):''),
@@ -1551,7 +1569,7 @@ function packageAction(a,n,more){
 function control(k,s,d,ctx,compact=false,basicOnly=false){
   const f=C.fields[k],reason=editorLock(k,s,ctx),over=d&&Object.hasOwn(d.over,k),base=d&&P.base(rev(d),d)[k];
   const owner=d?packageOf(d):ctx==='studio'?w.studio.bundle:ctx==='package'?bench():ctx==='trial'?find(w,trial().rid)?.bundle:null;
-  const id=ctx+'-'+k,caption=esc(keyName(k)),manual=!B.eligible(k,s[k])||f.bank;
+  const id=ctx+'-'+k,caption=esc(keyName(k)),manual=k!=='family'&&!B.eligible(k,s[k]);
   const sizes=v=>C.mp({...s,size:v,crop:0,manualCrop:0})+' MP full frame · '+C.mp({...s,size:v,crop:0,manualCrop:1})+' MP APS-C';
   const pairs=(f.order||Object.keys(f.options).map(Number).sort((a,b)=>a-b)).map(v=>[v,k==='pp'?ppTitle(v,owner,s,extended||!ctx.startsWith('cell')):k==='size'?fmt(k,v)+' · '+(s.crop?'Auto':C.mp({...s,size:v})+' MP'):fmt(k,v),
     unavailableChoice(k,v,s)]).filter(([v,,disabled])=>!basicOnly||!disabled||s[k]===v);
@@ -1560,11 +1578,11 @@ function control(k,s,d,ctx,compact=false,basicOnly=false){
   const why=stored&&C.monochrome(k,s)?'Saturation unavailable for monochrome styles':
     stored&&reason?'Enable Edit inactive settings in '+sections[storedSection(k)][0]:reason;
   const hint=reason||(!compact&&k==='size'?s.crop?sizes(s.size):C.mp(s)+' MP':k==='manualCrop'&&s.crop?'Remembered until Shooting is Manual':!compact&&manual?'Verify manually':'');
-  const title=[f.offset===null?'Manual only · this value cannot be read from the memory file':'',(ctx.startsWith('cell')?'M'+ctx.slice(4)+' · ':'')+(f.bank?ppTitle(f.bank,owner,s)+' · '+C.parameters[f.i][0]:keyName(k)),why,over?'Inherited '+fmt(k,base):'',manual?'Check mapping at review':''].filter(Boolean).join(' · ');
+  const title=[k==='family'?'Local setup type. To change the card type, register it in the camera.':f.offset===null?'Manual only · this value cannot be read from the memory file':'',(ctx.startsWith('cell')?'M'+ctx.slice(4)+' · ':'')+(f.bank?ppTitle(f.bank,owner,s)+' · '+C.parameters[f.i][0]:keyName(k)),why,over?'Inherited '+fmt(k,base):'',manual?'Check mapping at review':C.inferred(s.family,k,s[k])?'Inferred from the mapped pattern. Check on camera.':''].filter(Boolean).join(' · ');
   return `<div class="field ${over?'changed':''}"><label for="${id}">${compact?'':caption}</label>
   ${select(id,pairs,s[k]??'',`data-field="${k}" data-ctx="${ctx}" title="${esc(title)}" aria-label="${esc(title)}" ${reason?'disabled':''}`)}
   ${over&&(!stored||!reason)?btn('reset:'+ctx+':'+k,'↶ '+esc(fmt(k,base)),'link',false,'Reset inherited '+title):''}
-  ${f.offset===null&&ctx.startsWith('cell')&&s[k]!=null?'<small class="manualOnly" title="'+esc(B.manual[k])+'">Manual</small>':''}
+  ${manual&&!reason&&ctx.startsWith('cell')&&s[k]!=null?'<small class="manualOnly" title="'+esc(B.manual[k]||'Set this value on the camera.')+'">Manual</small>':''}
   ${reason&&!stored&&ctx.startsWith('cell')?'<div class="lock">'+btn('jumpField:'+ctx.slice(4)+':'+W.controller(k,s),'?','quiet',false,reason)+'<span>'+esc(reason)+' · Go to setting</span></div>':''}
   ${hint&&!ctx.startsWith('cell')?'<small>'+esc(hint)+'</small>':''}</div>`;
 }
@@ -1833,7 +1851,7 @@ function help(){
     panel('Memory sets','<p>Save in the top left keeps the assigned columns together. New set starts four fresh setups. The menu beside Memory Manager lets you rename, copy, archive or restore sets. Choosing a set only changes your local drafts.</p>'+
       '<p>Read all checks all four memories before loading them. Basic and Advanced apply to every section.</p>'+
       /* @directory */'<p>Write all needs four assigned setups. Check the card name and changed slots before confirming. Matching slots stay untouched.</p>'+/* @endDirectory */'')+
-    panel('Choose a look','<p>Choose the look below the setup name. Creative Style recipes include white balance and dynamic range settings. In Picture Profile, choose a set and then a numbered look. Only the selected slot changes. Video settings are planned for a future update.</p><p>Each Picture Profiles tab has its own color and ten looks. Use + for factory values or Create a copy for an independent tab. Copy parameters under a PP, then paste into one or more columns on any tab. A check mark confirms each paste. Copy another look at any time or choose Clear copy. Archive hides a tab from the editor and new assignments. Open Archived to restore it, including draft edits. Drafts stay with each tab. Choose Save, then pick it in Memory Manager and choose an active look, or Off. Changing a PP set in the table preserves the active number, exposure and white balance. Existing setups keep their saved looks until you select a set again.</p>')+
+    panel('Choose a look','<p>Choose the look below the setup name. Creative Style recipes include white balance and dynamic range settings. In Picture Profile, choose a set and then a numbered look. Only the selected slot changes. Choose Photo, Movie or S&amp;Q under Memory type. Read the matching slot first. Writes stay within the original type. Register another type on the camera to switch.</p><p>Each Picture Profiles tab has its own color and ten looks. Use + for factory values or Create a copy for an independent tab. Copy parameters under a PP, then paste into one or more columns on any tab. A check mark confirms each paste. Copy another look at any time or choose Clear copy. Archive hides a tab from the editor and new assignments. Open Archived to restore it, including draft edits. Drafts stay with each tab. Choose Save, then pick it in Memory Manager and choose an active look, or Off. Changing a PP set in the table preserves the active number, exposure and white balance. Existing setups keep their saved looks until you select a set again.</p>')+
     /* @native */(destination.onePicker?panel('Connect SD card','<p>Open My cards and choose + Connect SD card. Once connected, hover over the card name for its folder path. Click the name to switch cards. Backups → Advanced card manager has offline profiles, names, colors and backup history.</p><p>Choose the top level of your card for registration'+
       /* @integrated */' and to set up missing memories on a camera-formatted card'+/* @endIntegrated */
       '. Connecting asks for view access. If Chrome already allows edits, the header shows Editing allowed. When you change the card, Chrome may ask for edit access to your entire selection. Select 7M3N to limit access to existing memories. Disconnecting doesn’t revoke Chrome permissions. For first-time backup setup, choose the whole card, then a folder on your Mac. Leave the card inserted. Read loads just that slot. If reading would replace unsaved edits, you can save them first, discard them or cancel. Write replaces only that column’s slot, including the active Picture Profile. You can skip future write prompts by checking Don’t show this message again. To bring them back, go to Settings and select Show setup tips again. Remember this card adds an ID file after confirmation. Verify recall after safe ejection.</p>'):/* @endNative */panel('Select a source','<p>Choose Select card. Open PRIVATE for narrower access, or select the card itself, SONY, SETTING or 7M3N. Chrome can read the whole folder you select. The manager follows only the remaining memory path and opens CAMPRO01–04.DAT. It never searches photo folders. Use Read in a column to load it into this local workspace. The folder stays connected across pages until you disconnect or reload. Review compares a draft with its original and lists manual steps. Backups can capture all four originals without editing the card. /* @native */For writing, select PRIVATE, then choose Verify Mac folder under Backups. Reconnect PRIVATE and select the named files when asked. Check the results in camera after safe ejection./* @elseNative */Physical writes are disabled./* @endNative */</p>')/* @native */)/* @endNative */+
@@ -1939,7 +1957,7 @@ function pair(){
         $('#pairSummary').innerHTML=table(['Position','Format','Active look','Aperture','Shutter'],each([a,s],n=>{
           const d=changes[n],v=state(d);
           return row(['M'+n+' · '+(n===s?'S':'A'),fmt('format',v.format),esc(ppTitle(v.pp,packageOf(d),v,true)),n===a?fmt('aperture',v.aperture):'Auto',n===s?fmt('shutter',v.shutter):'Auto']);
-        }))+warn('M'+s+' · Set '+fmt('shutter',+value('pairSpeed'))+' on camera after recall. Shutter is a manual check.')+
+        }))+warn('M'+s+' · Check '+fmt('shutter',+value('pairSpeed'))+' after recall.')+
           warn(errors.join(' · '))+assignmentPreview(changes);
         $('[data-a="confirm"]').disabled=!!errors.length;
       };
@@ -2190,7 +2208,14 @@ function editValue(ctx,k,v,reset=false){
   check(reset||C.valid(k,v)&&!editorLock(k,s,ctx),'Unavailable value. Check related settings.');
   if(ctx.startsWith('cell'))slot=n;
   if(ctx.startsWith('grid')){slot=n;bank=C.fields[k].bank||bank;gridFocus=C.fields[k].i??gridFocus}
-  const next=studio||variant?null:L.edit(w,copy(d),{[k]:v});
+  // Changing the setup type is local. Keep common edits, fill only newly
+  // relevant empty fields and let the card gate reject a mismatched target.
+  const edits={[k]:v};
+  if(k==='family'&&!studio&&!variant){
+    const nextType={...s,family:v};
+    for(const field of C.keys)if(!C.applies(field,s)&&C.applies(field,nextType)&&s[field]==null)edits[field]=C.defaults[field];
+  }
+  const next=studio||variant?null:L.edit(w,copy(d),edits);
   const commit=()=>change((studio?'Editor':variant?'Variation':'M'+n)+' · '+keyName(k),x=>{
     if(studio)x.studio.settings[k]=v;
     else if(variant)x.trials.find(v=>v.id===t.id).variants[trialColumn].settings[k]=v;
@@ -2729,9 +2754,9 @@ async function readMemories(){
     files=await Card.inspect(reader);
     settings=Object.fromEntries(slots.map(n=>[n,C.decoded(M.unpack(files[n]),n).s]));
   }catch(e){return stopCardReview(e,'Read stopped')}
-  const stills=slots.filter(n=>settings[n]);
-  const actions=Object.fromEntries(stills.map(n=>[n,A.readAction(w,w.drafts[n],settings[n])]));
-  const changed=stills.filter(n=>actions[n]!=='keep');
+  const readable=slots.filter(n=>settings[n]);
+  const actions=Object.fromEntries(readable.map(n=>[n,A.readAction(w,w.drafts[n],settings[n])]));
+  const changed=readable.filter(n=>actions[n]!=='keep');
   return protectDrafts(changed,'Read all four memories?','Read all',async()=>{
     check(source===reader&&w===workspace&&canReview(),'The card or workspace changed. Read again.');
     try{await Card.current(w,db,reader,files)}
@@ -2740,21 +2765,21 @@ async function readMemories(){
       for(const n of changed)x.drafts[n]=A.read(x,settings[n],x.drafts[n]);
       x.transfers={};
     });
-    for(const n of stills)reader.loaded[n]=settings[n];
-    if(hasVideo()){
-      showDrafts.delete(reader);
+    for(const n of readable)reader.loaded[n]=settings[n];
+    if(slots.some(unrecognized)){
+      showInspector.delete(reader);
       close();draw();
-      const notes=each(stills,n=>whiteBalanceNotes(n,settings[n]));
-      return cardNotice(stills.length?'Stills loaded. Other memories are read-only.':'Card checked. Your stills drafts are unchanged.',notes||null,!notes);
+      const notes=each(readable,n=>whiteBalanceNotes(n,settings[n]));
+      return cardNotice(readable.length?'Recognized memories loaded. Unknown types were skipped.':'Card checked. Your drafts are unchanged.',notes||null,!notes);
     }
     close();draw();
-    const notes=each(stills,n=>whiteBalanceNotes(n,settings[n]));
+    const notes=each(readable,n=>whiteBalanceNotes(n,settings[n]));
     if(notes)return cardNotice('M1–M4 loaded. Check white balance on your camera.',notes);
     cardNotice('M1–M4 loaded from the card.',null,true);
   },n=>actions[n]==='confirm');
 }
 function whiteBalanceNotes(n,actual){
-  const unverified=Object.values(C.fields).filter(f=>f.wb&&actual[f.key]!=null&&!Number.isInteger(actual[f.key])&&!C.testedShift(f.offset,actual[f.key]));
+  const unverified=Object.values(C.fields).filter(f=>f.wb&&actual[f.key]==null);
   return each(unverified,f=>'<p>M'+n+' · '+esc(f.label)+' · '+esc(fmt(f.key,actual[f.key]))+'</p>');
 }
 async function readColumn(n,replace=false){
@@ -2771,9 +2796,9 @@ async function readColumn(n,replace=false){
     return dialog('M'+n+' unavailable',warn(e.message)+'<p>The column is unchanged. Check the card and reconnect it.</p>');
   }
   const actual=C.decoded(bytes,n).s;
-  if(!actual){
+  if(!actual||showInspector.has(reader)){
     check(reader===source&&source?.videos?.[n],'Reconnect this memory for a read-only preview.');
-    showDrafts.delete(reader);close();draw();
+    showInspector.add(reader);close();draw();
     const title=$('#videoHead'+n);
     toast('M'+n+' checked · The file matches this view.');
     title?.focus({preventScroll:true});
@@ -2833,7 +2858,7 @@ async function writeColumn(n){
   const problems=Object.entries(scan.errors);
   if(problems.length)return dialog('Simulation blocked',each(problems,([k,v])=>warn('M'+k+' · '+v)+registration(v)));
   const actual=C.decoded(M.unpack(scan.files[n]),n).s;
-  check(actual,'Only stills memories can be edited.');
+  check(actual,'This memory type is unknown.');
   await change(null,x=>{
     x.working=null;x.scan={...scan,date:L.now()};
     (x.transfers??={})[n]={kind:'scan',file:scan.files[n],actual};
@@ -2938,7 +2963,7 @@ async function handleClick(action){
     case 'storeMemories':return saveMemories();
     case 'showVideo':case 'showDrafts':
       if(hasVideo()){
-        if(a==='showVideo')showDrafts.delete(source);else showDrafts.add(source);
+        if(a==='showVideo')showInspector.add(source);else showInspector.delete(source);
         draw();$('.sheet')?.scrollTo(0,0);
       }
       return;
@@ -2946,7 +2971,7 @@ async function handleClick(action){
     /* @directory */case 'writeAll':
       check(canReview()&&sessions.get(source)?.paired&&sessions.get(source).onePicker,'Reconnect the card first.');
       check(slots.every(i=>w.drafts[i])&&!W.issues(w,w.drafts).length,'Check the four assignments first.');
-      check(!hasVideo(),'Write stills individually on this card.');
+      check(!slots.some(unrecognized),'Check unknown memory types before writing.');
       return batchUI().writeAll();
     /* @endDirectory */
     case 'storeColumn':return storeColumn(n);
@@ -3066,7 +3091,7 @@ async function handleClick(action){
     case 'disconnect':live=false;break;
     case 'importSlot':{
       const s=C.decoded(M.unpack(w.scan.files[slot]),slot).s;
-      check(s,'Only stills memories can be imported as setups.');
+      check(s,'Choose a recognized memory type.');
       return dialog('Import M'+slot+' into library',label('Name',input('importName','Training M'+slot))+'<p>Only modeled settings transfer. Unmapped settings stay unspecified.</p>','Import copy',()=>{
         const name=value('importName');return change(null,x=>L.save(x,{name,source:'Simulated scan · M'+slot+' · '+w.scan.date+' · mixed field confidence'},s));
       });

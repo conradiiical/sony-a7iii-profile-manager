@@ -16,7 +16,7 @@ async function sandbox(fault=0){
   const w=L.workspace(),trace=[];
   for(const n of slots){
     const s=C.decoded(unpack(w.card[n]),n).s;
-    w.drafts[n]=L.pin(L.save(w,{name:'Test '+n},{...s,ab1:3,drive:3}));
+    w.drafts[n]=L.pin(L.save(w,{name:'Test '+n},{...s,ab1:3,ev:3}));
   }
   const before=copy(w.card);
   let persisted;
@@ -39,7 +39,7 @@ async function sandbox(fault=0){
     assert.deepEqual(permits(),ns.map(n=>'permit '+n));assert.deepEqual(writes(),ns.map(n=>'write '+n));
     for(const n of slots)assert.equal(w.card[n],ns.includes(n)?expected(before[n]):before[n]);
     const first=ns[0],prior=copy(w.card);
-    assert.deepEqual(A.transfer(w,first),{differences:['drive']});
+    assert.deepEqual(A.transfer(w,first),{differences:['ev']});
     assert.ok(!A.transfer(w,first).current);
     const restore=await T.prepare(w,store,reader,[first],{source:w.backups[0].id});
     await T.run(w,store,reader,restore,true);

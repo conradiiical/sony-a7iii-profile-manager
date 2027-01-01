@@ -499,9 +499,9 @@ function fixtures({names,path,before,personal}){
       await switchCard('Family');assert.equal(await p.inputValue('#cell1-gm1'),'2');
       await checkRead(1,false);
       await switchCard('Sports');assert.equal(await p.inputValue('#cell1-gm1'),'1');
-      // The 1-step shift is manual. Both status buttons track writable settings.
-      await checkRead(1,true);
-      assert.equal(await p.locator('[data-a="cardReview:1"]').innerText(),'Written');
+      // The 1-step shift is writable. Both status buttons must notice this edit.
+      await checkRead(1,false);
+      assert.equal(await p.locator('[data-a="cardReview:1"]').innerText(),'Write');
       assert.equal(await p.evaluate(()=>sessionStorage.picks),previousPicks);
       assert.deepEqual(await requests(),previousGrants);
       await act('page:backups');

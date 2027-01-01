@@ -51,7 +51,7 @@ const M=require('../app/media'),S=require('../app/storage'),B=require('../app/co
     const matched=B.review(w.card[n],n,current);
     assert.deepEqual(matched.changes,[]);assert.deepEqual(W.manualKeys(matched),[]);
     const action=B.review(w.card[n],n,L.effective(w,s));
-    assert.equal(W.manualKeys(action)[0],'shutter');assert.equal(action.rows.shutter.result,current.shutter);
+    assert.ok(!W.manualKeys(action).includes('shutter'));assert.equal(action.rows.shutter.result,1250);
   }
   console.log('Recipe labels, ready gates, repair, undo, archive collisions, A/S and matched/manual checks passed');
 })();

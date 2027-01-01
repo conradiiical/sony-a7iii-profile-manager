@@ -22,7 +22,7 @@ function slotMatch(reader,n,settings){
   cache[n]={settings,match};
   return match;
 }
-function readStills(w,files,ns,drafts){
+function readMemories(w,files,ns,drafts){
   for(const n of ns){
     const {s}=decoded(unpack(files[n]),n);
     if(s)drafts[n]=A.read(w,s,drafts[n]);
@@ -157,7 +157,7 @@ function tools({w,session,handoff,esc,btn,dialog,close,time,change,paint,attach,
       '<p>We’ll add one small ID file to '+esc(session.reader.location.split('/')[0])+'. It contains a random ID and recovery instructions. Leave it on this card. Chrome may ask to edit the selected card.</p><details><summary>Show details</summary>PROFILE-MANAGER.TXT in the top level of this card</details>')+
       '<label>Card name<input id="cardName" maxlength="48" placeholder="Family · 64 GB" value="'+esc(draft?.name||c?.name||'')+'"></label>'+
       '<fieldset class="cardColors"><legend>Color</legend>'+choices+'</fieldset>'+
-      (c?'':'<label>Start with<select id="sdFrom"><option value="">'+(Object.keys(session.reader.videos||{}).length?'Read stills only · Video stays read-only':'Read M1–M4 from this card')+'</option><option value="loose">Copy unassigned drafts</option>'+options+'</select></label><p>Switching cards preserves drafts and starts a new undo history. Formatting removes the ID and camera memories.</p>'),
+      (c?'':'<label>Start with<select id="sdFrom"><option value="">Read M1–M4 from this card</option><option value="loose">Copy unassigned drafts</option>'+options+'</select></label><p>Switching cards preserves drafts and starts a new undo history. Formatting removes the ID and camera memories.</p>'),
       c?'Save':session.marker?'Link card':'Register card',async()=>{
         const name=value('cardName').trim(),color=modal.querySelector('[name=cardColor]:checked')?.value;
         R.rename(copy(w),c?.id,name,color);
@@ -170,7 +170,7 @@ function tools({w,session,handoff,esc,btn,dialog,close,time,change,paint,attach,
         await step(async()=>{
           const {fresh,backup,files}=await session.register(w,folder);
           const hashes=await R.hashes(files),id=fresh.cardId;
-          const drafts=template||readStills(w,files,slots,{});
+          const drafts=template||readMemories(w,files,slots,{});
           await change(null,x=>{
             R.add(x,{id,name,color,hashes,drafts,backup});
             x.cardPairs[backup]=fresh.identity;
@@ -210,7 +210,7 @@ function tools({w,session,handoff,esc,btn,dialog,close,time,change,paint,attach,
         R.switchTo(x,id);
         const card=R.active(x);
         card.seen=now();card.hashes=hashes;
-        if(read)readStills(x,files,changed,x.drafts);
+        if(read)readMemories(x,files,changed,x.drafts);
       });
       available.delete(id);
       next.reader.cardId=id;attach(next);

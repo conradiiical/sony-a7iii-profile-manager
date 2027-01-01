@@ -167,11 +167,12 @@ const fixture=require('./catalog-fixture.cjs'),S=require('../app/storage');
     await cat('select:'+style);await l('.libPane').getByText(/Same settings/).first().waitFor();
     await click('page:home');await click('undo');
     assert.deepEqual((await store()).drafts,start.drafts);
-    await l('.plannedVideo summary').click();
-    assert.equal(await l('.plannedVideo :is(input,select,button)').count(),0);
-    await l('.plannedVideo p').last().scrollIntoViewIfNeeded();
+    await l('#cell1-family').selectOption('1');
+    await l('#cell1-record').waitFor();
+    assert.equal(await l('#cell1-format').count(),0);
+    await click('undo');await l('#cell1-format').waitFor();
     assert.deepEqual((await store()).drafts,start.drafts);await shot('video');
-    console.log('Offline category navigation, provisional PP selection, exact single-slot changes, recipe reload, Undo and read-only video passed.');
+    console.log('Offline category navigation, provisional PP selection, exact single-slot changes, recipe reload, Undo and local video setup passed.');
     assert.deepEqual(errors,[]);assert.equal(await p.evaluate(()=>window.picks),0);
   }catch(e){console.error(errors,await l('#notice,#modal[open]').allInnerTexts());await shot('failure');throw e}
   finally{await browser.close();server.close()}

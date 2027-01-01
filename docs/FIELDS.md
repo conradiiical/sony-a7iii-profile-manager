@@ -1,6 +1,6 @@
 # A7 III CAMPRO field notes
 
-[Setup updates and version history](MANAGER.md#update-a-shooting-setup) use the existing stills fields. A missing reading keeps the destination value during an update. If both setups use Continuous, an unknown rate keeps the saved Lo, Mid, Hi or Hi+ selection. Single and Continuous can still replace one another. A known zero or Off is a value and can replace the old setting. Restoring a version uses its saved settings, including any unknowns. Prior setup IDs, names, colors and revision numbers stay in the app and its backups. This change adds no file offsets or camera write permissions.
+[Setup updates and version history](MANAGER.md#update-a-shooting-setup) use the applicable settings for each memory type. A missing reading keeps the destination value during an update. If both setups use Continuous, an unknown rate keeps the saved Lo, Mid, Hi or Hi+ selection. Single and Continuous can still replace one another. A known zero or Off is a value and can replace the old setting. Restoring a version uses its saved settings, including any unknowns. Prior setup IDs, names, colors and revision numbers stay in the app and its backups. This change adds no file offsets or camera write permissions.
 
 The [slot look picker](MANAGER.md#slot-look-picker) reuses the existing Creative Style, white balance, dynamic range, Picture Effect and PP fields. A memory set groups slot settings in the app. Display names and categories add no camera bytes. See [Video memories](#video-memories) for the separate read-only interpretation. The 383-row JSON field list remains the stills layout.
 
@@ -86,7 +86,8 @@ The personal writer can apply these three settings when active. In tests on the 
 |---|---|---|---|
 | Exposure mode | `0x017D` | 1 P, 2 A, 3 S, 4 M | Tested, Rounds 1–5. Original mode reports differed from stored codes |
 | Aperture | `0x014A–014B` | Little-endian unsigned 16-bit value divided by 100. 280, 400, 450, 560 give f/2.8, f/4, f/4.5, f/5.6 | Originals and Rounds 1–4. Four camera saves at f/4.5 on 30 December 2026 |
-| Shutter time | `0x014C–014D`, `0x014E–014F` | Two little-endian unsigned 16-bit integers, numerator divided by denominator in seconds | Storage tested including 30/1 and 1/2 in Round 4. Edited recall unresolved in Round 51 |
+| Fixed shutter command | `0x0140–0141` | Little-endian word in S and M. See the formula below. | V23–26 separated the command from the last reading |
+| Stored shutter time | `0x014C–014D`, `0x014E–014F` | Two little-endian unsigned 16-bit integers, numerator divided by denominator in seconds | Storage tested including 30/1 and 1/2 in Round 4. Changing this fraction alone failed in Round 51 |
 | ISO | `0x0191` | 0 Auto, 11 ISO 100, 17 ISO 400, 23 ISO 1600, 29 ISO 6400 | Tested, Rounds 1–5 |
 | Auto ISO maximum | `0x0279` | 29 for 6400, 32 for 12800, 33 for 16000, 35 for 25600 | Round 3 and Rounds 52–53. Four camera saves support code 32 as the Auto ISO ceiling on 30 December 2026 |
 | Auto ISO minimum | `0x027B` | 11 for 100, 17 for 400 | Tested, Round 3 |
@@ -95,7 +96,7 @@ The personal writer can apply these three settings when active. In tests on the 
 | Active focus area | `0x01DF`, `0x068F`, `0x0697` | 1 Wide, 2 Center, 4 Flexible Spot, 11 Zone, 12 Expand Flexible Spot | Require three equal values. Round 54 isolates 11 and 12 for stills. Original M2 code 12 is an inference for a possible movie memory |
 | Flexible Spot size | `0x01F3`, `0x06A5`, `0x06A7` | 0 S, 1 M, 2 L | Require three equal values for area 4. Preserve size under other areas. Round 55 M1 vs M4 isolates Small vs Medium. All three sizes qualify for preview |
 | Separate value | `0x01DD` | 1, 4, 4, 4 in Round 54 | Raw reference only. Purpose unresolved. Preserve unchanged |
-| Drive | `0x018D` | 0 Single, 1 observed with Continuous Hi | Tested, Round 2. Other burst rates unresolved |
+| Drive | `0x018D` | 0 Single, 1 observed with Continuous Hi | Tested, Round 2. See the two speed bytes below |
 | White balance mode | `0x0197` | 1 Auto, 2 Daylight, 3 Cloudy, 4 Shade, 5 Fluor. Cool White, 6 Fluor. Day White, 7 Fluor. Daylight, 8 Fluor. Warm White, 9 Incandescent, 10 Flash, 11 Custom 1, 12 Custom 2, 13 Custom 3, 14 C.Temp./Filter, 18 Underwater Auto | Tested, Rounds 2, 6, 11, 20, 21, 24 and 25 |
 | Priority Set in AWB | `0x05CE` | 1 Standard, 2 Ambience, 3 White | Round 26. Stored when another WB preset is selected. Camera recall outcome unreported |
 | Preset shifts | `0x0199–0x01D3` plus fractional fields above | Whole steps every two bytes | Fourteen non-Kelvin presets tested, including Day White with partial isolation |
@@ -139,7 +140,15 @@ The personal writer can apply these three settings when active. In tests on the 
 | High ISO NR | `0x0287` | 0 Off, 1 Low, 2 Normal | Round 27, M1–M3 |
 | Long Exposure NR | `0x0285` | 0 Off, 1 On | Round 27, M1 versus M4 |
 
-**ISO rule.** For positive codes in the tested range, the nominal ISO follows `100 × 2^((code − 11)/3)`. Three code steps double ISO. The camera may round the display. The fixed ISO and Auto ISO limits share this scale. Predicted pairs awaiting direct tests include 14 → 200, 20 → 800, 26 → 3200 and 38 → 51200. Code 32 is corroborated for the Auto ISO ceiling only. Fixed ISO 12800 remains unverified. Interpret 0 separately for the ISO selector.
+### Exposure and drive through V26
+
+- **Fixed shutter** uses `17 × 256 + floor(i × 256 / 3)` where the zero-based index follows the 37 entries of `shutterSteps` in [campro.js](../editor/web/a7iii/campro.js). The endpoints are 1/2 and 1/8000 s. For example, 1/40 uses `0x1555`, 1/125 uses `0x1700` and 1/1000 uses `0x1A00`. Changing the command leaves the separate fraction untouched. Automatic exposure may report a different fraction. Untested steps use the same pattern.
+- **ISO** uses 0 for Auto and codes 11–35 for 100–25600. Three steps double the nominal value. Use the table for display rounding. Auto limits use the same scale. Check minimum ≤ maximum. A Log profile may raise the effective floor.
+- **Auto ISO minimum shutter** uses codes 1–13 for denominators 2, 4, 8, 15, 30, 60, 125, 250, 500, 1000, 2000, 4000 and 8000 in Photo P/A with Auto ISO. Standard and relative thresholds stay manual.
+- **Continuous drive** requires 397 = 1 and identical speed bytes at 391 and 734. Values 0–3 are Lo, Mid, Hi and Hi+. Preserve the speed pair on Single. V26 observed 397 = 2 with subtype 399 = 0 or 1 for bracketing. Two distinct timer reports shared 397/399/1197 = 7/5/1. The app does not author those subtypes. A still with 728 = 1 can retain a misleading AF value at 722. Check focus on the camera.
+- **Metering** uses 473 for mode and 1488 for Spot size. Face priority at 1855 uses 1/2 for Off/On in the photo mapping and 0/1 for video. V26 directly checked S&Q Off. Do not assume both values have been recalled independently in each family.
+
+A value marked **Inferred** follows a shared pattern without a matching example in the relevant evidence table. The app permits supported patterns for shutter, sensitivity, audio, white balance, styles and Picture Profile parameters. A memory file passing integrity checks does not demonstrate camera behavior. Only f/4 and f/4.5 are enabled for physical aperture edits. Other apertures, exposure compensation and Face/Eye AF requests still need camera input.
 
 **Basic controls.** Metering mode, RAW file type, aspect ratio and manual Kelvin appear in Basic when editable. Hiding a control has no effect on its stored value. The same file offsets apply in both views. Kelvin remains stored under other white balance presets and RAW file type remains stored under JPEG.
 
@@ -151,38 +160,38 @@ The personal writer can apply these three settings when active. In tests on the 
 
 ## Video memories
 
-The [decoder](../editor/web/a7iii/campro.js) classifies the file before exposing any stills settings. Check integrity and the expected slot first. The returned `family` is Stills, Movie, S&Q, Unknown or Conflict. For non-stills the manager returns `s: null` and provides read-only `file.fields`. Fields depend on family and format. Match video rows by group and name. Never index them as stills rows.
+The [decoder](../editor/web/a7iii/campro.js) classifies the file before exposing any stills settings. Check integrity and the expected slot first. The returned `family` is Stills, Movie, S&Q, Unknown or Conflict. The manager returns `s: null` for Unknown and Conflict. Recognized families decode to editable settings and separate inspection rows. Fields depend on family and format. Match video rows by group and name. Never index them as stills rows.
 
-This map uses ILCE-7M3 firmware 4.04 and NTSC. Offsets are zero-based hex, values decimal. It describes a sample of 54 Movie, 25 S&Q and one still memory. The owner reported 56 successful original recall checks, including 36 Movie, 19 S&Q and one still. The other 24 files have storage evidence only. No edited video recall, recorded footage, other firmware or PAL behavior is established.
+This map uses ILCE-7M3 firmware 4.04 and NTSC. Offsets are zero-based hex, values decimal. It describes a sample of 54 Movie, 25 S&Q and one still memory. The owner reported 56 successful original recall checks, including 36 Movie, 19 S&Q and one still. The other 24 files have storage evidence only. Later trials added edited recall observations. Other firmware and PAL remain unverified.
 
 | Offsets | Reading |
 | --- | --- |
 | `017B / 05BC` | 0/0 stills, 1/0 Movie, 4/1 S&Q. Unknown type or disagreement stays read-only. |
-| `017D`, `014A–014F`, `0191` | 1 P, 2 A, 3 S, 4 M. Little-endian 16-bit aperture / 100, shutter numerator and denominator. Zero denominator is unknown. P stores automatic readings, A fixes aperture, S fixes shutter and M fixes both. ISO 0 Auto or 23 for 1600 observed. |
+| `017D`, `014A–014F`, `0191` | 1 P, 2 A, 3 S, 4 M. Aperture / 100, stored shutter fraction and ISO. The fixed shutter command uses `0140–0141` as above. Zero denominator is unknown. P stores automatic readings, A fixes aperture, S fixes shutter and M fixes both. ISO 0 Auto or 23 for 1600 observed. |
 | `028F / 0293` | Movie 3 AVCHD with 5 for 60i 24M FX or 4 for 60i 17M FH. XAVC data is retained. |
 | `028F / 029F / 02A1` | Movie 9 XAVC S with 0/1 HD or 4/6 4K. Require both indicators. |
 | `029D / 0295` | Shared XAVC rate and bitrate must match the selected HD copy at `04B3 / 04B5` or 4K copy at `04AF / 04B1`. Rate 0/2/3/4 means 60/30/24/120p. Bitrate 4/6/10/11/14 means 16/25/50/60/100 Mbps. |
 | `05BE / 05C0` | S&Q playback 0/2/3 means 60/30/24p. Capture 1–8 means 1, 2, 4, 8, 15, 30, 60, 120 fps. Ignore Movie banks for the active reading. |
 | `02D8 / 0488 / 02DC` | Focus 1 MF or 2 AF-C, drive 0 Slow, 1 Normal, 2 Fast, tracking 0 Responsive or 1 Standard. Under MF the AF settings are retained. Ignore stills focus `02D2`. |
-| `01DD / 01DF / 068F / 0697` | Require agreement. Movie 1 Wide, 2 Center, 4 Flexible Spot, 11 Zone. Only Center and Zone isolated for S&Q. |
+| `01DD / 01DF / 068F / 0697` | Require agreement. Movie 1 Wide, 2 Center, 4 Flexible Spot, 11 Zone. 12 Expand Flexible Spot. The area can remain visible under MF. |
 | `02A5 / 02C3 / 02E3 / 047B` | Audio, wind reduction, level display and proxy use 0 Off or 1 On. Proxy was forced off for AVCHD and 120p 100M. Proxy output unverified. |
-| `02E0 / 02E5` | Level 0–31, sampled 0/10/11/20/31. Audio timing 0 Live or 1 Lip Sync. S&Q locks audio off. Movie audio off retains the previous level. |
-| `02A7 / 02C1`, `048D / 0491`, `048F / 0493` | Check both copies of each. SteadyShot 0 Off or 2 On, adjustment 0 Auto or 1 Manual. Only manual codes 0 for 8 mm and 22 for 50 mm established. |
+| `02E0 / 02E5` | Level 0–31 uses the integer directly. V14–17 expanded the original five samples. Audio timing 0 Live or 1 Lip Sync. S&Q locks audio off. Movie audio off retains the previous level. |
+| `02A7 / 02C1`, `048D / 0491`, `048F / 0493` | Check both copies of each. SteadyShot 0 Off or 2 On, adjustment 0 Auto or 1 Manual. Observed manual indices 0, 1, 2, 4, 6, 8, 10, 12, 13, 15, 17, 19, 21, 22 map to 8, 9, 10, 12, 14, 16, 18, 20, 21, 25, 30, 35, 45, 50 mm. Interpolation fails. |
 | `05D6 / 0745` | 0 Manual Off, 1 Manual On, 2 Auto. The second byte remembers the manual selection. No actual field-of-view claim. |
-| `02DA / 0197 / 01D5 / 0313` | Movie Auto Slow Shutter 0 Off or 1 On. WB 1 Auto, 14 Temperature/Filter. Kelvin ×100 sampled at 45 and 55. Picture Profile selector 0 Off, 1 PP1, 2 PP2. Bank contents unverified. |
+| `02DA / 0197 / 01D5 / 0313` | Movie Auto Slow Shutter 0 Off or 1 On. WB uses the shared preset table. Kelvin ×100. Picture Profile selector 0 Off or 1–10 for PP1–PP10. Selection and editing bank contents are separate operations. |
 | `063B / 02C9` | Opaque, shown as raw codes only. |
 
-All 13 Movie choices have original recall evidence. HD covers 24p 50M, 30p 16M or 50M, 60p 25M or 50M and 120p 60M or 100M. 4K covers 24p and 30p at 60M and 100M. AVCHD includes FX and FH. S&Q covers all eight capture rates at 30p plus 120 fps at 24p and 60 fps at 60p. The other 13 possible pairs are inferred. The 120 fps / 60p pair is invalid.
+All 13 Movie choices have original recall evidence. HD covers 24p 50M, 30p 16M or 50M, 60p 25M or 50M and 120p 60M or 100M. 4K covers 24p and 30p at 60M and 100M. AVCHD includes FX and FH. S&Q covers all eight capture rates at 30p plus 120 fps at 24p and 60 fps at 60p. V14–22 added the remaining 13 supported pairs, giving 23 recall combinations. The 120 fps / 60p pair is invalid.
 
 The settings check ends at `0457`. Use both check bytes and all 256 trailer words. See the [format notes](FORMAT.md) and [synthetic tests](../tests/video.cjs).
 
 ### V11 and V12 controls
 
-The [isolated trial](WRITE-TESTS.md#isolated-video-trial) changed one settings byte per file. The drive speed byte at `0488` lies beyond the settings checksum range, so only trailer bytes changed with it. The PP selector at `0313` also changed the check byte at `0035`. Selecting Off preserved all PP bank data. Both results matched the neighboring camera original throughout `0036–0FFF` while retaining the destination slot and timestamp. This establishes the file comparison only. Edited camera recall is pending.
+The [isolated trial](WRITE-TESTS.md#isolated-video-trial) changed one settings byte per file. The drive speed byte at `0488` lies beyond the settings checksum range, so only trailer bytes changed with it. The PP selector at `0313` also changed the check byte at `0035`. Selecting Off preserved all PP bank data. Both results matched the neighboring camera original throughout `0036–0FFF` while retaining the destination slot and timestamp. This establishes the file comparison only. The owner subsequently confirmed the eight combined recall checks.
 
 ### V13 field changes
 
-The [six-file trial](WRITE-TESTS.md#six-video-edits) verified the following settings differences on disk. Camera recall and clips are pending. Offsets are hex and codes are decimal.
+The [six-file trial](WRITE-TESTS.md#six-video-edits) verified the following settings differences on disk. The owner reported successful recall of all eight slots, including Zone under MF. Offsets are hex and codes are decimal.
 
 | Target | Settings changes | Preserved |
 | --- | --- | --- |

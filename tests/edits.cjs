@@ -43,7 +43,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),prev
     await act('confirm');assert.equal((await db()).drafts[1].over.pp,2);
     await act('undo');await pick('cell1-pp',4);await act('connect');await act('confirm');
     await act('review');await check('targets',1);await act('confirm');
-    assert.match(await p.locator('dialog').innerText(),/Blocked/);await act('close');
+    assert.match(await p.locator('dialog').innerText(),/Include PP4/);assert.match(await p.locator('dialog').innerText(),/Set Aperture f\/5.6 on camera/);await act('close');
     assert.deepEqual((await db()).card,original.card);
     await act('slot:3');await act('compare:3');await act('importSlot');await act('confirm');
     assert.equal((await db()).revisions.at(-1).name,'Training M3');
@@ -56,7 +56,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),prev
     }
     await act('page:help');await act('page:sets');
     assert.deepEqual(errors,[]);
-    console.log('JPEG exception, cancellation, format return, override reset, selective reassignment, competing revision, group copy, blocked partial edit and scan import passed');
+    console.log('JPEG exception, cancellation, format return, override reset, selective reassignment, competing revision, group copy, manual aperture reminder and scan import passed');
   }catch(e){console.error(e.message,errors,(await p.locator('body').innerText()).slice(-420));process.exitCode=1}
   finally{await browser.close();server.close()}
 })();

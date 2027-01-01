@@ -1,6 +1,6 @@
 'use strict';
 const {check,slots,filename,validate,digest,unpack}=require('./media');
-const {keys,valid,banks,defaults}=require('./settings');
+const {keys,legacyKeys,extraKeys,valid,banks,defaults}=require('./settings');
 const {id,now,copy,same,flash,workspace}=require('./library');
 const record=x=>x&&typeof x==='object'&&!Array.isArray(x);
 const string=x=>typeof x==='string'&&x.length<8192;
@@ -142,12 +142,18 @@ function validateRecords(w){
 }
 // Only complete pre-Round 57 records qualify. Never add keys to per-slot overrides,
 // modify original backup bytes or infer the mode of a formerly unidentified import.
-function upgradeMetering(w){
+function upgradeMetering(w,allowMetering=true){
   function full(s){
-    if(!record(s)||'meterSize' in s||'meterPoint' in s||Object.keys(s).length!==keys.length-2)return;
-    if(!keys.every(k=>k==='meterSize'||k==='meterPoint'||Object.hasOwn(s,k)))return;
-    s.meterSize=s.meter==null?null:defaults.meterSize;
-    s.meterPoint=s.meter==null?null:defaults.meterPoint;
+    if(!record(s))return;
+    const old=!('family' in s),required=old?legacyKeys:keys;
+    const meter=allowMetering&&!('meterSize' in s)&&!('meterPoint' in s);
+    if(Object.keys(s).length!==required.length-(meter?2:0)||
+       !required.every(k=>meter&&(k==='meterSize'||k==='meterPoint')||Object.hasOwn(s,k)))return;
+    if(meter){
+      s.meterSize=s.meter==null?null:defaults.meterSize;
+      s.meterPoint=s.meter==null?null:defaults.meterPoint;
+    }
+    if(old)for(const k of extraKeys)s[k]=k==='family'?0:null;
   }
   const drafts=ds=>Object.values(ds||{}).forEach(d=>full(d?.local));
   function state(x){
@@ -157,6 +163,7 @@ function upgradeMetering(w){
   }
   function set(x){drafts(x?.drafts);drafts(x?.previous?.drafts)}
   state(w);
+  drafts(w.cards?.loose);for(const card of w.cards?.items||[])drafts(card.drafts);
   for(const r of w.revisions||[])full(r.settings);
   for(const x of w.sets||[])set(x);
   for(const stack of [w.undo,w.redo])for(const action of stack||[]){
@@ -221,7 +228,7 @@ async function openArchive(bundle){
     /* @directory */if([9,11,13].includes(p.version))fields.push('cards');/* @endDirectory */
   }
   shape(data,fields);check(portable.every(k=>Object.hasOwn(data,k)));
-  if(p.version<6)upgradeMetering(data);
+  upgradeMetering(data,p.version<6);
   validateRecords(data);
   check(Math.max(6,p.version)===colorVersion(data),'Archive version does not match package visibility or colors');
   for(const b of p.data.backups)await verifySnapshot(b);

@@ -92,7 +92,7 @@ async function mixed(source){
   for(const n of slots)assert.deepEqual(test.plan.plans[n].errors,[]);
   assert.equal(test.plan.plans[3].rows.p3_0.state,'Change');
   assert.equal(test.plan.plans[3].rows.p1_0.state,'Change');
-  assert.equal(test.plan.plans[3].rows.p4_0.state,'Manual');
+  assert.equal(test.plan.plans[3].rows.p4_0.state,'Change');
   await allow(test);await test.commit(true);
   for(const n of slots){
     const actual=C.decoded(t.files[n-1].bytes,n).s;

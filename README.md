@@ -12,9 +12,9 @@ Inspect and compare the four M1–M4 shooting memories saved by a Sony α7 III (
 
 **[Choose a look](docs/MANAGER.md#slot-look-picker)** · Each column has a shooting setup and a look selector. Choose a Creative Style recipe or pick a numbered look from a Picture Profile set. Use **Browse Looks** to inspect the collection.
 
-**[Indoor stills](docs/FIELDS.md#indoor-exposure-check)** · The manager now supports f/4.5, an Auto ISO ceiling of 12800 and an ISO AUTO Min. SS threshold of 1/60 s. In A mode with Auto ISO, open **Exposure → Advanced** to check all three. The threshold guides automatic exposure. Fixed shutter edits still require a camera check.
+**[Indoor stills](docs/FIELDS.md#indoor-exposure-check)** · The manager now supports f/4.5, an Auto ISO ceiling of 12800 and an ISO AUTO Min. SS threshold of 1/60 s. In A mode with Auto ISO, open **Exposure → Advanced** to check all three. The threshold guides automatic exposure. In S or M the editor now writes the shutter command. Check the recalled speed on the camera.
 
-**[Movie and S&Q](docs/MANAGER.md#read-only-video)** · View video memories alongside one another in Memory Manager or open copies in the offline viewer. The decoder uses the α7 III firmware 4.04 NTSC observations. Video editing and writes are disabled. Only verified stills slots can receive changes.
+**[Movie and S&Q](docs/MANAGER.md#mixed-memories)** · Read, edit and save stills, Movie and S&Q memories together. The personal writer can update an existing slot of the same type. Choose the recording format and rate together, or choose S&Q playback and capture separately. The mapping targets firmware 4.04 in NTSC mode. Start with **Read** to keep settings the camera already knows. [What was tested](docs/WRITE-TESTS.md#mixed-card-writer)
 
 **[Memory sets](docs/MANAGER.md#memory-sets)** · Save and recall M1–M4 together from the top-left corner. **New set** starts four fresh setups. The set menu lets you rename, copy, archive and restore sets. **Read all** checks all four files before replacing drafts. In the personal writer, **Write all** backs up the originals and asks once before writing just the changed slots. Chrome passed a [four-slot write and restore](docs/WRITE-TESTS.md#memory-package-trial) on a disposable SD card.
 
@@ -61,7 +61,7 @@ The standard local build opens your personal library with **No card selected**. 
 
 In **Basic**, turn off Picture Profile and Picture Effect to use the Creative Style list. Choose any of 13 styles or six boxes. A box has its own base and adjustments. Choose **Advanced** in any section to see stored values. Blue **+** marks show what switching back to **Basic** will hide. Use **Basic** and **Advanced** in the top-left corner to change the whole page. Check **Edit inactive settings** in that section to edit alternatives across M1–M4. This permission resets when you collapse the section or reload.
 
-Expand **White balance** and check **Edit inactive settings** to edit the stored shifts for all 15 presets independently. Amber/Blue uses half steps and Green/Magenta quarter steps. Local saves retain exact fractions. Rounds 52 and 53 confirmed [fractional values on six presets](docs/FIELDS.md#white-balance-precision). The nine other locations are inferred. The manager also recognizes Auto ISO maximum 16000 and all three Flexible Spot sizes. Re-read previously imported files to recover fractions missing from older drafts.
+Expand **White balance** and check **Edit inactive settings** to edit the stored shifts for all 15 presets independently. Amber/Blue uses half steps and Green/Magenta quarter steps. Local saves retain exact fractions. Rounds 52 and 53 confirmed [fractional values on six presets](docs/FIELDS.md#white-balance-precision). V19 expanded the preset checks. Individual untested shifts use the shared encoding. The manager also recognizes Auto ISO maximum 16000 and all three Flexible Spot sizes. Re-read previously imported files to recover fractions missing from older drafts.
 
 Basic shows only settings you can change in each column. A blank cell means the setting is unavailable in that memory. A row disappears when no memory can change it. Hidden values stay saved.
 
@@ -88,7 +88,7 @@ The [settings registry](app/settings.js) and [compiler](app/compiler.js) model d
 | Resource | Use |
 |---|---|
 | [Decoder](editor/web/a7iii/campro.js) | Read the file and inspect each field, offset, raw value, confidence and activation note |
-| [Machine-readable map](docs/fields.json) | 383 stills settings rows with zero-based decimal offsets, including 25 controls in each of ten Picture Profile banks |
+| [Machine-readable map](docs/fields.json) | 387 stills settings rows with zero-based decimal offsets, including 25 controls in each of ten Picture Profile banks |
 | [Factory reference](docs/factory.json) | Display values observed after resetting all ten banks on one body, indexed by decimal byte offset |
 | [Application source](editor/web/a7iii/) | Comparison UI, decoder, historical M4 experiment and original archive test suite |
 | [Synthetic tests](tests/decoder.cjs) | Exercise all four slots without sharing camera files |
@@ -108,7 +108,8 @@ The parser throws on an unexpected layout. Always inspect `issues` for integrity
 - Run `node tests/columns.cjs` to check setup updates, version recovery and import hints. Run `node tests/simple.cjs` with Chrome and Playwright to check the dialogs and transfer controls on an isolated origin.
 - Run `npm test` for 20 Node suites, including a disposable local-file exercise. With Playwright and desktop Chrome available, `npm run test:chrome` rebuilds the manager and runs 18 browser suites across the release, viewer and isolated test previews.
 - For full coverage, also run `npm run test:initialize`, `npm run test:setup`, `npm run test:directory` and `npm run test:personal`. Stop the personal launcher before its test uses port 47832. These checks use generated files.
-- Run `node tests/video-batch.cjs` for the [six V13 experiments](docs/WRITE-TESTS.md#six-video-edits). This test runs in memory without a card. The regular application keeps Movie and S&Q read-only.
+- Run `node tests/mapped.cjs` to check the shared exposure and drive codes, supported recording combinations, backup migration and mixed-memory write limits.
+- Run `node tests/video-batch.cjs` for the [six V13 experiments](docs/WRITE-TESTS.md#six-video-edits). This test runs in memory without a card.
 - Run `node tests/video-trial.cjs` for the [V11–V12 video experiment](docs/WRITE-TESTS.md#isolated-video-trial). It uses synthetic memories in RAM. The trial module is excluded from both browser builds.
 - Run `node tests/decoder.cjs` with Node 22+ and `node tests/video.cjs` for the synthetic decoder suites. After building both interfaces, run `node tests/video-ui.cjs` to check mixed memories offline in desktop Chrome.
 - With Playwright available to Node and desktop Chrome installed, run `node tests/viewer.cjs` to exercise the viewer offline.
