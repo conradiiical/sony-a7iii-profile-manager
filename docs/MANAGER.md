@@ -152,6 +152,12 @@ Each column is one memory, M1 through M4. The header keeps **Save**, **Read** an
 
 Each header keeps the assigned color or gradient as you move between columns. Only the control in focus gets a keyboard outline. **Edited** marks a changed setup, and a reset arrow beside a setting restores the saved value.
 
+### Check settings on the camera
+
+For exposure compensation, switch **Exposure** to **Advanced**. The value stays in the setup as a reminder for the camera dial. It cannot be written to the card.
+
+The single-slot and Write all confirmations list the adjustments to make after recall. A shared value appears once with the slots it affects. Different values get separate lines. **Review settings** shows the backup and write details. When all four slots will change, choose **Write all four**. Partial writes name the affected slots.
+
 ### Indoor exposure settings
 
 In **Exposure → Advanced**, choose **A · Aperture priority**, **f/4.5** and **Auto** ISO to use both **Auto ISO maximum → 12800** and **ISO AUTO Min. SS → 1/60**. The threshold is available in P and A with Auto ISO. The camera can use slower speeds in low light. The aperture field is available in A and M. The lens determines the available apertures.

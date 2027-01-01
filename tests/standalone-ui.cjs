@@ -383,7 +383,27 @@ function fixtures({names,path,before,personal}){
         }else await p.locator('#noticeDismiss').click();
         assert.ok(await notice.isHidden());
       };
-      await prompt();await check('skipWritePrompt');await step('Write M1');await verified(1);
+      assert.equal(await p.locator('#cell1-ev').count(),0);
+      await act('expand:0');await p.selectOption('#cell1-ev','0');
+      await prompt();await expect('Set the exposure compensation dial to 0 EV.');
+      assert.equal(await p.locator('dialog .cameraSteps li').innerText(),'M1 — Set the exposure compensation dial to 0 EV.');
+      await act('close');await act('undo');
+      for(const n of M.slots)await p.selectOption('#cell'+n+'-ev','0');
+      await act('writeAll');await expect('Write all four memories to Family?');
+      const instructions=p.locator('dialog .cameraSteps li');
+      assert.deepEqual(await instructions.allInnerTexts(),['M1–M4 — Set the exposure compensation dial to 0 EV.']);
+      await act('close');
+      await p.selectOption('#cell2-ev','3');
+      await act('writeAll');await expect('Write all four memories to Family?');
+      assert.deepEqual(await instructions.allInnerTexts(),[
+        'M1, M3, M4 — Set the exposure compensation dial to 0 EV.',
+        'M2 — Set the exposure compensation dial to 1 EV.'
+      ]);
+      await act('close');
+      for(let i=0;i<5;i++)await act('undo');
+      assert.deepEqual(await files(),before);
+      await prompt();assert.equal(await p.locator('dialog .cameraSteps').count(),0);
+      await check('skipWritePrompt');await step('Write M1');await verified(1);
       const write1=p.locator('[data-a="cardReview:1"]');
       await p.selectOption('#cell1-gm1','0');await write1.filter({hasText:/^Write$/}).waitFor();
       assert.ok(await write1.isEnabled());await checkRead(1,false);
@@ -403,7 +423,10 @@ function fixtures({names,path,before,personal}){
       await checkRead(1,true);await checkRead(2,false);
       assert.deepEqual(await files(),expected.slice(0,1).concat(before.slice(1)));
       for(const n of [2,3,4]){
-        if(n===3)await p.selectOption('#cell3-ev','0');
+        if(n===3){
+          if(!await p.locator('#cell3-ev').count())await act('expand:0');
+          await p.selectOption('#cell3-ev','0');
+        }
         await act('cardReview:'+n);await verified(n);
       }
       console.log('One-click writes survived reload, isolated M1–M4 and kept interrupted recovery explicit.');
@@ -442,13 +465,15 @@ function fixtures({names,path,before,personal}){
       await p.click('#memoryMenu');await act('copyMemories');await savePackage('Originals');
       await p.selectOption('#memorySet',{label:'Studio'});await control('writeAll','Write all',false);
       assert.deepEqual(await files(),before);
-      await act('writeAll');await expect('Write M1, M2, M3, M4 to Family?');await act('close');
+      await act('writeAll');await expect('Write all four memories to Family?');
+      assert.equal(await p.locator('dialog .cameraSteps li').innerText(),'M3 — Set the exposure compensation dial to 0 EV.');
+      await act('close');
       assert.deepEqual(await files(),before);
-      await act('writeAll');await step('Write M1, M2, M3, M4');
+      await act('writeAll');await step('Write all four');
       await control('writeAll','Written',true);await control('readAll','Loaded',true);
       assert.deepEqual(await files(),expected);
       await p.selectOption('#memorySet',{label:'Originals'});await control('writeAll','Write all',false);
-      await act('writeAll');await step('Write M1, M2, M3, M4');await control('writeAll','Written',true);
+      await act('writeAll');await step('Write all four');await control('writeAll','Written',true);
       assert.deepEqual(await files(),before);
       await p.selectOption('#memorySet',{label:'Studio'});await control('writeAll','Write all',false);
       console.log('Package save, recall, Read all, Undo, cancellation and verified Write all in both directions passed.');

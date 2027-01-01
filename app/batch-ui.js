@@ -20,6 +20,33 @@ function restoreNotice(w,ns,file){
 function workflow(session,w,db,folder,{step,needsBackup,complete,run,skipPrompt,rememberPrompt,toast,dialog,report,box,checked,detail,esc,warn,table,row,disconnect,reconnect}){
   const reader=session.requiresReader?box('reader',1,'I’m using the same '+(session.personal?'':'disposable ')+'SD card in my Mac’s card reader.'):'';
   const names=ns=>ns.map(n=>'M'+n).join(', ');
+  function cameraSteps(plan){
+    const settings=new Map();
+    for(const n of plan.targets){
+      const p=plan.plans[n];
+      for(const k of require('./workflow').manualKeys(p)){
+        const value=p.rows[k].request;
+        if(!settings.has(k))settings.set(k,new Map());
+        const groups=settings.get(k);
+        if(!groups.has(value))groups.set(value,[]);
+        groups.get(value).push(n);
+      }
+    }
+    if(!settings.size)return '';
+    const lines=[];
+    for(const [k,groups] of settings){
+      const f=C.fields[k],label=f.bank?'PP'+f.bank+' · '+C.parameters[f.i][0]:f.label;
+      for(const [value,ns] of groups){
+        const target=ns.length===4?'M1–M4':names(ns);
+        const instruction=k==='ev'?'Set the exposure compensation dial to '+C.format(k,value)+'.':
+          label+' · '+C.format(k,value);
+        lines.push('<li><strong>'+target+'</strong> — '+esc(instruction)+'</li>');
+      }
+    }
+    return '<section class="warn cameraSteps"><strong>'+
+      (settings.size===1?'One setting needs your attention on the camera':settings.size+' settings need your attention on the camera')+
+      '</strong><p>These settings won’t be written. Check them after recalling each memory.</p><ul>'+lines.join('')+'</ul></section>';
+  }
   const selected=name=>checked(name).map(Number);
   const note=id=>'<p>Verified M1–M4 backup · '+esc(new Date(w.backups.find(b=>b.id===id).date).toLocaleString())+
     '</p>'+detail('Show details',esc(id));
@@ -62,7 +89,11 @@ function workflow(session,w,db,folder,{step,needsBackup,complete,run,skipPrompt,
         plan.targets.length===slots.length&&plan.changed.every(n=>slots.includes(n)),'Review all four memories again.');
       const errors=slots.flatMap(n=>plan.plans[n].errors.map(e=>'M'+n+' · '+e));
       if(errors.length)return dialog('Check your memories',warn(errors.join(' · '))+detail('Show details',report(plan)));
-      if(!plan.changed.length)return toast('All four memories already match the card.');
+      if(!plan.changed.length){
+        const steps=cameraSteps(plan);
+        return steps?complete('All writable settings match. Check the camera settings in Details.',steps+report(plan)):
+          toast('All four memories already match the card.');
+      }
       check(plan.backup,'A verified backup is required.');
     }
     if(single){
@@ -71,7 +102,7 @@ function workflow(session,w,db,folder,{step,needsBackup,complete,run,skipPrompt,
       const p=plan.plans[single];
       if(p.errors.length)return dialog('Couldn’t write M'+single,warn(p.errors.join(' · '))+detail('Show details',report(plan)));
       if(!plan.changed.length){
-        if(require('./workflow').manualKeys(p).length)return complete('Check M'+single+' on your camera. No files changed.',report(plan));
+        if(require('./workflow').manualKeys(p).length)return complete('Check M'+single+' on your camera. No files changed.',cameraSteps(plan)+report(plan));
         return toast('M'+single+' already matches the card.');
       }
       check(plan.backup,'A verified backup is required.');
@@ -112,22 +143,19 @@ function workflow(session,w,db,folder,{step,needsBackup,complete,run,skipPrompt,
         report(plan,status));
     }
     /* @directory */
-    if(all){
-      const manual=slots.filter(n=>require('./workflow').manualKeys(plan.plans[n]).length);
-      const kept=slots.filter(n=>!plan.changed.includes(n));
-      return step('Write '+files+' to '+esc(destinationName())+'?',
-        '<p>We’ve backed up all four memories. '+(kept.length?'Already on the card · '+names(kept)+'. ':'')+
-        'Leave the card in the reader until verification finishes.</p>'+
-        (manual.length?warn('Check manual settings on your camera for '+names(manual)+'.'):'')+
-        (plan.changed.length>1?'<p>If writing stops, earlier slots may already have changed.</p>':'')+
-        detail('Review settings',show(plan)), 'Write '+files,()=>apply());
-    }
-    if(single){
-      if(!askAgain&&await skipPrompt())return apply();
-      return step('Write '+files+' to '+esc(destinationName())+'?',
-        '<p>Only '+files+' will change. We’ve backed up your original settings. Leave the card in the reader until verification finishes.</p>'+
-        box('skipWritePrompt',1,'Don’t show this message again'),
-        'Write '+files,()=>apply(checked('skipWritePrompt').length===1));
+    if(all||single){
+      if(single&&!askAgain&&await skipPrompt())return apply();
+      const full=plan.changed.length===4;
+      const kept=plan.targets.filter(n=>!plan.changed.includes(n));
+      const title=full?'Write all four memories':'Write '+files;
+      const warning=plan.changed.length>1?
+        '<p>Memories are written in order. If interrupted, some may already be updated.</p>':'';
+      return step(title+' to '+esc(destinationName())+'?',
+        '<p>All four memories are backed up. Leave the card in the reader until verification finishes.</p>'+
+        (kept.length?'<p>Already on the card · '+names(kept)+'</p>':'')+
+        cameraSteps(plan)+detail('Review settings',warning+show(plan))+
+        (single?box('skipWritePrompt',1,'Don’t show this message again'):''),
+        full?'Write all four':'Write '+files,()=>apply(!!single&&checked('skipWritePrompt').length===1));
     }/* @endDirectory */
     const summary=show(plan);
     const confirm=()=>step((plan.kind==='Restore'?'Restore ':'Write ')+files+' on '+esc(destinationName())+'?',

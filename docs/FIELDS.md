@@ -40,6 +40,8 @@ All offsets are zero-based hexadecimal from the beginning of the file. Values ar
 
 Across 228 archived files there are **210 distinct comparison regions and 345 byte positions that vary**. The field map covers 333 of these positions. A setting can use multiple positions, and a changing byte can be an automatically calculated value. Equal comparison regions do not imply identical whole files.
 
+The editor keeps exposure compensation under **Exposure → Advanced**. The write confirmation groups requested manual values by setting and slot. No file offsets changed.
+
 Face/Eye priority in AF, subject detection and exposure compensation have no verified offsets. Keep them unknown on read. A local manual value cannot establish what the camera stored.
 
 The Save check uses a scratch buffer with the Sony timestamp check, settings checksum and all 256 trailer checks. Unmapped and unknown values do not establish camera behavior. A separate digest comparison covers local record integrity. The scratch buffer is discarded. A write uses the target slot and verifies its checksums independently.

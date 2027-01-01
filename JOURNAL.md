@@ -523,3 +523,9 @@ That distinction now matters in [Memory Manager](docs/MANAGER.md#mixed-memories)
 We also found a limit to prediction. The early stabilization codes looked like a neat sequence of focal lengths. Later samples broke it. The menu now offers the 14 lengths we observed. Two self-timer settings produced the same changes, so those still need camera input.
 
 The [two-card test](docs/WRITE-TESTS.md#mixed-card-writer) used the ordinary personal writer. The eight restored Sony files matched exactly. The disk inventory still flagged eight small changes. They belonged to existing macOS metadata files. Recording that difference separately lets us say precisely what restoration achieved.
+
+## 1 January 2027 · One dial, four memories
+
+A photographer preparing four family setups saw an amber warning naming all four memories. It left out the most useful detail. What did the photographer need to do?
+
+The confirmation now reads the planned manual adjustments and groups identical requests together. Four requests for zero exposure compensation give one instruction for the dial. If M2 needs a different value, it gets its own line. The control lives in Advanced, where an existing reminder remains available. We tested the dialog with simulated memories in Chrome.
