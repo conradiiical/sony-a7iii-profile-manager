@@ -873,7 +873,7 @@ function transferState(n,d,s){
   loaded||=match;
   written=!!(match&&sessions.get(source)?.paired&&canReview());
   /* @endDirectory */
-  return {err:err||(mismatch(n,s)&&!unrecognized(n)?'Read M'+n+' to edit this '+(source.videos?.[n]?.family||'Photo')+' memory.':''),t,readBlocked,invalid,loaded,written};
+  return {err:err||(mismatch(n,s)&&!unrecognized(n)?'This build needs conversion templates to change M'+n+' from '+(source.videos?.[n]?.family||'Photo')+' to '+fmt('family',s.family)+'.':''),t,readBlocked,invalid,loaded,written};
 }
 function columnActions(n,d,s,changed){
   const {err,t,readBlocked,invalid,loaded,written}=transferState(n,d,s);
@@ -1116,7 +1116,7 @@ function memoryControls(states,filled,view){
     btn(action,match?icon('check')+done:text,style+(match?' synced':''),locked||!!match||disabled,hint);
   const incompatible=slots.some(n=>unrecognized(n)||mismatch(n,states[n-1]));
   if(incompatible)writable=false;
-  const why=incompatible?'Read the matching memory types first':!complete?'Assign all four memories first':invalid?'Resolve the highlighted settings first':
+  const why=incompatible?'Check memory types and conversion templates':!complete?'Assign all four memories first':invalid?'Resolve the highlighted settings first':
     !writable?'Connect a writable card and set up backups':'Write changed slots to the card';
   return '<div class="setStripe" aria-hidden="true">'+each(slots,n=>'<i data-swatch="'+A.color(w,w.drafts[n],n)+'"></i>')+'</div>'+
     '<div class="setHeading"><h1>Memory Manager</h1>'+menu+'</div>'+
@@ -1134,7 +1134,7 @@ function memoryControls(states,filled,view){
 // A reader owns a verified snapshot. Closing or switching cards discards
 // the view. Inspecting codes never changes a draft.
 const unrecognized=n=>source?.videos?.[n]&&!['Movie','S&Q'].includes(source.videos[n].family);
-const mismatch=(n,s)=>source&&!source.errors[n]&&s&&s.family!==({Movie:1,'S&Q':4}[source.videos?.[n]?.family]??0);
+const mismatch=(n,s)=>source&&!source.errors[n]&&s&&!require('./conversion').available(n,s.family)&&s.family!==({Movie:1,'S&Q':4}[source.videos?.[n]?.family]??0);
 const showInspector=new WeakSet(),rawVideo=new WeakSet();
 const hasVideo=()=>!!source?.videos&&Object.keys(source.videos).length>0;
 function videoSheet(){
@@ -1578,7 +1578,7 @@ function control(k,s,d,ctx,compact=false,basicOnly=false){
   const why=stored&&C.monochrome(k,s)?'Saturation unavailable for monochrome styles':
     stored&&reason?'Enable Edit inactive settings in '+sections[storedSection(k)][0]:reason;
   const hint=reason||(!compact&&k==='size'?s.crop?sizes(s.size):C.mp(s)+' MP':k==='manualCrop'&&s.crop?'Remembered until Shooting is Manual':!compact&&manual?'Verify manually':'');
-  const title=[k==='family'?'Local setup type. To change the card type, register it in the camera.':f.offset===null?'Manual only · this value cannot be read from the memory file':'',(ctx.startsWith('cell')?'M'+ctx.slice(4)+' · ':'')+(f.bank?ppTitle(f.bank,owner,s)+' · '+C.parameters[f.i][0]:keyName(k)),why,over?'Inherited '+fmt(k,base):'',manual?'Check mapping at review':C.inferred(s.family,k,s[k])?'Inferred from the mapped pattern. Check on camera.':''].filter(Boolean).join(' · ');
+  const title=[k==='family'?'Choose a memory type. The card changes only when you write.':f.offset===null?'Manual only · this value cannot be read from the memory file':'',(ctx.startsWith('cell')?'M'+ctx.slice(4)+' · ':'')+(f.bank?ppTitle(f.bank,owner,s)+' · '+C.parameters[f.i][0]:keyName(k)),why,over?'Inherited '+fmt(k,base):'',manual?'Check mapping at review':C.inferred(s.family,k,s[k])?'Inferred from the mapped pattern. Check on camera.':''].filter(Boolean).join(' · ');
   return `<div class="field ${over?'changed':''}"><label for="${id}">${compact?'':caption}</label>
   ${select(id,pairs,s[k]??'',`data-field="${k}" data-ctx="${ctx}" title="${esc(title)}" aria-label="${esc(title)}" ${reason?'disabled':''}`)}
   ${over&&(!stored||!reason)?btn('reset:'+ctx+':'+k,'↶ '+esc(fmt(k,base)),'link',false,'Reset inherited '+title):''}
@@ -1851,7 +1851,7 @@ function help(){
     panel('Memory sets','<p>Save in the top left keeps the assigned columns together. New set starts four fresh setups. The menu beside Memory Manager lets you rename, copy, archive or restore sets. Choosing a set only changes your local drafts.</p>'+
       '<p>Read all checks all four memories before loading them. Basic and Advanced apply to every section.</p>'+
       /* @directory */'<p>Write all needs four assigned setups. Check the card name and changed slots before confirming. Matching slots stay untouched.</p>'+/* @endDirectory */'')+
-    panel('Choose a look','<p>Choose the look below the setup name. Creative Style recipes include white balance and dynamic range settings. In Picture Profile, choose a set and then a numbered look. Only the selected slot changes. Choose Photo, Movie or S&amp;Q under Memory type. Read the matching slot first. Writes stay within the original type. Register another type on the camera to switch.</p><p>Each Picture Profiles tab has its own color and ten looks. Use + for factory values or Create a copy for an independent tab. Copy parameters under a PP, then paste into one or more columns on any tab. A check mark confirms each paste. Copy another look at any time or choose Clear copy. Archive hides a tab from the editor and new assignments. Open Archived to restore it, including draft edits. Drafts stay with each tab. Choose Save, then pick it in Memory Manager and choose an active look, or Off. Changing a PP set in the table preserves the active number, exposure and white balance. Existing setups keep their saved looks until you select a set again.</p>')+
+    panel('Choose a look','<p>Choose the look below the setup name. Creative Style recipes include white balance and dynamic range settings. In Picture Profile, choose a set and then a numbered look. Only the selected slot changes. Choose Photo, Movie or S&amp;Q under Memory type. Read loads the current card settings and replaces your draft. With conversion templates installed, choose the new type, edit its settings and click Write. Review the type change before confirming.</p><p>Each Picture Profiles tab has its own color and ten looks. Use + for factory values or Create a copy for an independent tab. Copy parameters under a PP, then paste into one or more columns on any tab. A check mark confirms each paste. Copy another look at any time or choose Clear copy. Archive hides a tab from the editor and new assignments. Open Archived to restore it, including draft edits. Drafts stay with each tab. Choose Save, then pick it in Memory Manager and choose an active look, or Off. Changing a PP set in the table preserves the active number, exposure and white balance. Existing setups keep their saved looks until you select a set again.</p>')+
     /* @native */(destination.onePicker?panel('Connect SD card','<p>Open My cards and choose + Connect SD card. Once connected, hover over the card name for its folder path. Click the name to switch cards. Backups → Advanced card manager has offline profiles, names, colors and backup history.</p><p>Choose the top level of your card for registration'+
       /* @integrated */' and to set up missing memories on a camera-formatted card'+/* @endIntegrated */
       '. Connecting asks for view access. If Chrome already allows edits, the header shows Editing allowed. When you change the card, Chrome may ask for edit access to your entire selection. Select 7M3N to limit access to existing memories. Disconnecting doesn’t revoke Chrome permissions. For first-time backup setup, choose the whole card, then a folder on your Mac. Leave the card inserted. Read loads just that slot. If reading would replace unsaved edits, you can save them first, discard them or cancel. Write replaces only that column’s slot, including the active Picture Profile. You can skip future write prompts by checking Don’t show this message again. To bring them back, go to Settings and select Show setup tips again. Remember this card adds an ID file after confirmation. Verify recall after safe ejection.</p>'):/* @endNative */panel('Select a source','<p>Choose Select card. Open PRIVATE for narrower access, or select the card itself, SONY, SETTING or 7M3N. Chrome can read the whole folder you select. The manager follows only the remaining memory path and opens CAMPRO01–04.DAT. It never searches photo folders. Use Read in a column to load it into this local workspace. The folder stays connected across pages until you disconnect or reload. Review compares a draft with its original and lists manual steps. Backups can capture all four originals without editing the card. /* @native */For writing, select PRIVATE, then choose Verify Mac folder under Backups. Reconnect PRIVATE and select the named files when asked. Check the results in camera after safe ejection./* @elseNative */Physical writes are disabled./* @endNative */</p>')/* @native */)/* @endNative */+
@@ -2209,12 +2209,8 @@ function editValue(ctx,k,v,reset=false){
   if(ctx.startsWith('cell'))slot=n;
   if(ctx.startsWith('grid')){slot=n;bank=C.fields[k].bank||bank;gridFocus=C.fields[k].i??gridFocus}
   // Changing the setup type is local. Keep common edits, fill only newly
-  // relevant empty fields and let the card gate reject a mismatched target.
-  const edits={[k]:v};
-  if(k==='family'&&!studio&&!variant){
-    const nextType={...s,family:v};
-    for(const field of C.keys)if(!C.applies(field,s)&&C.applies(field,nextType)&&s[field]==null)edits[field]=C.defaults[field];
-  }
+  // relevant empty fields. Conversion happens only during a verified write.
+  const edits=k==='family'&&!studio&&!variant?C.typeEdits(s,v):{[k]:v};
   const next=studio||variant?null:L.edit(w,copy(d),edits);
   const commit=()=>change((studio?'Editor':variant?'Variation':'M'+n)+' · '+keyName(k),x=>{
     if(studio)x.studio.settings[k]=v;

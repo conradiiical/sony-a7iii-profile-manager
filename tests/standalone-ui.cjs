@@ -170,7 +170,7 @@ function fixtures({names,path,before,personal}){
 (async()=>{
   const personal=process.argv.includes('--personal'),directory=personal||process.argv.includes('--directory');
   const assets={},server=await preview(personal?47832:directory?47833:0,[],new Set(),assets),port=server.address().port;
-  Object.assign(assets,(personal?build.personal():directory?build.directoryTrial():build.qualification({port})).assets);
+  Object.assign(assets,(personal?build.personal(null,await require("./conversion.cjs").inputs()):directory?build.directoryTrial():build.qualification({port})).assets);
   const url='http://127.0.0.1:'+port+'/';
   const browser=await chromium.launch({channel:'chrome'}),errors=[];
   const config=JSON.parse(assets['app.js'].match(/module.exports=(\{"origin":[^\n]+\})/)[1]);
@@ -410,9 +410,16 @@ function fixtures({names,path,before,personal}){
       await act('undo');await write1.filter({hasText:'Written'}).waitFor();
       assert.ok(await write1.isDisabled());await checkRead(1,true);
       assert.equal(await p.locator('dialog[open]').count(),0);
+      if(personal)await p.selectOption('#cell2-family','1');
       await fault('halt2');await act('cardReview:2');
+      if(personal)await step('Write M2');
       await p.waitForFunction(()=>sessionStorage.trace?.includes('close2'));
-      assert.deepEqual(await files(),expected.slice(0,2).concat(before.slice(2)));
+      if(personal){
+        const partial=await files();
+        const movie=Uint8Array.from(partial[1]);
+        M.original(movie,2);assert.equal(C.decoded(movie,2).s.family,1);
+        assert.deepEqual([partial[0],...partial.slice(2)],[expected[0],...before.slice(2)]);
+      }else assert.deepEqual(await files(),expected.slice(0,2).concat(before.slice(2)));
       await p.close();p=await ctx.newPage();await p.goto(url);await ready();await connect();
       await fault('');
       await act('batchRecovery');await check('resolution','restore');await check('undoSlots',2);
@@ -422,6 +429,7 @@ function fixtures({names,path,before,personal}){
       assert.ok(await p.locator('[data-a="cardReview:2"]').isEnabled());
       await checkRead(1,true);await checkRead(2,false);
       assert.deepEqual(await files(),expected.slice(0,1).concat(before.slice(1)));
+      if(personal)await p.selectOption('#cell2-family','0');
       for(const n of [2,3,4]){
         if(n===3){
           if(!await p.locator('#cell3-ev').count())await act('expand:0');
@@ -476,6 +484,40 @@ function fixtures({names,path,before,personal}){
       await act('writeAll');await step('Write all four');await control('writeAll','Written',true);
       assert.deepEqual(await files(),before);
       await p.selectOption('#memorySet',{label:'Studio'});await control('writeAll','Write all',false);
+      if(personal){
+        // The card still holds Photo. A user who already skipped ordinary prompts
+        // can change type directly, cancel, and write without re-reading Photo.
+        const family=(n,v)=>p.selectOption('#cell'+n+'-family',String(v));
+        const converted=async(n,v)=>{
+          await p.locator('[data-a="cardReview:'+n+'"]').filter({hasText:'Written'}).waitFor();
+          const bytes=Uint8Array.from((await files())[n-1]);
+          M.original(bytes,n);
+          assert.equal(C.decoded(bytes,n).s.family,v);
+          await checkRead(n,true);
+        };
+        await family(1,1);
+        assert.equal(await p.getByText(/Read M1 to edit/).count(),0);
+        await act('cardReview:1');await expect('Photo → Movie');
+        await act('close');assert.deepEqual(await files(),before);
+        await act('cardReview:1');await step('Write M1');await converted(1,1);
+        assert.deepEqual((await files()).slice(1),before.slice(1));
+        await act('page:backups');
+        const snapshot=await p.locator('[data-a^="cardRestore:"]').first().getAttribute('data-a');
+        await act('page:home');
+        await family(1,4);await family(2,1);await family(3,4);
+        await act('writeAll');await expect('Movie → S&Q');await step('Write all four');
+        for(const n of M.slots)await converted(n,[4,1,4,0][n-1]);
+        await family(1,0);await family(2,0);await family(3,1);
+        await act('writeAll');await step('Write M1, M2, M3');
+        for(const n of M.slots)await converted(n,[0,0,1,0][n-1]);
+        await act('page:backups');await act(snapshot);
+        for(const n of M.slots)await check('destinations',n);
+        await step('Prepare review');await step('Restore M1');
+        await p.locator('#notice').filter({hasText:'restored and verified'}).waitFor();
+        assert.deepEqual(await files(),before);
+        await act('page:home');await checkRead(1,false);
+        console.log('Photo, Movie and S&Q single-slot and mixed Write all conversions verified.');
+      }
       console.log('Package save, recall, Read all, Undo, cancellation and verified Write all in both directions passed.');
       assert.deepEqual(await p.evaluate(async()=>{
         const root=await (await navigator.storage.getDirectory()).getDirectoryHandle('Untitled');

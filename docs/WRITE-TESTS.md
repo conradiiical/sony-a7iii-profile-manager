@@ -295,3 +295,9 @@ All eight outputs matched the predicted files. The restored memories matched all
 The final display refinements reproduced the same eight outputs offline. The camera has not recalled these temporary edits. The trial tested card content, the app and recovery. It did not test clip quality or the effective settings during recording.
 
 Offline checks used 425 archived inputs (261 Photo, 107 Movie, 57 S&Q), including the 80 original samples and 104 later returns. Each was checked for unchanged re-encoding, local save, a same-type edit, decoded output and transfer checks both ways. The archive is private. Run [the generated cases](../tests/mapped.cjs) with `node tests/mapped.cjs` to exercise the public fixtures.
+
+## Memory type conversion
+
+The [generated cases](../tests/conversion.cjs) cover every direction across M1–M4, missing and altered templates, conflicting selectors, invalid outputs, restore provenance and isolation from static assets. The [Chrome workflow](../tests/standalone-ui.cjs) uses browser-private files for cancellation, single and mixed writes, restored bytes and status checks.
+
+A private offline pass compiled both alternate types for each of 425 inputs. All 850 results decoded with the requested type, passed reconstruction and produced no further writable differences on re-review. Manual settings stayed separate. Those checks establish file behavior only. Physical conversion and recall remain pending.

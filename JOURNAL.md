@@ -529,3 +529,11 @@ The [two-card test](docs/WRITE-TESTS.md#mixed-card-writer) used the ordinary per
 A photographer preparing four family setups saw an amber warning naming all four memories. It left out the most useful detail. What did the photographer need to do?
 
 The confirmation now reads the planned manual adjustments and groups identical requests together. Four requests for zero exposure compensation give one instruction for the dial. If M2 needs a different value, it gets its own line. The control lives in Advanced, where an existing reminder remains available. We tested the dialog with simulated memories in Chrome.
+
+## 1 January 2027 · Getting past the Read loop
+
+Selecting Movie exposed the recording controls but disabled Write. Following the prompt to read the slot reloaded Photo. The editor understood the new type while the writer required the old one.
+
+We kept the same-type compiler and gave it a camera-created file of the requested type for that exact slot. Before opening a stream, the writer rebuilds the change from the reviewed values. Restore uses the original snapshot. This matters because switching the dropdown back cannot reconstruct every hidden byte.
+
+[Offline results](docs/WRITE-TESTS.md#memory-type-conversion) cover all six directions. The next test is recall on a camera using disposable cards.

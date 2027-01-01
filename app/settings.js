@@ -133,6 +133,13 @@ function applies(k,s){
   if(s.family&&(photoOnly.has(k)||[image,effect,style,range].includes(f.group)&&!['crop','manualCrop'].includes(k)))return false;
   return true;
 }
+// Do not invent manual camera choices when a draft returns to Photo.
+function typeEdits(s,family){
+  const edits={family};
+  for(const k of keys)if(!applies(k,s)&&applies(k,edits)&&s[k]==null&&fields[k].offset!==null)
+    edits[k]=defaults[k];
+  return edits;
+}
 function proxyLocked(s){return s.family===1&&(s.record===6||s.record>=11)}
 function sqDuration(s){
   const fps=[0,1,2,4,8,15,30,60,120][s.fps],play={0:60,2:30,3:24}[s.play];
@@ -358,4 +365,4 @@ function videoErrors(bytes,s){
   if(proxyLocked(s)&&s.proxy)errors.push('Proxy must be off for this recording format');
   return errors;
 }
-module.exports={inferred:codec.inferred,logWarning,videoErrors,legacyKeys,extraKeys,applies,sqDuration,proxyLocked,styleChoice,selectStyle,monochrome,saveConflicts,testedShift,verifySave,fields,keys,groups,defaults,banks,parameters,pk,bankKeys,format,valid,mp,locked,conflicts,jpegNeeded,addresses,decoded,put,/* @lab */synthetic:checkBuffer/* @end */};
+module.exports={typeEdits,inferred:codec.inferred,logWarning,videoErrors,legacyKeys,extraKeys,applies,sqDuration,proxyLocked,styleChoice,selectStyle,monochrome,saveConflicts,testedShift,verifySave,fields,keys,groups,defaults,banks,parameters,pk,bankKeys,format,valid,mp,locked,conflicts,jpegNeeded,addresses,decoded,put,/* @lab */synthetic:checkBuffer/* @end */};

@@ -65,7 +65,7 @@ async function review(w,store,reader,targets,{restore=null,extras={}}={}){
       const d=w.drafts[n];
       check(d,'No profile assigned to M'+n);
       const s=L.effective(w,d),additional=extras[n]||[];
-      p=B.review(files[n],n,s,additional);
+      p=require('./conversion').review(files[n],n,s,additional);
       p.draft=copy(d);
       p.name=d.name||L.baseRevision(w,d).name||'Unnamed profile';
       p.included=[...new Set([s.pp,...additional].filter(Boolean))];
@@ -73,7 +73,7 @@ async function review(w,store,reader,targets,{restore=null,extras={}}={}){
       p.setName='Local draft';
     }
     original(unpack(p.output),n);
-    M.checkTransfer(unpack(files[n]),unpack(p.output),n);
+    require('./conversion').checkOutput(files[n],n,p,backup);
     p.sha256=await digest(unpack(p.output));
     p.before=await digest(unpack(files[n]));
     plans[n]=p;

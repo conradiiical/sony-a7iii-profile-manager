@@ -14,7 +14,7 @@ Inspect and compare the four M1–M4 shooting memories saved by a Sony α7 III (
 
 **[Indoor stills](docs/FIELDS.md#indoor-exposure-check)** · The manager now supports f/4.5, an Auto ISO ceiling of 12800 and an ISO AUTO Min. SS threshold of 1/60 s. In A mode with Auto ISO, open **Exposure → Advanced** to check all three. The threshold guides automatic exposure. In S or M the editor now writes the shutter command. Check the recalled speed on the camera.
 
-**[Movie and S&Q](docs/MANAGER.md#mixed-memories)** · Read, edit and save stills, Movie and S&Q memories together. The personal writer can update an existing slot of the same type. Choose the recording format and rate together, or choose S&Q playback and capture separately. The mapping targets firmware 4.04 in NTSC mode. Start with **Read** to keep settings the camera already knows. [What was tested](docs/WRITE-TESTS.md#mixed-card-writer)
+**[Movie and S&Q](docs/MANAGER.md#mixed-memories)** · Read, edit and save stills, Movie and S&Q memories together. With [private camera templates](docs/MANAGER.md#changing-memory-type), the personal writer can also convert an existing slot between all three types. Conversion is experimental pending camera recall tests. Choose the recording format and rate together, or choose S&Q playback and capture separately. The mapping targets firmware 4.04 in NTSC mode. Start with **Read** to keep settings the camera already knows. [What was tested](docs/WRITE-TESTS.md#mixed-card-writer)
 
 **Camera adjustments** · Open **Exposure → Advanced** for exposure compensation. When a write needs manual steps, the confirmation shows each setting, its requested value and which memories use it.
 

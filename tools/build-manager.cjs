@@ -16,10 +16,10 @@ build.qualification=function({port,mode='browser',start=Date.now(),end=start+4*3
     chrome:'159.0.8154.113',os:'27.0.1'});
 };
 // Explicit local launcher only. Never emit these assets to dist.
-build.personal=(data=null)=>{
+build.personal=(data=null,pack=null)=>{
   if(data!==null)require('./integrated.cjs').verify(data);
   return assemble(false,false,false,true,{origin:'http://127.0.0.1:47832',mode:'browser',
-    personal:true,regular:true,onePicker:true,integrated:data!==null,chrome:'159.0.8154.113',os:'27.0.1'},data);
+    personal:true,regular:true,onePicker:true,integrated:data!==null,chrome:'159.0.8154.113',os:'27.0.1'},data,pack&&require('./conversion.cjs').verify(pack));
 };
 build.directoryTrial=()=>assemble(false,false,false,true,{origin:'http://127.0.0.1:47833',
   mode:'browser',personal:true,onePicker:true,chrome:'159.0.8154.113',os:'27.0.1'});
@@ -29,14 +29,15 @@ build.integrated=data=>{
   return assemble(false,false,false,true,{origin:'http://127.0.0.1:47834',mode:'browser',
     personal:true,onePicker:true,integrated:true,start,end:start+2*3600000,chrome:'159.0.8154.113',os:'27.0.1'},data);
 };
-function assemble(extended,lab,trial,round,native=null,local=null){
+function assemble(extended,lab,trial,round,native=null,local=null,templates=null){
 if(typeof round!=='boolean'||(round&&(lab||trial)))throw Error('Invalid qualification build');
 if(typeof trial!=='boolean'||(trial&&lab))throw Error('Invalid trial build');
 if(typeof lab!=='boolean'||typeof extended!=='boolean'||(extended&&!lab))throw Error('Invalid build');
 
-const files=['recipes','catalog','catalog-ui','guidance','palette','columns','media','source','folder','settings','packages','workflow','compiler','library','storage','card',...(lab?['transaction']:[]),'art','main'];
+const files=['recipes','catalog','catalog-ui','guidance','palette','columns','media','source','folder','settings','packages','workflow','compiler','conversion','library','storage','card',...(lab?['transaction']:[]),'art','main'];
 const sources={'../editor/web/a7iii/campro':read('editor/web/a7iii/campro.js'),'../docs/factory.json':'module.exports='+read('docs/factory.json')};
 for(const f of files)sources['./'+f]=read('app/'+f+'.js');
+if(templates&&native?.regular)sources['./conversion']+='\nmodule.exports=create('+JSON.stringify(templates)+');';
 // Only a scoped native build binds native file pickers. No runtime switch.
 if(round||trial){
   if(round){

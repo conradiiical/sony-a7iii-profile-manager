@@ -6,8 +6,23 @@ Run `node tools/build-manager.cjs` and `node tools/preview.cjs` from the reposit
 
 1. Connect your card with view access. Choose **Read** for a slot or **Read all** to bring its contents into the table. Check **Memory type** before editing. You can also prepare a local setup without a card.
 2. For **Movie**, choose a format and recording setting together. Check audio, proxy, focus and stabilization under the relevant sections. When recording audio is off, the previous level can still be stored. For **S&Q**, choose playback first and then capture. At 120 fps capture and 30p playback, one second of shooting produces four seconds of footage. S&Q has no recorded audio.
-3. Use **Save** for the library. In the personal build, **Write** applies the supported changes to the matching slot. You can write a mix of memory types together. To turn a photo slot into a Movie or S&Q slot, first register that type on the camera and reconnect. Changing the local type cannot convert a file on the card. The same type check applies to restores. New-card initialization still uses photo templates.
+3. Use **Save** for the library. In the personal build, **Write** applies the supported changes to the matching slot. You can write a mix of memory types together. With [conversion templates](#changing-memory-type), choose the new type directly. Reading again would reload the old type. New-card initialization still uses photo templates.
 4. Use **View card settings** for a separate inspection of the source and **Show codes** for stored values. Unknown or conflicting types stay protected. A retained setting can differ from what applies when shooting. Automatic exposure, lens limits and manual adjustments need a check on the camera.
+
+### Changing memory type
+
+Choose **Memory type** in a column, edit the new settings, then use **Write** or **Write all**. Switching the dropdown only changes your draft. A type change always shows the slot and direction for confirmation, even when routine single-slot confirmations are hidden. Cancel keeps your draft.
+
+The writer carries over supported shared choices, preserves the card’s mapped Picture Profile banks and white balance shifts before applying edits, and fills newly available empty controls with defaults. Unmapped settings can change because the destination type supplies the base file. Check the listed manual settings and verify recall before relying on a conversion. To undo a write exactly, use **Backups** and select the original snapshot for the paired card. Switching types again creates a fresh conversion.
+
+**Private build setup for developers** · Use three separate local folders of validated camera originals from your own α7 III, firmware 4.04 NTSC. Each must contain CAMPRO01.DAT through CAMPRO04.DAT of one type with successful recall. Confirm provenance independently. Run the preparation command once, with folders ordered Photo, Movie, S&Q.
+
+```sh
+node tools/conversion.cjs "$PHOTO_FOLDER" "$MOVIE_FOLDER" "$SQ_FOLDER"
+npm run personal
+```
+
+Keep `private/conversion.json` local. The launcher verifies all twelve templates before serving the personal app. Missing pack means same-type writes only. Invalid packs stop launch. The ordinary static build contains no camera templates. See [conversion checks](WRITE-TESTS.md#memory-type-conversion).
 
 Hover over shutter, ISO, Auto ISO limits and audio level to check for inferred values. A **Manual** label means the request needs camera input. For an older setup, read the card again to fill in newly decoded settings.
 

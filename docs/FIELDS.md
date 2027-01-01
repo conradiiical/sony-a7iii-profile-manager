@@ -1,5 +1,7 @@
 # A7 III CAMPRO field notes
 
+[Memory type conversion](MANAGER.md#changing-memory-type) uses a complete target-type template for the slot. The type markers at decimal offsets 379 and 1468 must agree. The writer keeps bytes 0–52 from the source, preserves mapped PP banks and WB shifts before applying requested edits, and carries through an unchanged known aperture. Unmapped payload bytes come from the destination template. The existing compiler handles supported edits and seals the checksum and trailer. A conversion does not establish a meaning for the other differing bytes.
+
 [Setup updates and version history](MANAGER.md#update-a-shooting-setup) use the applicable settings for each memory type. A missing reading keeps the destination value during an update. If both setups use Continuous, an unknown rate keeps the saved Lo, Mid, Hi or Hi+ selection. Single and Continuous can still replace one another. A known zero or Off is a value and can replace the old setting. Restoring a version uses its saved settings, including any unknowns. Prior setup IDs, names, colors and revision numbers stay in the app and its backups. This change adds no file offsets or camera write permissions.
 
 The [slot look picker](MANAGER.md#slot-look-picker) reuses the existing Creative Style, white balance, dynamic range, Picture Effect and PP fields. A memory set groups slot settings in the app. Display names and categories add no camera bytes. See [Video memories](#video-memories) for the separate read-only interpretation. The 383-row JSON field list remains the stills layout.

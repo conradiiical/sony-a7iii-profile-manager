@@ -34,7 +34,7 @@ function transferLock(k,s){
 }
 function review(encoded,n,s,extras=[]){
   const bytes=unpack(encoded),{s:current,file}=decoded(bytes,n);
-  if(!current||s.family!==current.family)return {n,rows:{},errors:['M'+n+' · '+file.family+' is read-only for this setup. Read M'+n+' first or choose a matching memory type.'],changes:[],output:encoded};
+  if(!current||s.family!==current.family)return {n,rows:{},errors:['M'+n+' · '+file.family+' is read-only for this setup. Check the memory type and conversion templates.'],changes:[],output:encoded};
   const included=new Set([s.pp,...extras].filter(Boolean));
   check([...included].every(b=>Number.isInteger(b)&&b>=1&&b<=10),'Invalid Picture Profile selection');
   const errors=conflicts(s,included),rows={},trial=bytes.slice(),owners={};

@@ -144,7 +144,11 @@ function workflow(session,w,db,folder,{step,needsBackup,complete,run,skipPrompt,
     }
     /* @directory */
     if(all||single){
-      if(single&&!askAgain&&await skipPrompt())return apply();
+      const conversions=plan.changed.filter(n=>plan.plans[n].conversion).map(n=>{
+        const {from,to}=plan.plans[n].conversion;
+        return 'M'+n+' · '+esc(C.format('family',from))+' → '+esc(C.format('family',to));
+      });
+      if(single&&!conversions.length&&!askAgain&&await skipPrompt())return apply();
       const full=plan.changed.length===4;
       const kept=plan.targets.filter(n=>!plan.changed.includes(n));
       const title=full?'Write all four memories':'Write '+files;
@@ -153,8 +157,9 @@ function workflow(session,w,db,folder,{step,needsBackup,complete,run,skipPrompt,
       return step(title+' to '+esc(destinationName())+'?',
         '<p>All four memories are backed up. Leave the card in the reader until verification finishes.</p>'+
         (kept.length?'<p>Already on the card · '+names(kept)+'</p>':'')+
+        (conversions.length?'<p><strong>'+conversions.join('<br>')+'</strong></p><p>Compatible settings carry over. Other settings use the new type’s template. Check recall on the camera.</p>':'')+
         cameraSteps(plan)+detail('Review settings',warning+show(plan))+
-        (single?box('skipWritePrompt',1,'Don’t show this message again'):''),
+        (single&&!conversions.length?box('skipWritePrompt',1,'Don’t show this message again'):''),
         full?'Write all four':'Write '+files,()=>apply(!!single&&checked('skipWritePrompt').length===1));
     }/* @endDirectory */
     const summary=show(plan);

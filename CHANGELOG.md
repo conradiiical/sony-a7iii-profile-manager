@@ -4,7 +4,7 @@
 
 - Show the requested camera adjustments in single-slot and Write all confirmations. Group equal values by slot and move exposure compensation to Advanced.
 
-- Edit and save Photo, Movie and S&Q setups together. The local personal writer can update and restore existing slots of the same type. Keep the standard build read-only on cards and missing-memory templates photo-only.
+- Edit and save Photo, Movie and S&Q setups together. The personal writer can convert existing slots in all six directions using a private template pack. Require confirmation for each conversion operation and support exact restoration from the paired backup. Keep the standard build read-only on cards and missing-memory templates photo-only.
 - Use the fixed shutter command, all four burst rates, extended ISO controls, 13 NTSC recording settings, 23 S&Q pairs, Movie audio and linked stabilization fields. Distinguish inferred choices, unavailable values and manual camera actions. Fix the active white balance summary and ambiguous stills focus.
 - Check the [mixed-card writer](docs/WRITE-TESTS.md#mixed-card-writer) against eight slots, restore originals and exercise archived profiles, conflicts and older backups.
 
