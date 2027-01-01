@@ -536,4 +536,10 @@ Selecting Movie exposed the recording controls but disabled Write. Following the
 
 We kept the same-type compiler and gave it a camera-created file of the requested type for that exact slot. Before opening a stream, the writer rebuilds the change from the reviewed values. Restore uses the original snapshot. This matters because switching the dropdown back cannot reconstruct every hidden byte.
 
-[Offline results](docs/WRITE-TESTS.md#memory-type-conversion) cover all six directions. The next test is recall on a camera using disposable cards.
+[Offline results](docs/WRITE-TESTS.md#memory-type-conversion) cover all six directions. We then prepared two cards for camera recall.
+
+## 1 January 2027 · Six conversions and two controls
+
+Both cards started with Photo memories. We used four slots twice, first to create Movie and S&Q sources, then to convert those sources into the other modes. That left two slots untouched for comparison.
+
+The owner recalled [all eight final memories](docs/WRITE-TESTS.md#memory-type-conversion) successfully. This gives us one camera example in each direction. The practical result is that a photographer can choose Movie on a Photo slot and write the new setup directly with the personal build. Reading the slot again would bring back the old Photo setup.

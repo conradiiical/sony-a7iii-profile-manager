@@ -300,4 +300,23 @@ Offline checks used 425 archived inputs (261 Photo, 107 Movie, 57 S&Q), includin
 
 The [generated cases](../tests/conversion.cjs) cover every direction across M1–M4, missing and altered templates, conflicting selectors, invalid outputs, restore provenance and isolation from static assets. The [Chrome workflow](../tests/standalone-ui.cjs) uses browser-private files for cancellation, single and mixed writes, restored bytes and status checks.
 
-A private offline pass compiled both alternate types for each of 425 inputs. All 850 results decoded with the requested type, passed reconstruction and produced no further writable differences on re-review. Manual settings stayed separate. Those checks establish file behavior only. Physical conversion and recall remain pending.
+A private offline pass compiled both alternate types for each of 425 inputs. All 850 results decoded with the requested type, passed reconstruction and produced no further writable differences on re-review. Manual settings stayed separate. Those checks establish file behavior only.
+
+### 1 January 2027 · First camera trial
+
+The camera owner reported eight passes on one α7 III running firmware 4.04 in NTSC mode. Each direction had one example. Two unchanged Photo memories served as controls.
+
+| Slot | Conversion | Recall checklist | Result |
+| --- | --- | --- | --- |
+| A1 | Photo → Movie | XAVC S 4K, 24p 100M, audio level 14, Zone | Pass |
+| A2 | Photo → S&Q | 30p playback, 120 fps capture, Center | Pass |
+| A3 | Movie → Photo | P, JPEG Extra Fine, Single, Daylight, ISO Auto Min. SS 1/60 | Pass |
+| A4 | S&Q → Photo | A, RAW + JPEG Extra Fine, Continuous Mid, Cloudy, ISO Auto Min. SS 1/125 | Pass |
+| B1 | Movie → S&Q | 24p playback, 8 fps capture, Zone | Pass |
+| B2 | S&Q → Movie | XAVC S HD, 60p 50M, audio level 22, Center | Pass |
+| B3 | Unchanged Photo | RAW + JPEG, Night Scene | Pass |
+| B4 | Unchanged Photo | RAW + JPEG, Light | Pass |
+
+All eight slots started as Photo. We first staged Movie in A3 and B1 and S&Q in A4 and B2. We verified those intermediate files on the computer. The camera checks covered the final memories only.
+
+Chrome ran **Write all** on private copies. A separate guarded Mac tool wrote the files to the cards and verified each write. Before ejection, all eight files matched Chrome’s output byte for byte. Only the six conversion targets changed across 361 tracked entries. This trial did not exercise Chrome’s native SD card permissions or test recorded clips.

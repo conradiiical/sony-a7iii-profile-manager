@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Record [eight camera recall passes](docs/WRITE-TESTS.md#memory-type-conversion) covering all six directions between Photo, Movie and S&Q plus two unchanged controls.
+
 - Show the requested camera adjustments in single-slot and Write all confirmations. Group equal values by slot and move exposure compensation to Advanced.
 
 - Edit and save Photo, Movie and S&Q setups together. The personal writer can convert existing slots in all six directions using a private template pack. Require confirmation for each conversion operation and support exact restoration from the paired backup. Keep the standard build read-only on cards and missing-memory templates photo-only.

@@ -11,7 +11,7 @@ Run `node tools/build-manager.cjs` and `node tools/preview.cjs` from the reposit
 
 ### Changing memory type
 
-Choose **Memory type** in a column, edit the new settings, then use **Write** or **Write all**. Switching the dropdown only changes your draft. A type change always shows the slot and direction for confirmation, even when routine single-slot confirmations are hidden. Cancel keeps your draft.
+Choose **Memory type** in a column, edit the new settings, then use **Write** or **Write all**. Switching the dropdown only changes your draft. Skip **Read** after switching types because it reloads the version on the card. The [camera trial](WRITE-TESTS.md#memory-type-conversion) covered all six directions. A type change always shows the slot and direction for confirmation, even when routine single-slot confirmations are hidden. Cancel keeps your draft.
 
 The writer carries over supported shared choices, preserves the card’s mapped Picture Profile banks and white balance shifts before applying edits, and fills newly available empty controls with defaults. Unmapped settings can change because the destination type supplies the base file. Check the listed manual settings and verify recall before relying on a conversion. To undo a write exactly, use **Backups** and select the original snapshot for the paired card. Switching types again creates a fresh conversion.
 
